@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>عدّاد الكاميرا</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:#000;color:#fff;font-family:system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{flex:1;position:relative;overflow:hidden;min-height:0}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#n{position:absolute;top:12px;right:12px;background:#ffd400;color:#000;font-size:64px;font-weight:800;min-width:110px;text-align:center;border-radius:14px;padding:0 14px}
+footer{padding:12px;display:flex;flex-direction:column;gap:8px}
+select,button{font:inherit;font-size:18px;padding:12px;border-radius:10px;border:1px solid #555;background:#1c1c1c;color:#fff}
+button{background:#ffd400;color:#000;border:0;font-weight:700}
+button:disabled{opacity:.5}
+p{font-size:14px;color:#bbb;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <video id="v" playsinline muted></video>
+  <canvas id="c"></canvas>
+  <div id="n">0</div>
+</main>
+<footer>
+  <select id="s" aria-label="نوع الحاجة">
+    <option value="all">عدّ كل الأصناف</option>
+    <option value="bottle">زجاجات</option>
+    <option value="cup">كوبايات</option>
+    <option value="cell phone">موبايلات</option>
+    <option value="book">كتب</option>
+    <option value="person">أشخاص</option>
+    <option value="car">عربيات</option>
+    <option value="chair">كراسي</option>
+  </select>
+  <button id="b">افتح الكاميرا</button>
+  <p id="m">العدّ بيتم على موبايلك، ومفيش حاجة بتتسجل أو تتبعت.</p>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), v=$('v'), c=$('c'), x=c.getContext('2d');
+let model, history=[];
+$('s').onchange=()=>history=[];
+$('b').onclick=async()=>{
+  $('b').disabled=true;
+  $('b').textContent='بيحمّل…';
+  try{
+    if(!v.srcObject){
+      v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});
+      await v.play();
+    }
+    model=model||await cocoSsd.load({base:'mobilenet_v2'});
+    $('b').textContent='بيعدّ دلوقتي';
+    loop();
+  }catch(e){
+    $('m').textContent=e.name==='NotAllowedError'?'اسمح للموقع يستخدم الكاميرا من إعدادات المتصفح وجرّب تاني.':'ماشتغلش. اتأكد من النت وإن الرابط بيبدأ بـ https.';
+    $('b').disabled=false;
+    $('b').textContent='جرّب تاني';
+  }
+};
+async function loop(){
+  const found=(await model.detect(v,100,0.45)).filter(o=>$('s').value==='all'||o.class===$('s').value);
+  c.width=v.videoWidth; c.height=v.videoHeight;
+  x.lineWidth=4; x.strokeStyle=x.fillStyle='#ffd400'; x.font='bold 28px system-ui';
+  found.forEach((o,i)=>{const[a,b,w,h]=o.bbox; x.strokeRect(a,b,w,h); x.fillText(i+1,a+6,b+30)});
+  history.push(found.length); if(history.length>9)history.shift();
+  $('n').textContent=[...history].sort((a,b)=>a-b)[history.length>>1];
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
