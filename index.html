@@ -3,73 +3,142 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>عدّاد الكاميرا</title>
+<meta name="apple-mobile-web-app-title" content="Gardy Man">
+<title>Gardy Man</title>
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Aref+Ruqaa:wght@400;700&family=IM+Fell+English+SC&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark}
+:root{color-scheme:dark;--bg:#15100b;--a:#e0aa4f;--b:#6b3f16;--card:#ffffff12;--mute:#bfae92}
 *{box-sizing:border-box;margin:0}
-body{background:#000;color:#fff;font-family:system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-main{flex:1;position:relative;overflow:hidden;min-height:0}
-video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-#n{position:absolute;top:12px;right:12px;background:#ffd400;color:#000;font-size:64px;font-weight:800;min-width:110px;text-align:center;border-radius:14px;padding:0 14px}
-footer{padding:12px;display:flex;flex-direction:column;gap:8px}
-select,button{font:inherit;font-size:18px;padding:12px;border-radius:10px;border:1px solid #555;background:#1c1c1c;color:#fff}
-button{background:#ffd400;color:#000;border:0;font-weight:700}
-button:disabled{opacity:.5}
-p{font-size:14px;color:#bbb;text-align:center}
+body{background:var(--bg);color:#fff;font-family:Tajawal,system-ui,sans-serif;min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 16px);max-width:520px;margin:auto;overflow-x:hidden}
+body:before,body:after{content:"";position:fixed;width:320px;height:320px;border-radius:50%;background:var(--b);filter:blur(110px);opacity:.55;top:-80px;right:-100px;z-index:-1;animation:float 9s ease-in-out infinite alternate}
+body:after{background:#3d2410;top:auto;bottom:-120px;left:-120px;animation-delay:-4s}
+@keyframes float{to{transform:translate(-60px,90px) scale(1.25)}}
+[hidden]{display:none!important}
+h1,.n{font-family:"IM Fell English SC",system-ui,sans-serif}
+#home{text-align:center;animation:up .7s both}
+h1{font:400 clamp(52px,17vw,80px)/1.5 UnifrakturMaguntia,serif;height:1.7em;white-space:nowrap;margin:8px 0}
+h1[lang=ar]{font-family:"Aref Ruqaa",serif;font-weight:700}
+h1 span{display:inline-block;padding:0 6px;min-height:1.5em;vertical-align:top;background:linear-gradient(180deg,#fff3c4,#e0aa4f 55%,#9c5f22);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+.orb{width:220px;height:220px;margin:34px auto;border-radius:50%;position:relative;display:grid;place-items:center}
+.orb i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#9c5f22,#fff3c4,#e0aa4f,#9c5f22 50%,#fff3c4,#9c5f22);-webkit-mask:radial-gradient(closest-side,#0000 91%,#000 92%);mask:radial-gradient(closest-side,#0000 91%,#000 92%);animation:spin 8s linear infinite}
+.orb i:nth-child(2){inset:18px;background:repeating-conic-gradient(#e0aa4f 0 1.5deg,#0000 1.5deg 12deg);-webkit-mask:radial-gradient(closest-side,#0000 85%,#000 86%);mask:radial-gradient(closest-side,#0000 85%,#000 86%);animation:spin 20s linear infinite reverse}
+.orb i:nth-child(3){inset:40px;background:conic-gradient(#0000 40%,#e0aa4f,#0000 90%);animation-duration:3s}
+.orb b{font:400 66px "IM Fell English SC",serif;color:#fff3c4}
+footer{direction:ltr;text-align:center;margin-top:26px;font:400 22px "IM Fell English SC",serif;letter-spacing:.15em;color:#e0aa4f}
+@keyframes spin{to{transform:rotate(1turn)}}
+p{color:var(--mute);font-size:18px;line-height:1.6;text-align:center;margin-top:10px}
+button{width:100%;padding:17px;border:0;border-radius:18px;background:linear-gradient(180deg,#f7d98c,#b9782f);color:#24160a;font:700 19px Tajawal,system-ui;margin-top:12px}
+button:disabled{opacity:.6}
+select{width:100%;padding:14px;border-radius:14px;border:1px solid #ffffff30;background:#241a10;color:#fff;font:400 17px Tajawal,system-ui;margin-top:10px}
+.view{position:relative;border-radius:24px;overflow:hidden;background:#000}
+video{display:block;width:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.view.busy:after{content:"";position:absolute;left:0;right:0;height:80px;background:linear-gradient(transparent,#e0aa4f66);animation:down 1.8s linear infinite}
+@keyframes down{from{top:-80px}to{top:100%}}
+.n{position:absolute;top:12px;right:12px;font-size:46px;background:#000b;color:var(--a);border-radius:18px;padding:4px 18px}
+#list div{display:flex;justify-content:space-between;background:var(--card);padding:12px 16px;border-radius:14px;margin-top:8px;animation:up .4s both}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}
 </style>
 </head>
 <body>
-<main>
-  <video id="v" playsinline muted></video>
-  <canvas id="c"></canvas>
-  <div id="n">0</div>
-</main>
-<footer>
-  <select id="s" aria-label="نوع الحاجة">
-    <option value="all">عدّ كل الأصناف</option>
-    <option value="bottle">زجاجات</option>
-    <option value="cup">كوبايات</option>
-    <option value="cell phone">موبايلات</option>
-    <option value="book">كتب</option>
-    <option value="person">أشخاص</option>
-    <option value="car">عربيات</option>
-    <option value="chair">كراسي</option>
+<section id="home">
+  <h1 lang="en" dir="ltr" aria-label="Gardy Man"><span id="type">Gardy Man</span></h1>
+  <p>وجّه الكاميرا، والذكاء الاصطناعي يعدّ لوحده.</p>
+  <div class="orb" aria-hidden="true"><i></i><i></i><i></i><b>AI</b></div>
+  <button id="go">ابدأ الجرد</button>
+  <p id="load">أول مرة بيحمّل الموديل (حجمه كبير)، استخدم واي فاي.</p>
+</section>
+<section id="work" hidden>
+  <div class="view" id="view"><video id="v" playsinline muted></video><canvas id="c"></canvas><div class="n" id="n">0</div></div>
+  <p id="st">ثبّت الموبايل على الرف</p>
+  <select id="s" aria-label="بتعدّ إيه">
+    <option value="cigarette pack,tobacco box">سجاير ومعسل</option>
+    <option value="small bottle,bottle">ليكويد وزجاجات</option>
+    <option value="cigarette pack,small bottle,box,can,jar">أي حاجة على الرف</option>
   </select>
-  <button id="b">افتح الكاميرا</button>
-  <p id="m">العدّ بيتم على موبايلك، ومفيش حاجة بتتسجل أو تتبعت.</p>
-</footer>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <button id="save">احفظ العدد</button>
+  <div id="list"></div>
+</section>
+<footer>dev abdo</footer>
 <script>
-const $=id=>document.getElementById(id), v=$('v'), c=$('c'), x=c.getContext('2d');
-let model, history=[];
-$('s').onchange=()=>history=[];
-$('b').onclick=async()=>{
-  $('b').disabled=true;
-  $('b').textContent='بيحمّل…';
+const $=i=>document.getElementById(i),v=$('v'),c=$('c'),x=c.getContext('2d');
+const names=[['Gardy Man','en','ltr'],['جردي مان','ar','rtl']];let ni=0,len=9,step=-1;
+(function type(){
+  const h=$('type').parentNode,[t,l,dir]=names[ni];h.lang=l;h.dir=dir;
+  $('type').textContent=t.slice(0,len);
+  let wait=step>0?170:90;
+  if(len===t.length&&step>0){step=-1;wait=1800}
+  else if(len===0&&step<0){ni=1-ni;step=1;wait=300}
+  else len+=step;
+  setTimeout(type,wait);
+})();
+const code=`
+import{pipeline}from'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5';
+let ai;
+onmessage=async({data})=>{
   try{
-    if(!v.srcObject){
-      v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});
-      await v.play();
-    }
-    model=model||await cocoSsd.load({base:'mobilenet_v2'});
-    $('b').textContent='بيعدّ دلوقتي';
-    loop();
-  }catch(e){
-    $('m').textContent=e.name==='NotAllowedError'?'اسمح للموقع يستخدم الكاميرا من إعدادات المتصفح وجرّب تاني.':'ماشتغلش. اتأكد من النت وإن الرابط بيبدأ بـ https.';
-    $('b').disabled=false;
-    $('b').textContent='جرّب تاني';
-  }
-};
-async function loop(){
-  const found=(await model.detect(v,100,0.45)).filter(o=>$('s').value==='all'||o.class===$('s').value);
-  c.width=v.videoWidth; c.height=v.videoHeight;
-  x.lineWidth=4; x.strokeStyle=x.fillStyle='#ffd400'; x.font='bold 28px system-ui';
-  found.forEach((o,i)=>{const[a,b,w,h]=o.bbox; x.strokeRect(a,b,w,h); x.fillText(i+1,a+6,b+30)});
-  history.push(found.length); if(history.length>9)history.shift();
-  $('n').textContent=[...history].sort((a,b)=>a-b)[history.length>>1];
-  requestAnimationFrame(loop);
+    ai=ai||await pipeline('zero-shot-object-detection','Xenova/owlvit-base-patch32',{dtype:'q8',progress_callback:p=>{if(p.file&&p.file.endsWith('.onnx')&&p.progress)postMessage({progress:Math.round(p.progress)})}});
+    if(!data.url){postMessage({ready:1});return}
+    postMessage({out:await ai(data.url,data.labels,{threshold:0.1}),id:data.id});
+  }catch(e){postMessage({error:String(e)})}
+};`;
+let w,last=-1,id=0;
+const shot=document.createElement('canvas');
+function send(){
+  if(document.hidden){setTimeout(send,500);return}
+  const k=Math.min(1,768/Math.max(v.videoWidth,v.videoHeight));
+  shot.width=v.videoWidth*k;shot.height=v.videoHeight*k;
+  shot.getContext('2d').drawImage(v,0,0,shot.width,shot.height);
+  $('view').classList.add('busy');
+  w.postMessage({id,url:shot.toDataURL('image/jpeg',.85),labels:$('s').value.split(',')});
 }
+function overlap(a,b){
+  const i=Math.max(0,Math.min(a.xmax,b.xmax)-Math.max(a.xmin,b.xmin))*Math.max(0,Math.min(a.ymax,b.ymax)-Math.max(a.ymin,b.ymin));
+  const s=m=>(m.xmax-m.xmin)*(m.ymax-m.ymin);
+  return i/(s(a)+s(b)-i);
+}
+function show(out){
+  const keep=[];
+  out.sort((a,b)=>b.score-a.score).forEach(o=>{
+    const m=o.box,area=(m.xmax-m.xmin)*(m.ymax-m.ymin)/(shot.width*shot.height);
+    if(area<.5&&!keep.some(k=>overlap(k,m)>.4))keep.push(m);
+  });
+  c.width=shot.width;c.height=shot.height;
+  x.lineWidth=3;x.strokeStyle=x.fillStyle='#e0aa4f';x.font='800 20px "IM Fell English SC",system-ui';
+  keep.forEach((m,i)=>{x.strokeRect(m.xmin,m.ymin,m.xmax-m.xmin,m.ymax-m.ymin);x.fillText(i+1,m.xmin+5,m.ymin+22)});
+  $('n').textContent=keep.length;
+  $('st').textContent=keep.length===last?'✓ العدد ثبت، راجع المربعات':'بيتأكد… خليك ثابت';
+  last=keep.length;
+}
+function fail(){
+  $('home').hidden=false;$('work').hidden=true;$('go').disabled=false;$('go').textContent='جرّب تاني';
+  $('load').textContent='الموديل ماشتغلش. اتأكد من النت، أو الموبايل ذاكرته مش مكفية.';
+  if(w)w.terminate();w=null;
+}
+$('go').onclick=async()=>{
+  $('go').disabled=true;$('go').textContent='بيجهّز…';
+  try{
+    v.srcObject=v.srcObject||await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+  }catch(e){fail();$('load').textContent='الكاميرا مقفولة. افتح رابط الموقع في Safari واسمح بالكاميرا.';return}
+  w=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})),{type:'module'});
+  w.onerror=fail;
+  w.onmessage=async({data:m})=>{
+    if(m.error)return fail();
+    if(m.progress)$('load').textContent='بيحمّل الموديل '+m.progress+'%';
+    if(m.ready){$('home').hidden=true;$('work').hidden=false;await v.play();send()}
+    if(m.out){if(m.id===id)show(m.out);$('view').classList.remove('busy');send()}
+  };
+  w.postMessage({});
+};
+function clear(){id++;last=-1;x.clearRect(0,0,c.width,c.height);$('n').textContent=0;$('st').textContent='بيشوف…'}
+$('s').onchange=clear;
+const groups=[];
+$('save').onclick=()=>{
+  groups.push({name:$('s').selectedOptions[0].text,n:+$('n').textContent});
+  $('list').innerHTML=groups.map(g=>`<div><span>${g.name}</span><b>${g.n}</b></div>`).join('')+`<div><span>الإجمالي</span><b>${groups.reduce((a,g)=>a+g.n,0)}</b></div>`;
+  clear();
+};
 </script>
 </body>
 </html>
