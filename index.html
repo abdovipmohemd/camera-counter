@@ -4,9 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="Gardy Man">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0b0d10">
+<meta name="description" content="عدّ وجرد منتجات الرف بالكاميرا على جهازك، وكل قطعة محفوظة بصورتها ورقمها مع تصحيح باللمس وتصدير للعدد النهائي.">
 <link rel="icon" href="data:,">
 <title>Gardy Man — جردي مان</title>
+<script>
+/* التطبيق القابل للتثبيت: المانيفست والأيقونات بتتركّب بس لما
+   الصفحة مفتوحة بنفسها على موقعها الحقيقي (GitHub Pages أو
+   localhost للتطوير)، مش جوه إطار أو معاينة، عشان ما تطلعش
+   أخطاء ولا روابط مكسورة في أي بيئة تانية. */
+(function () {
+  var host = location.hostname;
+  var realOrigin = host === "localhost" || host === "127.0.0.1"
+    || (location.protocol === "https:" && /\.github\.io$/.test(host));
+  var topLevel = false;
+  try { topLevel = window.self === window.top; } catch (e) { topLevel = false; }
+  window.__gardyPwaEnv = !!(realOrigin && topLevel);
+  if (!window.__gardyPwaEnv) return;
+  var links = [
+    ["manifest", "manifest.webmanifest"],
+    ["icon", "icon.svg"],
+    ["apple-touch-icon", "icon.svg"]
+  ];
+  for (var i = 0; i < links.length; i++) {
+    var link = document.createElement("link");
+    link.rel = links[i][0];
+    link.href = links[i][1];
+    if (links[i][0] === "icon") link.type = "image/svg+xml";
+    document.head.appendChild(link);
+  }
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -29,7 +60,7 @@
     color:var(--ink);
     font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;
     min-height:100dvh;max-width:580px;margin:auto;overflow-x:hidden;
-    padding:calc(env(safe-area-inset-top,0px) + 20px) 18px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 26px);
+    padding:calc(env(safe-area-inset-top,0px) + 20px) 18px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 104px);
     -webkit-font-smoothing:antialiased;
   }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -329,6 +360,165 @@
     direction:ltr;text-align:center;margin-top:36px;padding-top:17px;
     border-top:1px solid var(--line);font-size:13px;letter-spacing:.16em;color:var(--faint);
   }
+
+  /* ---------- هيكل التطبيق: شاشات وتبويبات ---------- */
+  .screen{animation:screenIn .3s cubic-bezier(.25,.9,.3,1) both}
+  @keyframes screenIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  #tabBar{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;
+    background:rgba(13,16,21,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+    padding:8px 10px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 8px);
+  }
+  #tabBar .inner{max-width:580px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .tab-btn{
+    min-height:56px;border:0;border-radius:15px;background:transparent;color:var(--mute);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    font-size:12.5px;font-weight:600;padding:6px 2px;position:relative;
+    transition:background .18s ease,color .18s ease;
+  }
+  .tab-btn svg{width:22px;height:22px;stroke:currentColor}
+  .tab-btn.active{color:var(--gold2);background:rgba(201,164,92,.1)}
+  .tab-btn .badge{
+    position:absolute;top:5px;inset-inline-end:calc(50% - 24px);min-width:20px;height:20px;padding:0 5px;
+    border-radius:999px;background:var(--gold);color:var(--gold-ink);
+    font-size:11.5px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums;
+  }
+  @media (display-mode:standalone){
+    #installCard{display:none!important}
+  }
+
+  /* حبة حالة النت في الهيدر */
+  #netPill{
+    display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
+    border:1px solid var(--line2);background:var(--surface);color:var(--mute);
+    border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;white-space:nowrap;
+  }
+  #netPill .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:0 0 auto}
+  #netPill.offline{color:var(--amber);border-color:rgba(245,182,76,.45)}
+  #netPill.offline .dot{background:var(--amber)}
+  @media (max-width:400px){
+    #netPill{padding:8px 10px}
+    #netPillText{display:none}
+    header .name{font-size:19px}
+  }
+
+  /* كارت التثبيت */
+  #installCard{
+    margin-top:22px;border:1px solid rgba(201,164,92,.45);border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(201,164,92,.12),rgba(201,164,92,.03));
+    padding:18px 20px;
+  }
+  #installCard .row{display:flex;gap:14px;align-items:flex-start}
+  #installCard .ic{
+    flex:0 0 46px;height:46px;border-radius:13px;background:var(--surface);
+    border:1px solid rgba(201,164,92,.4);display:grid;place-items:center;
+  }
+  #installCard .ic svg{width:24px;height:24px;stroke:var(--gold)}
+  #installCard b{font-size:17px;font-weight:700;display:block;margin-bottom:3px}
+  #installCard p{color:var(--mute);font-size:14.5px;line-height:1.75}
+  #installCard .actions{display:flex;gap:10px;margin-top:15px}
+  #installCard .actions .btn{margin-top:0;min-height:50px}
+  #installCard .actions .dismiss{flex:0 0 auto;width:auto;padding:12px 18px}
+  #offlineReadyLine{
+    display:flex;align-items:center;gap:8px;justify-content:center;
+    color:var(--green);font-size:14px;font-weight:600;margin-top:14px;text-align:center;
+  }
+  #offlineReadyLine svg{width:18px;height:18px;stroke:var(--green);flex:0 0 auto}
+
+  /* شاشات السجل والإعدادات */
+  .screen-head{padding-top:24px}
+  .screen-head h1{font-size:26px;font-weight:700;line-height:1.5}
+  .screen-head p{color:var(--mute);font-size:15px;line-height:1.8;margin-top:6px}
+  .session-row{
+    background:var(--surface);border:1px solid var(--line);border-radius:17px;
+    padding:15px 17px;margin-top:11px;
+  }
+  .session-row .top{display:flex;align-items:center;gap:12px}
+  .session-row .count{font-size:26px;font-weight:700;color:var(--gold2);min-width:74px;font-variant-numeric:tabular-nums}
+  .session-row .count small{font-size:13px;font-weight:500;color:var(--mute)}
+  .session-row .meta{flex:1;min-width:0}
+  .session-row .name{font-weight:700;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .session-row .when{color:var(--mute);font-size:13px;line-height:1.65}
+  .session-row .actions{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+  .chip-btn{
+    min-height:40px;padding:8px 15px;border-radius:11px;border:1px solid var(--line2);
+    background:var(--surface2);color:var(--ink);font-size:13.5px;font-weight:600;
+    display:inline-flex;align-items:center;gap:7px;
+  }
+  .chip-btn svg{width:16px;height:16px;stroke:var(--gold2)}
+  .chip-btn.danger{color:var(--red)}
+  .chip-btn.danger svg{stroke:var(--red)}
+  .rename-row{display:flex;gap:9px;margin-top:13px}
+  .rename-row input{
+    flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid var(--line2);
+    background:var(--bg2);color:var(--ink);font-family:inherit;font-size:15px;padding:10px 14px;
+  }
+  .rename-row input:focus{outline:2px solid rgba(201,164,92,.55);outline-offset:1px}
+  .empty-screen{color:var(--mute);text-align:center;line-height:1.9;padding:38px 16px;font-size:15.5px}
+  .export-all{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .export-all .btn{margin-top:0;min-height:50px;font-size:15px}
+
+  .settings-card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:6px 20px;margin-top:20px;
+  }
+  .settings-card h2{font-size:15px;font-weight:700;color:var(--gold2);padding:15px 0 3px}
+  .setting-row{display:flex;align-items:center;gap:14px;padding:15px 0}
+  .setting-row + .setting-row{border-top:1px solid var(--line)}
+  .setting-row .txt{flex:1;min-width:0}
+  .setting-row b{display:block;font-size:15.5px;font-weight:600;margin-bottom:2px}
+  .setting-row span{color:var(--mute);font-size:13.5px;line-height:1.65}
+  .setting-row .value{color:var(--mute);font-size:14px;font-weight:600;text-align:left;white-space:nowrap}
+  .setting-row .value.good{color:var(--green)}
+  .switch{
+    flex:0 0 54px;width:54px;height:32px;border-radius:999px;border:1px solid var(--line2);
+    background:var(--surface2);position:relative;padding:0;transition:background .2s ease,border-color .2s ease;
+  }
+  .switch::after{
+    content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;
+    background:var(--mute);transition:transform .2s ease,background .2s ease;
+  }
+  .switch[aria-checked="true"]{background:rgba(201,164,92,.28);border-color:rgba(201,164,92,.6)}
+  .switch[aria-checked="true"]::after{transform:translateX(-22px);background:var(--gold2)}
+  [dir="ltr"] .switch[aria-checked="true"]::after{transform:translateX(22px)}
+
+  /* زوم الكاميرا */
+  #zoomControl{
+    direction:ltr;position:absolute;bottom:70px;left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;gap:9px;
+    background:rgba(8,10,13,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:7px 13px;
+    max-width:calc(100% - 28px);
+  }
+  #zoomControl button{
+    width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:#fff;
+    font-size:19px;font-weight:700;display:grid;place-items:center;padding:0;flex:0 0 auto;
+  }
+  #zoomControl input[type="range"]{width:min(150px,34vw);accent-color:var(--gold);height:32px}
+  #zoomLabel{color:#fff;font-size:13px;font-weight:700;min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
+
+  /* تنبيه التحديث */
+  #updateBanner{
+    position:fixed;left:14px;right:14px;z-index:65;
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 92px);
+    max-width:552px;margin:auto;
+    background:#1e242f;border:1px solid rgba(201,164,92,.5);color:var(--ink);
+    border-radius:17px;padding:14px 16px;box-shadow:var(--shadow);
+    display:flex;align-items:center;gap:12px;
+    animation:screenIn .3s cubic-bezier(.25,.9,.3,1) both;
+  }
+  #updateBanner .txt{flex:1;min-width:0}
+  #updateBanner b{display:block;font-size:15px}
+  #updateBanner span{color:var(--mute);font-size:13px;line-height:1.6}
+  #updateBanner .apply{
+    border:0;border-radius:11px;background:linear-gradient(180deg,var(--gold2),var(--gold));
+    color:var(--gold-ink);font-weight:700;font-size:14px;padding:11px 18px;flex:0 0 auto;
+  }
+  #updateBanner .later{
+    border:0;background:transparent;color:var(--mute);font-size:13.5px;font-weight:600;
+    padding:11px 4px;flex:0 0 auto;
+  }
 </style>
 </head>
 <body>
@@ -349,13 +539,14 @@
   </div>
   <div class="name">Gardy Man<small>جردي مان</small></div>
   <div class="spacer"></div>
+  <span id="netPill" role="status"><span class="dot"></span><span id="netPillText">متصل</span></span>
   <button class="icon-btn" id="voiceBtn" aria-pressed="true" aria-label="الإرشاد الصوتي">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>
   </button>
 </header>
 
 <!-- الشاشة الرئيسية -->
-<section id="home">
+<section id="home" class="screen">
   <h1>عدّ قطع الرف بالكاميرا،<br>وكل قطعة <span class="gold">محفوظة بصورتها</span></h1>
   <p class="tagline">وجّه الكاميرا على الرف وامشِ بيها ببطء. الموديل متدرب على منتجات الأرفف، وكل قطعة بتتعدّ بتتخزن برقمها وصورتها، فتقدر تراجعها وتصلّح أي غلطة بضغطة.</p>
 
@@ -363,6 +554,20 @@
     <div class="big">عندك جرد شغال: <b id="resumeCount">0</b> قطعة</div>
     <p id="resumeWhen"></p>
     <button class="btn" id="resumeBtn">كمّل الجرد اللي شغال</button>
+  </div>
+
+  <div id="installCard" hidden>
+    <div class="row">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+      <div>
+        <b id="installTitle">ثبّت Gardy Man على موبايلك</b>
+        <p id="installText">هيبقى عندك أيقونة على الشاشة الرئيسية، ويفتح بشاشة كاملة، وبعد أول تحميل بيشتغل من غير نت.</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="installBtn">تثبيت التطبيق</button>
+      <button class="btn secondary dismiss" id="installDismiss">مش دلوقتي</button>
+    </div>
   </div>
 
   <div class="card">
@@ -383,13 +588,77 @@
   </div>
 
   <button class="btn" id="startBtn">ابدأ جرد جديد</button>
-  <p class="note" id="homeNote">بصراحة: مفيش عدّ تلقائي مضمون 100%، خصوصًا في الزحمة الشديدة، عشان كده التصحيح باللمس وقائمة الصور جزء أساسي من الشغل. أول مرة بس الموديل بينزّل حوالي 11 ميجا، وبعدها كل حاجة بتشتغل على جهازك من غير رفع أي صورة.</p>
+  <p id="offlineReadyLine" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+    جاهز للشغل من غير نت: الموديل والتطبيق محفوظين على جهازك
+  </p>
+  <p class="note" id="homeNote">بصراحة: مفيش عدّ تلقائي مضمون 100%، خصوصًا في الزحمة الشديدة، عشان كده التصحيح باللمس وقائمة الصور جزء أساسي من الشغل. أول مرة بس الموديل بينزّل حوالي 11 ميجا وبيتحفظ على جهازك، وبعدها الجرد بيشتغل من غير نت ومن غير رفع أي صورة. التثبيت كتطبيق بيخلي الوصول أسرع والشاشة كاملة، بس دقة العدّ هي هي.</p>
+</section>
 
-  <div id="history" hidden>
-    <h2>آخر أعداد محفوظة</h2>
-    <div id="historyList"></div>
-    <button id="clearHistory" class="btn secondary">مسح السجل</button>
+<!-- شاشة السجل: جلسات الجرد المحفوظة -->
+<section id="historyScreen" class="screen" hidden>
+  <div class="screen-head">
+    <h1>سجل الجرد</h1>
+    <p>كل جلسة خلّصتها محفوظة هنا بعددها وتاريخها. تقدر تسمّيها، تشارك نتيجتها، أو تمسحها.</p>
   </div>
+  <div id="historyCurrent"></div>
+  <div id="historyList"></div>
+  <p class="empty-screen" id="historyEmpty" hidden>لسه مفيش جلسات محفوظة.<br>خلّص أول جرد ودوس «إنهاء وحفظ» وهتلاقيه هنا.</p>
+  <div class="export-all" id="historyExport" hidden>
+    <button class="btn secondary" id="exportHistoryCsv">تصدير السجل CSV</button>
+    <button class="btn secondary" id="exportHistoryJson">تصدير السجل JSON</button>
+  </div>
+  <button id="clearHistory" class="btn secondary" hidden>مسح السجل كله</button>
+</section>
+
+<!-- شاشة الإعدادات -->
+<section id="settingsScreen" class="screen" hidden>
+  <div class="screen-head">
+    <h1>الإعدادات</h1>
+    <p>تحكّم في الصوت والاهتزاز والشاشة والفلاش، وشوف حالة التطبيق والشغل من غير نت.</p>
+  </div>
+
+  <div class="settings-card">
+    <h2>أثناء الجرد</h2>
+    <div class="setting-row">
+      <div class="txt"><b>الإرشاد الصوتي</b><span>تنبيهات بالعربي لو في قطعة ما اتعدّتش أو الحركة سريعة.</span></div>
+      <button class="switch" id="setVoice" role="switch" aria-checked="true" aria-label="الإرشاد الصوتي"></button>
+    </div>
+    <div class="setting-row">
+      <div class="txt"><b>الاهتزاز</b><span>نبضة خفيفة مع كل قطعة تتعدّ، وأقوى شوية مع التصحيح والإنهاء. آيفون مش بيدعم اهتزاز الويب.</span></div>
+      <button class="switch" id="setHaptics" role="switch" aria-checked="true" aria-label="الاهتزاز"></button>
+    </div>
+    <div class="setting-row">
+      <div class="txt"><b>الشاشة تفضل منوّرة</b><span>تمنع الموبايل ينام وانت بتجرد، وبتتقفل لوحدها لما تخلّص أو توقّف مؤقتًا.</span></div>
+      <button class="switch" id="setWake" role="switch" aria-checked="true" aria-label="الشاشة تفضل منوّرة أثناء الجرد"></button>
+    </div>
+    <div class="setting-row">
+      <div class="txt"><b>الفلاش يشتغل لوحده</b><span>ينوّر كشاف الكاميرا أول ما الجرد يبدأ، لو جهازك ومتصفحك بيدعموه.</span></div>
+      <button class="switch" id="setFlash" role="switch" aria-checked="false" aria-label="الفلاش يشتغل لوحده"></button>
+    </div>
+  </div>
+
+  <div class="settings-card">
+    <h2>التطبيق</h2>
+    <div class="setting-row">
+      <div class="txt"><b>حالة التثبيت</b><span id="installStateText">بيتفتح من المتصفح دلوقتي.</span></div>
+      <span class="value" id="installStateValue">متصفح</span>
+    </div>
+    <div class="setting-row">
+      <div class="txt"><b>الشغل من غير نت</b><span id="offlineStateText">بعد أول جرد ناجح، الموديل بيتحفظ على الجهاز والجرد بيشتغل أوفلاين.</span></div>
+      <span class="value" id="offlineStateValue">لسه</span>
+    </div>
+    <div class="setting-row" id="settingsInstallRow" hidden>
+      <div class="txt"><b>تثبيت التطبيق</b><span id="settingsInstallText">أيقونة على الشاشة الرئيسية وشاشة كاملة من غير شريط متصفح.</span></div>
+      <button class="chip-btn" id="settingsInstallBtn">تثبيت</button>
+    </div>
+    <div class="setting-row">
+      <div class="txt"><b>الإصدار</b><span>التحديثات بتوصل لوحدها وانت أونلاين، وهنسألك قبل ما نحدّث.</span></div>
+      <span class="value" id="appVersionValue">1.0.0</span>
+    </div>
+  </div>
+
+  <p class="note">بصراحة: نسخة التطبيق دي هي نفس الموديل ونفس دقة العدّ بتاعة الموقع، الفرق في الوصول والشاشة الكاملة والشغل من غير نت. تتبّع المكان بتقنية AR والسرعة القصوى محتاجين تطبيق متجر حقيقي.</p>
 </section>
 
 <!-- شاشة الجرد -->
@@ -400,7 +669,16 @@
     <div class="total-badge"><div class="num" id="totalNum">0</div><div class="lbl">اتعدّت واتحفظت</div></div>
     <div class="inframe">في الكادر: <b id="inFrameNum">0</b></div>
     <div class="scan-tag" id="scanTag" hidden>مسح دقيق…</div>
+    <div id="zoomControl" hidden>
+      <button id="zoomOut" type="button" aria-label="تصغير الزوم">−</button>
+      <input type="range" id="zoomRange" aria-label="زوم الكاميرا">
+      <button id="zoomIn" type="button" aria-label="تكبير الزوم">+</button>
+      <span id="zoomLabel">1.0×</span>
+    </div>
     <div class="cam-tools">
+      <button id="exitWorkBtn" type="button" aria-label="الخروج من الجرد وحفظه">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+      </button>
       <button id="flashBtn" type="button" aria-pressed="false" aria-label="تشغيل الفلاش">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>
       </button>
@@ -433,6 +711,39 @@
     </button>
   </div>
 </nav>
+
+<!-- تبويبات التطبيق -->
+<nav id="tabBar" aria-label="أقسام التطبيق">
+  <div class="inner">
+    <button class="tab-btn active" data-tab="home" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+      <span>الرئيسية</span>
+    </button>
+    <button class="tab-btn" data-tab="work">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span>الجرد</span>
+      <span class="badge" id="tabWorkBadge" hidden>0</span>
+    </button>
+    <button class="tab-btn" data-tab="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/><path d="M12 7v5l3.5 2"/></svg>
+      <span>السجل</span>
+    </button>
+    <button class="tab-btn" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+      <span>الإعدادات</span>
+    </button>
+  </div>
+</nav>
+
+<!-- تنبيه تحديث التطبيق -->
+<div id="updateBanner" hidden role="status">
+  <div class="txt">
+    <b>في تحديث جديد لـ Gardy Man</b>
+    <span>دوس تحديث لما تخلّص اللي في إيدك، الجرد المحفوظ مش هيضيع.</span>
+  </div>
+  <button class="later" id="updateLater">بعدين</button>
+  <button class="apply" id="updateApply">تحديث</button>
+</div>
 
 <!-- درج القطع المعدودة -->
 <div id="drawerBackdrop" hidden></div>
@@ -481,7 +792,7 @@
 </div>
 
 <!-- شاشة النتيجة -->
-<section id="result" hidden>
+<section id="result" class="screen" hidden>
   <p class="done">العدد النهائي المحفوظ</p>
   <div id="finalCount">0</div>
   <p class="unit">قطعة</p>
@@ -623,15 +934,137 @@ function arabicTime(iso) {
       .format(new Date(iso));
   } catch (e) { return ""; }
 }
-function renderHistory() {
-  const list = loadHistory();
-  $("history").hidden = list.length === 0;
-  $("historyList").innerHTML = list.slice(0, 5).map((row) =>
-    '<div class="hist-row"><span class="count">' + row.count + ' <small>قطعة</small></span>' +
-    '<span class="when">' + row.when + "</span></div>"
-  ).join("");
+function escHtml(text) {
+  return String(text == null ? "" : text)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
-$("clearHistory").onclick = () => { saveHistory([]); renderHistory(); };
+/* جلسات السجل: كل جلسة ليها رقم ثابت واسم اختياري، والجلسات
+   القديمة اللي اتحفظت من غير رقم بتاخد رقم أول ما تتعرض. */
+function loadSessions() {
+  const list = loadHistory();
+  let changed = false;
+  list.forEach((row, i) => {
+    if (!row.id) { row.id = "s" + (row.at || i) + "-" + i; changed = true; }
+    if (typeof row.name !== "string") { row.name = ""; changed = true; }
+  });
+  if (changed) saveHistory(list);
+  return list;
+}
+let renamingId = null;
+function sessionTitle(row) {
+  return row.name ? row.name : "جرد " + (row.when || "");
+}
+function renderHistory() {
+  const list = loadSessions();
+  const current = $("historyCurrent");
+  if (items.length) {
+    current.innerHTML =
+      '<div class="session-row"><div class="top">' +
+      '<span class="count">' + items.length + ' <small>قطعة</small></span>' +
+      '<div class="meta"><div class="name">جرد شغال دلوقتي</div>' +
+      '<div class="when">' + (sessionStartedAt
+        ? "بدأ " + escHtml(arabicDateTime(new Date(sessionStartedAt)))
+        : "لسه ما خلّصش") + "</div></div></div>" +
+      '<div class="actions"><button class="chip-btn" data-act="resume-current">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>' +
+      "كمّل الجرد</button></div></div>";
+  } else {
+    current.innerHTML = "";
+  }
+  $("historyEmpty").hidden = list.length > 0 || items.length > 0;
+  $("historyExport").hidden = list.length === 0;
+  $("clearHistory").hidden = list.length === 0;
+  $("historyList").innerHTML = list.map((row) => {
+    const renaming = renamingId === row.id;
+    const actions = renaming
+      ? '<div class="rename-row"><input id="renameInput" type="text" maxlength="60" ' +
+        'placeholder="اسم الجلسة، زي: رف العطور" value="' + escHtml(row.name) + '" aria-label="اسم الجلسة">' +
+        '<button class="chip-btn" data-act="rename-save" data-id="' + escHtml(row.id) + '">حفظ</button>' +
+        '<button class="chip-btn" data-act="rename-cancel">إلغاء</button></div>'
+      : '<div class="actions">' +
+        '<button class="chip-btn" data-act="rename" data-id="' + escHtml(row.id) + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>تسمية</button>' +
+        '<button class="chip-btn" data-act="share" data-id="' + escHtml(row.id) + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>مشاركة</button>' +
+        '<button class="chip-btn danger" data-act="delete" data-id="' + escHtml(row.id) + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>حذف</button>' +
+        "</div>";
+    return '<div class="session-row"><div class="top">' +
+      '<span class="count">' + row.count + ' <small>قطعة</small></span>' +
+      '<div class="meta"><div class="name">' + escHtml(sessionTitle(row)) + "</div>" +
+      '<div class="when">' + escHtml(row.when || "") + "</div></div></div>" +
+      actions + "</div>";
+  }).join("");
+  if (renamingId) {
+    const input = $("renameInput");
+    if (input) { input.focus(); input.select(); }
+  }
+}
+async function shareSession(row) {
+  const text = "جردي مان — " + sessionTitle(row) + ": " + row.count + " قطعة — " + (row.when || "");
+  if (navigator.share) {
+    try { await navigator.share({ title: "Gardy Man", text }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast("اتنسخت نتيجة الجلسة", false);
+  } catch (e) { showToast(text, false); }
+}
+$("historyCurrent").addEventListener("click", (e) => {
+  if (e.target.closest('[data-act="resume-current"]')) beginInventory(false);
+});
+$("historyList").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-act]");
+  if (!btn) return;
+  const act = btn.getAttribute("data-act");
+  const id = btn.getAttribute("data-id");
+  const list = loadSessions();
+  const row = list.find((r) => r.id === id);
+  if (act === "rename") { renamingId = id; renderHistory(); return; }
+  if (act === "rename-cancel") { renamingId = null; renderHistory(); return; }
+  if (act === "rename-save" && row) {
+    const input = $("renameInput");
+    row.name = input ? input.value.trim().slice(0, 60) : "";
+    saveHistory(list);
+    renamingId = null;
+    renderHistory();
+    showToast(row.name ? "اتسمّت الجلسة: " + row.name : "اتشال اسم الجلسة", false);
+    return;
+  }
+  if (act === "share" && row) { void shareSession(row); return; }
+  if (act === "delete" && row) {
+    askConfirm("تمسح الجلسة دي؟",
+      "«" + sessionTitle(row) + "» فيها " + row.count + " قطعة. المسح نهائي ومش هتقدر ترجع لها.",
+      "أيوه، امسح الجلسة",
+      () => {
+        saveHistory(loadSessions().filter((r) => r.id !== id));
+        renderHistory();
+        showToast("اتمسحت الجلسة", false);
+      });
+  }
+});
+$("clearHistory").onclick = () => {
+  askConfirm("تمسح السجل كله؟",
+    "كل جلسات الجرد المحفوظة هتتمسح نهائيًا. الجرد الشغال دلوقتي مش هيتأثر.",
+    "أيوه، امسح السجل",
+    () => { saveHistory([]); renamingId = null; renderHistory(); });
+};
+$("exportHistoryCsv").onclick = () => {
+  const rows = ["name,count,saved_at"];
+  for (const row of loadSessions())
+    rows.push('"' + sessionTitle(row).replace(/"/g, '""') + '",' + row.count + "," + (row.at || ""));
+  downloadFile("gardy-man-history.csv", rows.join("\n"), "text/csv;charset=utf-8");
+};
+$("exportHistoryJson").onclick = () => {
+  downloadFile("gardy-man-history.json", JSON.stringify({
+    app: "Gardy Man",
+    sessions: loadSessions().map((row) => ({
+      name: sessionTitle(row), count: row.count, savedAt: row.at || null
+    }))
+  }, null, 2), "application/json");
+};
 
 /* ============================================================
    حالة الجرد: القطع المعدودة هي مصدر الحقيقة للعدد والقائمة.
@@ -1002,10 +1435,30 @@ function updateTracker(state, dets, frameW, frameH) {
    الإرشاد الصوتي بالعربي + زرار الكتم (محفوظ كإعداد)
    ============================================================ */
 let voiceOn = true, audioCtx = null;
+/* إعدادات التطبيق المحفوظة على الجهاز */
+const prefs = {
+  voiceOn: true, hapticsOn: true, wakeOn: true,
+  flashDefault: false, installDismissed: false
+};
 try {
-  const prefs = JSON.parse(storeGet(PREFS_KEY) || "{}");
-  if (typeof prefs.voiceOn === "boolean") voiceOn = prefs.voiceOn;
-} catch (e) { /* إعدادات تالفة: نبدأ بالصوت شغال */ }
+  const saved = JSON.parse(storeGet(PREFS_KEY) || "{}");
+  for (const key of Object.keys(prefs))
+    if (typeof saved[key] === "boolean") prefs[key] = saved[key];
+} catch (e) { /* إعدادات تالفة: نبدأ بالافتراضي */ }
+voiceOn = prefs.voiceOn;
+function savePrefs() {
+  prefs.voiceOn = voiceOn;
+  storeSet(PREFS_KEY, JSON.stringify(prefs));
+}
+/* اهتزاز خفيف مع العدّ والتصحيح، لو الجهاز والمتصفح بيدعموه */
+let lastBuzzAt = 0;
+function buzz(pattern, minGap) {
+  if (!prefs.hapticsOn || !navigator.vibrate) return;
+  const now = performance.now();
+  if (minGap && now - lastBuzzAt < minGap) return;
+  lastBuzzAt = now;
+  try { navigator.vibrate(pattern); } catch (e) { /* تجاهل */ }
+}
 const lastSpokeAt = {};
 function initVoice() {
   try {
@@ -1056,8 +1509,9 @@ function updateVoiceBtn() {
 }
 $("voiceBtn").onclick = () => {
   voiceOn = !voiceOn;
-  storeSet(PREFS_KEY, JSON.stringify({ voiceOn }));
+  savePrefs();
   updateVoiceBtn();
+  syncSettingsUI();
   if (!voiceOn && "speechSynthesis" in window) speechSynthesis.cancel();
   showToast(voiceOn ? "الإرشاد الصوتي شغال" : "الإرشاد الصوتي مقفول", false);
 };
@@ -1111,6 +1565,99 @@ $("flashBtn").onclick = (e) => { e.stopPropagation(); void setTorch(!torchOn, fa
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) void setTorch(false, true);
 });
+
+/* ============================================================
+   منع نوم الشاشة أثناء الجرد (Wake Lock) مع بديل هادي لو
+   المتصفح مش بيدعمه: الشغل بيكمل عادي من غيره.
+   ============================================================ */
+let wakeLock = null;
+async function acquireWakeLock() {
+  if (!prefs.wakeOn || wakeLock || document.hidden) return;
+  if (!navigator.wakeLock || !navigator.wakeLock.request) return;
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", () => { wakeLock = null; });
+  } catch (e) { wakeLock = null; }
+}
+function releaseWakeLock() {
+  if (!wakeLock) return;
+  const lock = wakeLock;
+  wakeLock = null;
+  try { void lock.release(); } catch (e) { /* تجاهل */ }
+}
+document.addEventListener("visibilitychange", () => {
+  // قفل الشاشة بيتلغي لوحده لما الصفحة تتخفي، فنرجّعه لما نرجع
+  if (!document.hidden && running && !paused && !$("work").hidden)
+    void acquireWakeLock();
+});
+
+/* ============================================================
+   زوم الكاميرا: بيظهر بس لو تراك الكاميرا بيدعمه فعلًا،
+   وإلا بيختفي من غير ما نوعد بحاجة مش موجودة.
+   ============================================================ */
+let zoomCaps = null;
+function zoomSupported(track) {
+  try {
+    const caps = track && track.getCapabilities ? track.getCapabilities() : null;
+    return caps && caps.zoom && caps.zoom.max > caps.zoom.min ? caps.zoom : null;
+  } catch (e) { return null; }
+}
+function updateZoomLabel(value) {
+  $("zoomLabel").textContent = Number(value).toFixed(1) + "×";
+}
+async function applyZoom(value) {
+  const track = cameraTrack();
+  if (!track || !zoomCaps) return;
+  const clamped = Math.max(zoomCaps.min, Math.min(zoomCaps.max, value));
+  $("zoomRange").value = String(clamped);
+  updateZoomLabel(clamped);
+  try {
+    await track.applyConstraints({ advanced: [{ zoom: clamped }] });
+  } catch (e) {
+    // الجهاز رفض الزوم رغم إنه معلن: نخفي التحكم بدل ما يبقى شكلي
+    zoomCaps = null;
+    $("zoomControl").hidden = true;
+  }
+}
+function setupZoom() {
+  const track = cameraTrack();
+  zoomCaps = zoomSupported(track);
+  const control = $("zoomControl");
+  if (!zoomCaps) { control.hidden = true; return; }
+  const range = $("zoomRange");
+  range.min = String(zoomCaps.min);
+  range.max = String(zoomCaps.max);
+  range.step = String(zoomCaps.step || (zoomCaps.max - zoomCaps.min) / 40 || 0.1);
+  let current = zoomCaps.min;
+  try {
+    const settings = track.getSettings ? track.getSettings() : null;
+    if (settings && typeof settings.zoom === "number") current = settings.zoom;
+  } catch (e) { /* نبدأ من أقل زوم */ }
+  range.value = String(current);
+  updateZoomLabel(current);
+  control.hidden = false;
+}
+$("zoomRange").addEventListener("input", (e) => { void applyZoom(Number(e.target.value)); });
+$("zoomIn").onclick = (e) => {
+  e.stopPropagation();
+  if (zoomCaps) void applyZoom(Number($("zoomRange").value) + (zoomCaps.max - zoomCaps.min) / 8);
+};
+$("zoomOut").onclick = (e) => {
+  e.stopPropagation();
+  if (zoomCaps) void applyZoom(Number($("zoomRange").value) - (zoomCaps.max - zoomCaps.min) / 8);
+};
+$("zoomControl").addEventListener("pointerdown", (e) => e.stopPropagation());
+
+/* قفل الكاميرا خالص عند الخروج من الجرد: بيوفّر بطارية،
+   والجرد نفسه محفوظ وبيكمل من مكانه لما ترجع. */
+function stopCamera() {
+  void setTorch(false, true);
+  const stream = video.srcObject;
+  if (stream && stream.getTracks) stream.getTracks().forEach((t) => t.stop());
+  video.srcObject = null;
+  zoomCaps = null;
+  $("zoomControl").hidden = true;
+}
 
 /* ============================================================
    ثوابت الموديل والمسح
@@ -1196,6 +1743,8 @@ $("modalYes").onclick = () => {
 function updateCounts(pulse) {
   $("totalNum").textContent = String(items.length);
   $("itemsBadge").textContent = String(items.length);
+  $("tabWorkBadge").textContent = String(items.length);
+  $("tabWorkBadge").hidden = items.length === 0;
   $("drawerCount").textContent = String(items.length);
   $("undoBtn").disabled = undoStack.length === 0;
   $("manualMinusBtn").disabled = items.length === 0;
@@ -1310,6 +1859,7 @@ function registerItem(track, box, manual) {
   };
   track.itemId = item.id;
   items.push(item);
+  buzz(12, 140);
   if (!sessionStartedAt) sessionStartedAt = item.time;
   persistSession();
   renderItems();
@@ -1326,7 +1876,10 @@ function removeItem(item, announce) {
   if (undoStack.length > 60) undoStack.shift();
   persistSession();
   renderItems();
-  if (announce) showToast("اتشالت القطعة رقم " + item.number, true);
+  if (announce) {
+    buzz([25, 40, 25]);
+    showToast("اتشالت القطعة رقم " + item.number, true);
+  }
 }
 function addCountedTrack(track, box, manual, announce) {
   const item = registerItem(track, box, manual);
@@ -1339,6 +1892,7 @@ function addCountedTrack(track, box, manual, announce) {
 function undoLast() {
   const action = undoStack.pop();
   if (!action) return;
+  buzz(18);
   if (action.kind === "add") {
     const index = items.indexOf(action.item);
     if (index >= 0) items.splice(index, 1);
@@ -1887,6 +2441,7 @@ function homeError(message) {
   const note = $("homeNote");
   note.textContent = message;
   note.classList.add("error");
+  showScreen("home");
 }
 async function openCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
@@ -1936,9 +2491,17 @@ async function loadModel(onProgress) {
 
 function showWork() {
   $("home").hidden = true;
+  $("historyScreen").hidden = true;
+  $("settingsScreen").hidden = true;
   $("result").hidden = true;
   $("work").hidden = false;
   $("controlBar").hidden = false;
+  $("tabBar").hidden = true;
+  currentScreen = "work";
+  setActiveTab("work");
+  setupZoom();
+  void acquireWakeLock();
+  if (prefs.flashDefault) void setTorch(true, true);
   prevGray = null;
   stillFrames = 0;
   lastDeepScan = 0;
@@ -1954,7 +2517,17 @@ function showWork() {
     : "وجّه الكاميرا على أول الرف وامشِ ببطء", "");
   if (!running) { running = true; loop(); }
 }
+let beginBusy = false;
 async function beginInventory(fresh) {
+  if (beginBusy) return;
+  beginBusy = true;
+  try {
+    await beginInventoryInner(fresh);
+  } finally {
+    beginBusy = false;
+  }
+}
+async function beginInventoryInner(fresh) {
   initVoice();
   const btn = fresh ? $("startBtn") : $("resumeBtn");
   const other = fresh ? $("resumeBtn") : $("startBtn");
@@ -1980,6 +2553,8 @@ async function beginInventory(fresh) {
   }
   btn.disabled = false; other.disabled = false;
   btn.textContent = fresh ? "ابدأ جرد جديد" : "كمّل الجرد اللي شغال";
+  // الموديل اتحمّل: لو التطبيق مثبت/مخزّن، دي لحظة الجاهزية للأوفلاين
+  setTimeout(() => { void checkOfflineReady(); }, 600);
   if (fresh) {
     clearSession();
     sessionStartedAt = new Date().toISOString();
@@ -2005,11 +2580,28 @@ $("pauseBtn").onclick = () => {
   $("pauseLbl").textContent = paused ? "كمّل العدّ" : "إيقاف مؤقت";
   if (paused) {
     void setTorch(false, true);
+    releaseWakeLock();
     statusHoldUntil = 0;
     setStatus("واقف مؤقتًا. تقدر تراجع القطع أو تصلّح بضغطة، ودوس «كمّل العدّ» وانت في نفس المكان", "");
   } else {
     prevGray = null;
+    void acquireWakeLock();
+    if (prefs.flashDefault) void setTorch(true, true);
   }
+};
+/* خروج من الجرد من غير إنهاء: كل حاجة محفوظة وبنكمل بعدين */
+$("exitWorkBtn").onclick = () => {
+  running = false;
+  paused = false;
+  releaseWakeLock();
+  closeDrawer();
+  clearBoxes();
+  stopCamera();
+  persistSession();
+  refreshHome();
+  showScreen("home");
+  if (items.length)
+    showToast("الجرد محفوظ: " + items.length + " قطعة، كمّله وقت ما تحب", false);
 };
 $("newInventoryBtn").onclick = () => {
   closeDrawer();
@@ -2036,18 +2628,27 @@ $("finishBtn").onclick = () => {
     count: items.length, when: arabicDateTime(now), at: now.toISOString(),
     items: items.slice()
   };
-  const list = loadHistory();
-  list.unshift({ count: lastSaved.count, when: lastSaved.when, at: lastSaved.at });
-  saveHistory(list.slice(0, 30));
+  const list = loadSessions();
+  list.unshift({
+    id: "s" + now.getTime(), name: "",
+    count: lastSaved.count, when: lastSaved.when, at: lastSaved.at
+  });
+  saveHistory(list.slice(0, 60));
   renderHistory();
+  buzz([45, 60, 45]);
 
   running = false;
-  void setTorch(false, true);
+  paused = false;
+  releaseWakeLock();
   closeDrawer();
   clearBoxes();
   clearSession();
+  stopCamera();
   $("work").hidden = true;
   $("controlBar").hidden = true;
+  $("tabBar").hidden = false;
+  currentScreen = "result";
+  setActiveTab("home");
   $("result").hidden = false;
   $("finalCount").textContent = String(lastSaved.count);
   $("savedWhen").textContent = "اتحفظ: " + lastSaved.when;
@@ -2112,22 +2713,311 @@ $("shareBtn").onclick = async () => {
   }
   copyText(resultText(), $("shareBtn"), "اتنسخت ✓");
 };
-$("againBtn").onclick = () => {
+$("againBtn").onclick = async () => {
   clearSession();
   sessionStartedAt = new Date().toISOString();
   persistSession();
-  showWork();
+  try {
+    await openCamera();
+    showWork();
+  } catch (e) {
+    homeError("الكاميرا مافتحتش. اسمح بالكاميرا من إعدادات المتصفح وجرّب تاني.");
+  }
 };
 $("homeBtn").onclick = () => {
-  void setTorch(false, true);
+  releaseWakeLock();
+  stopCamera();
   running = false;
-  $("result").hidden = true;
+  refreshHome();
+  showScreen("home");
+};
+
+/* ============================================================
+   هيكل التطبيق: تبويبات، تثبيت، أوفلاين، تحديثات
+   كل ده بيشتغل بهدوء وبيختفي لو البيئة مش بتدعمه (معاينة
+   جوه إطار، متصفح قديم، إلخ) من غير ما يوقع الصفحة.
+   ============================================================ */
+const APP_VERSION = "1.0.0";
+let currentScreen = "home";
+
+function setActiveTab(name) {
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    const active = btn.getAttribute("data-tab") === name;
+    btn.classList.toggle("active", active);
+    if (active) btn.setAttribute("aria-current", "page");
+    else btn.removeAttribute("aria-current");
+  });
+}
+function showScreen(name) {
+  if (name === "work") return; // شاشة الجرد بتتفتح من beginInventory بس
+  currentScreen = name;
+  $("home").hidden = name !== "home";
+  $("historyScreen").hidden = name !== "history";
+  $("settingsScreen").hidden = name !== "settings";
+  $("result").hidden = name !== "result";
   $("work").hidden = true;
   $("controlBar").hidden = true;
-  $("home").hidden = false;
-  refreshHome();
+  $("tabBar").hidden = false;
+  setActiveTab(name === "result" ? "home" : name);
+  if (name === "history") renderHistory();
+  if (name === "settings") syncSettingsUI();
   window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const tab = btn.getAttribute("data-tab");
+    if (tab === currentScreen) return;
+    buzz(8);
+    if (tab === "work") {
+      // تبويب الجرد: يكمّل الجرد الشغال أو يبدأ واحد جديد
+      void beginInventory(items.length === 0);
+      return;
+    }
+    showScreen(tab);
+  });
+});
+
+/* ---------- إعدادات الشاشة ---------- */
+function syncSettingsUI() {
+  const set = (id, on) => {
+    const el = $(id);
+    if (el) el.setAttribute("aria-checked", String(!!on));
+  };
+  set("setVoice", voiceOn);
+  set("setHaptics", prefs.hapticsOn);
+  set("setWake", prefs.wakeOn);
+  set("setFlash", prefs.flashDefault);
+  $("appVersionValue").textContent = APP_VERSION;
+  updateInstallUI();
+  void checkOfflineReady();
+}
+function bindSwitch(id, get, setValue) {
+  $(id).addEventListener("click", () => {
+    setValue(!get());
+    savePrefs();
+    syncSettingsUI();
+    buzz(10);
+  });
+}
+bindSwitch("setVoice", () => voiceOn, (on) => {
+  voiceOn = on;
+  updateVoiceBtn();
+  if (!on && "speechSynthesis" in window) speechSynthesis.cancel();
+});
+bindSwitch("setHaptics", () => prefs.hapticsOn, (on) => { prefs.hapticsOn = on; });
+bindSwitch("setWake", () => prefs.wakeOn, (on) => {
+  prefs.wakeOn = on;
+  if (!on) releaseWakeLock();
+  else if (!$("work").hidden && !paused) void acquireWakeLock();
+});
+bindSwitch("setFlash", () => prefs.flashDefault, (on) => { prefs.flashDefault = on; });
+
+/* ---------- حالة النت والأوفلاين ---------- */
+function updateNetUI(announce) {
+  const online = navigator.onLine !== false;
+  $("netPill").classList.toggle("offline", !online);
+  $("netPillText").textContent = online ? "متصل" : "من غير نت";
+  if (announce)
+    showToast(online
+      ? "النت رجع"
+      : "النت قطع، والشغل مكمل من جهازك عادي", false);
+}
+window.addEventListener("online", () => { updateNetUI(true); void checkOfflineReady(); });
+window.addEventListener("offline", () => updateNetUI(true));
+
+let offlineReady = false;
+async function checkOfflineReady() {
+  let ready = false;
+  if (window.__gardyPwaEnv && "caches" in window) {
+    try {
+      const model = await caches.match(MODEL_URL);
+      const shell = await caches.match("index.html", { ignoreSearch: true });
+      ready = !!(model && shell);
+    } catch (e) { ready = false; }
+  }
+  offlineReady = ready;
+  $("offlineReadyLine").hidden = !ready;
+  const value = $("offlineStateValue");
+  value.textContent = ready ? "جاهز ✓" : "لسه";
+  value.classList.toggle("good", ready);
+  $("offlineStateText").textContent = ready
+    ? "الموديل والتطبيق محفوظين على جهازك، الجرد بيشتغل من غير نت خالص."
+    : "بعد أول جرد ناجح، الموديل بيتحفظ على الجهاز والجرد بيشتغل أوفلاين.";
+  return ready;
+}
+
+/* ---------- التثبيت على الشاشة الرئيسية ---------- */
+let deferredInstallPrompt = null;
+function isStandalone() {
+  return window.matchMedia("(display-mode: standalone)").matches
+    || window.matchMedia("(display-mode: fullscreen)").matches
+    || window.navigator.standalone === true;
+}
+function isIosSafari() {
+  const ua = navigator.userAgent || "";
+  const ios = /iPhone|iPad|iPod/.test(ua)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const safari = /WebKit/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  return ios && safari;
+}
+function updateInstallUI() {
+  const standalone = isStandalone();
+  const canPrompt = !!deferredInstallPrompt;
+  const iosGuide = !canPrompt && isIosSafari();
+  const show = !!window.__gardyPwaEnv && !standalone
+    && !prefs.installDismissed && (canPrompt || iosGuide);
+
+  const card = $("installCard");
+  card.hidden = !show;
+  if (show && iosGuide) {
+    $("installTitle").textContent = "ضيف Gardy Man لشاشتك الرئيسية";
+    $("installText").textContent =
+      "دوس زر المشاركة في سفاري، وبعدين «إضافة إلى الشاشة الرئيسية». هيفتح بشاشة كاملة زي أي تطبيق، وبعد أول تحميل بيشتغل من غير نت.";
+    $("installBtn").textContent = "فهمت";
+  } else if (show) {
+    $("installTitle").textContent = "ثبّت Gardy Man على موبايلك";
+    $("installText").textContent =
+      "هيبقى عندك أيقونة على الشاشة الرئيسية، ويفتح بشاشة كاملة، وبعد أول تحميل بيشتغل من غير نت.";
+    $("installBtn").textContent = "تثبيت التطبيق";
+  }
+
+  $("settingsInstallRow").hidden = !(window.__gardyPwaEnv && !standalone && (canPrompt || iosGuide));
+  $("settingsInstallBtn").textContent = iosGuide ? "إزاي؟" : "تثبيت";
+  $("installStateValue").textContent = standalone ? "مثبت ✓" : "متصفح";
+  $("installStateValue").classList.toggle("good", standalone);
+  $("installStateText").textContent = standalone
+    ? "بيشتغل كتطبيق مثبت بشاشة كاملة."
+    : "بيتفتح من المتصفح دلوقتي، والتثبيت بيخليه أيقونة وشاشة كاملة.";
+}
+async function runInstall() {
+  if (deferredInstallPrompt) {
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    try {
+      // دي نافذة تثبيت التطبيق بتاعة المتصفح نفسه، مش تنبيه صفحة
+      await promptEvent["prompt"]();
+      const choice = await promptEvent.userChoice;
+      if (choice && choice.outcome === "accepted") {
+        showToast("بيتثبت… هتلاقي أيقونة Gardy Man على شاشتك الرئيسية", false);
+      }
+    } catch (e) { /* المستخدم قفل نافذة التثبيت */ }
+    updateInstallUI();
+    return;
+  }
+  if (isIosSafari()) {
+    showToast("من سفاري: زر المشاركة ← «إضافة إلى الشاشة الرئيسية»", false);
+    prefs.installDismissed = true;
+    savePrefs();
+    updateInstallUI();
+  }
+}
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  updateInstallUI();
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  updateInstallUI();
+  showToast("اتثبت Gardy Man على شاشتك الرئيسية", false);
+  buzz([30, 50, 30]);
+});
+$("installBtn").onclick = () => { void runInstall(); };
+$("settingsInstallBtn").onclick = () => { void runInstall(); };
+$("installDismiss").onclick = () => {
+  prefs.installDismissed = true;
+  savePrefs();
+  updateInstallUI();
 };
+
+/* ---------- Service Worker: أوفلاين وتحديثات ---------- */
+let waitingWorker = null;
+let updateReloadArmed = false;
+function showUpdateBanner(worker) {
+  waitingWorker = worker;
+  $("updateBanner").hidden = false;
+}
+$("updateLater").onclick = () => { $("updateBanner").hidden = true; };
+$("updateApply").onclick = () => {
+  $("updateBanner").hidden = true;
+  if (!waitingWorker) return;
+  const apply = () => {
+    updateReloadArmed = true;
+    waitingWorker.postMessage({ type: "SKIP_WAITING" });
+  };
+  if (!$("work").hidden && items.length) {
+    askConfirm("تحدّث دلوقتي؟",
+      "عندك جرد شغال فيه " + items.length + " قطعة محفوظة بصورها. التحديث هيعيد فتح الصفحة والجرد هيكمل من مكانه، بس الكاميرا هتقفل.",
+      "أيوه، حدّث",
+      apply);
+  } else {
+    apply();
+  }
+};
+function registerServiceWorker() {
+  if (!window.__gardyPwaEnv) return;
+  if (!("serviceWorker" in navigator)) return;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!updateReloadArmed) return;
+    updateReloadArmed = false;
+    window.location.reload();
+  });
+  navigator.serviceWorker.register("sw.js").then((registration) => {
+    if (registration.waiting && navigator.serviceWorker.controller)
+      showUpdateBanner(registration.waiting);
+    registration.addEventListener("updatefound", () => {
+      const installing = registration.installing;
+      if (!installing) return;
+      installing.addEventListener("statechange", () => {
+        if (installing.state === "installed" && navigator.serviceWorker.controller)
+          showUpdateBanner(installing);
+      });
+    });
+    // فحص تحديث هادي لما ترجع للصفحة، من غير إزعاج أثناء الجرد
+    let lastUpdateCheck = Date.now();
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden || !$("work").hidden) return;
+      if (Date.now() - lastUpdateCheck < 30 * 60 * 1000) return;
+      lastUpdateCheck = Date.now();
+      registration.update().catch(() => null);
+    });
+    return navigator.serviceWorker.ready;
+  }).then((registration) => {
+    // تدفئة كاش مكتبة الموديل عشان الأوفلاين يجهز بدري
+    const target = (registration && registration.active) || navigator.serviceWorker.controller;
+    if (target) {
+      target.postMessage({
+        type: "WARM_RUNTIME",
+        urls: ["https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.all.min.js"]
+      });
+    }
+    void checkOfflineReady();
+  }).catch(() => { /* التثبيت والأوفلاين إضافة، الصفحة بتشتغل من غيرهم */ });
+}
+
+/* ---------- اختصارات الشاشة الرئيسية (?action=...) ---------- */
+function handleLaunchAction() {
+  let action = null;
+  try {
+    action = new URLSearchParams(window.location.search).get("action");
+    if (action) window.history.replaceState(null, "", window.location.pathname);
+  } catch (e) { action = null; }
+  if (!action) return;
+  const splash = $("splash");
+  if (splash) splash.remove();
+  if (action === "history") {
+    showScreen("history");
+  } else if (action === "new") {
+    if (items.length) {
+      askConfirm("تبدأ جرد جديد؟",
+        "عندك جرد شغال فيه " + items.length + " قطعة محفوظة بصورها. الجرد الجديد هيمسحه خالص ومش هتقدر ترجع له.",
+        "أيوه، امسح وابدأ جديد",
+        () => { void beginInventory(true); });
+    } else {
+      void beginInventory(true);
+    }
+  }
+}
 
 /* ---------- تهيئة الصفحة: استرجاع الجرد الشغال لو موجود ---------- */
 function refreshHome() {
@@ -2145,6 +3035,10 @@ function refreshHome() {
 restoreSession();
 refreshHome();
 renderItems();
+updateNetUI(false);
+syncSettingsUI();
+registerServiceWorker();
+handleLaunchAction();
 </script>
 </body>
 </html>
