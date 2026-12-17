@@ -193,10 +193,113 @@
   }
   video{position:absolute;display:block;object-fit:cover;background:#05070a}
   canvas#overlay{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
-  /* أثناء الجرد الهيدر بيصغر عشان الكاميرا تاخد مساحتها */
-  body.working{padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
-  body.working header{padding-bottom:11px}
-  body.working header .mark{width:38px;height:38px;border-radius:11px}
+  /* أثناء الجرد الكاميرا بتملأ الشاشة كلها بالطول، والتحكم
+     فوقها على الحواف: مفيش هيدر ولا مساحات فاضية ولا شريط
+     صورة ضيق في النص. */
+  body.working{padding:0;overflow:hidden}
+  body.working header,body.working footer{display:none}
+  #work{position:fixed;inset:0;z-index:30;padding:0;background:#05070a}
+  #work .view{
+    position:absolute;inset:0;width:100%;height:100%;max-height:none;
+    aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;margin:0;
+  }
+  .total-badge{top:calc(env(safe-area-inset-top,0px) + 12px)}
+  .inframe{top:calc(env(safe-area-inset-top,0px) + 12px)}
+  /* تبديل طريقة العدّ: الأقسام هي الأساس، والمباشر اختيار تاني */
+  #modeToggle{
+    position:absolute;top:calc(env(safe-area-inset-top,0px) + 78px);left:50%;
+    transform:translateX(-50%);z-index:4;display:flex;gap:3px;
+    background:rgba(8,10,13,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:3px;
+  }
+  #modeToggle button{
+    border:0;border-radius:999px;background:transparent;color:#cfd4dc;
+    font-size:13px;font-weight:700;padding:7px 15px;white-space:nowrap;
+  }
+  #modeToggle button.active{background:linear-gradient(180deg,var(--gold2),var(--gold));color:var(--gold-ink)}
+  /* إطار توجيه خفيف لتصوير القسم: زوايا بس، من غير ما يحجب الرف */
+  #frameGuide{position:absolute;inset:15% 7% 19%;z-index:2;pointer-events:none}
+  #frameGuide span{position:absolute;width:30px;height:30px;border:2.5px solid rgba(230,201,138,.75)}
+  #frameGuide span:nth-child(1){top:0;inset-inline-start:0;border-inline-end:0;border-bottom:0;border-start-start-radius:14px}
+  #frameGuide span:nth-child(2){top:0;inset-inline-end:0;border-inline-start:0;border-bottom:0;border-start-end-radius:14px}
+  #frameGuide span:nth-child(3){bottom:0;inset-inline-start:0;border-inline-end:0;border-top:0;border-end-start-radius:14px}
+  #frameGuide span:nth-child(4){bottom:0;inset-inline-end:0;border-inline-start:0;border-top:0;border-end-end-radius:14px}
+  /* الإرشاد حبة صغيرة فوق شريط التحكم، مش نص ضخم */
+  #status{
+    position:absolute;left:50%;transform:translateX(-50%);z-index:4;
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 96px);
+    width:max-content;max-width:calc(100% - 28px);margin:0;min-height:0;
+    background:rgba(8,10,13,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,.15);border-radius:999px;
+    padding:8px 16px;font-size:13.5px;line-height:1.55;text-align:center;
+  }
+  .tap-hint{display:none}
+  .cam-tools{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 148px);inset-inline-end:12px;flex-direction:column}
+  .scan-tag{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 128px);inset-inline-start:50%;transform:translateX(50%)}
+  /* زرار التصوير: دايرة كبيرة في نص شريط التحكم زي تطبيقات الكاميرا */
+  #captureBtn{
+    flex:0 0 68px;width:68px;height:68px;border-radius:50%;align-self:center;
+    border:3px solid var(--gold2);background:rgba(201,164,92,.18);
+    display:grid;place-items:center;padding:0;
+  }
+  #captureBtn::after{content:"";width:50px;height:50px;border-radius:50%;
+    background:linear-gradient(180deg,var(--gold2),var(--gold))}
+  #captureBtn:disabled{opacity:.45}
+  /* قائمة الأقسام المقفولة */
+  .section-row{
+    display:flex;align-items:center;gap:13px;background:var(--surface);
+    border:1px solid var(--line);border-radius:16px;padding:11px 13px;margin-top:10px;
+  }
+  .section-row img{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:0 0 auto;background:var(--surface2)}
+  .section-row .no-img{width:56px;height:56px;border-radius:12px;flex:0 0 auto;background:var(--surface2);
+    display:grid;place-items:center;color:var(--gold2);font-weight:700;font-size:18px}
+  .section-row .meta{flex:1;min-width:0}
+  .section-row .meta b{display:block;font-size:15.5px}
+  .section-row .meta span{color:var(--mute);font-size:13px}
+  .section-row .count{font-size:23px;font-weight:700;color:var(--gold2);font-variant-numeric:tabular-nums}
+  .section-row .acts{display:flex;flex-direction:column;gap:6px}
+  .section-row .acts button{min-height:34px;padding:5px 12px;font-size:12.5px}
+  .drawer-subhead{font-size:15px;font-weight:700;margin:18px 0 2px;color:var(--gold2)}
+  /* شاشة مراجعة صورة القسم: صورة كاملة الشاشة مع زوم بالصابعين */
+  #review{position:fixed;inset:0;z-index:56;background:#05070a}
+  #reviewCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+  #reviewTop{
+    position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:10px;
+    padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 26px;
+    background:linear-gradient(180deg,rgba(5,7,10,.88),transparent);
+  }
+  #reviewTitle{font-size:18px;font-weight:700}
+  #reviewTitle b{color:var(--gold2);font-variant-numeric:tabular-nums}
+  #reviewTop .spacer{flex:1}
+  #reviewHint{
+    position:absolute;left:50%;transform:translateX(-50%);z-index:3;
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 104px);
+    width:max-content;max-width:calc(100% - 28px);text-align:center;
+    background:rgba(8,10,13,.82);border:1px solid rgba(255,255,255,.15);
+    border-radius:999px;padding:8px 16px;font-size:13px;line-height:1.55;color:#e8ebf0;
+  }
+  #reviewBar{
+    position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;gap:9px;align-items:stretch;
+    padding:26px 14px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 12px);
+    background:linear-gradient(0deg,rgba(5,7,10,.92),transparent);
+  }
+  #reviewBar .bar-btn{min-height:56px}
+  #lockSectionBtn{
+    flex:1.5;border:0;border-radius:15px;background:linear-gradient(180deg,#4ade80,#22b45e);
+    color:#06150b;font-size:16.5px;font-weight:700;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;
+  }
+  #lockSectionBtn svg{width:21px;height:21px;stroke:#06150b}
+  #scanOverlay{
+    position:absolute;inset:0;z-index:4;display:grid;place-items:center;
+    background:rgba(5,7,10,.45);text-align:center;padding:24px;
+  }
+  #scanOverlay .box{background:rgba(8,10,13,.88);border:1px solid rgba(201,164,92,.45);
+    border-radius:20px;padding:22px 26px;max-width:340px}
+  #scanOverlay b{font-size:18px;display:block;margin-bottom:6px}
+  #scanOverlay span{color:var(--mute);font-size:14px;line-height:1.7}
+  #scanBar{height:6px;border-radius:3px;background:var(--surface2);margin-top:14px;overflow:hidden}
+  #scanBarFill{height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .25s ease}
   @media (max-height:500px) and (orientation:landscape){
     :root{--work-avail:clamp(200px,calc(100dvh - 196px),680px)}
     body.working header{display:none}
@@ -510,20 +613,19 @@
   .switch[aria-checked="true"]::after{transform:translateX(-22px);background:var(--gold2)}
   [dir="ltr"] .switch[aria-checked="true"]::after{transform:translateX(22px)}
 
-  /* زوم الكاميرا */
+  /* زوم الكاميرا: عمود رفيع على جنب الشاشة، مش سلايدر في النص */
   #zoomControl{
-    direction:ltr;position:absolute;bottom:68px;left:50%;transform:translateX(-50%);z-index:3;
-    display:flex;align-items:center;gap:9px;
+    direction:ltr;position:absolute;top:50%;inset-inline-end:12px;transform:translateY(-50%);z-index:3;
+    display:flex;flex-direction:column;align-items:center;gap:2px;
     background:rgba(8,10,13,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-    border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:7px 13px;
-    max-width:calc(100% - 28px);
+    border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:8px 5px;
   }
   #zoomControl button{
-    width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:#fff;
-    font-size:19px;font-weight:700;display:grid;place-items:center;padding:0;flex:0 0 auto;
+    width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:#fff;
+    font-size:20px;font-weight:700;display:grid;place-items:center;padding:0;flex:0 0 auto;
   }
-  #zoomControl input[type="range"]{width:min(128px,30vw);accent-color:var(--gold);height:32px}
-  #zoomLabel{color:#fff;font-size:13px;font-weight:700;min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
+  #zoomControl input[type="range"]{display:none}
+  #zoomLabel{color:#fff;font-size:12px;font-weight:700;min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
 
   /* تنبيه التحديث */
   #updateBanner{
@@ -574,8 +676,8 @@
 
 <!-- الشاشة الرئيسية -->
 <section id="home" class="screen">
-  <h1>عدّ قطع الرف بالكاميرا،<br>وكل قطعة <span class="gold">محفوظة بصورتها</span></h1>
-  <p class="tagline">وجّه الكاميرا على الرف وامشِ بيها ببطء. الموديل متدرب على منتجات الأرفف، وكل قطعة بتتعدّ بتتخزن برقمها وصورتها، فتقدر تراجعها وتصلّح أي غلطة بضغطة.</p>
+  <h1>عدّ الرف قسم قسم،<br>وكل قسم <span class="gold">بيتقفل بعدده</span></h1>
+  <p class="tagline">صوّر جزء من الرف، والتطبيق يعدّ اللي في الصورة كلها ويريك المربعات على الصورة نفسها. راجع وصلّح بضغطة، وبعدين اعتمد القسم وانتقل للي بعده. العدد الإجمالي هو مجموع الأقسام المقفولة، فاللف بالكاميرا ما بيرجعش يعدّ اللي اتقفل، وبس خلي بالك من قطع الحرف بين قسمين متداخلين.</p>
 
   <div id="resumeCard" hidden>
     <div class="big">عندك جرد شغال: <b id="resumeCount">0</b> قطعة</div>
@@ -601,25 +703,25 @@
     <ol class="steps">
       <li>
         <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
-        <div><b>ابدأ وامشِ ببطء</b><span>المربع الدهبي برقم يعني القطعة اتعدّت واتحفظت بصورتها. وقّف ثانية على الأماكن الزحمة وهيعمل مسح دقيق لوحده.</span></div>
+        <div><b>صوّر قسم من الرف</b><span>خلّي قسم واحد باين كله في الكادر ودوس زرار التصوير. المسح بيغطي الصورة كلها ببلاطات متداخلة، فمفيش حتة عمياء على الشمال ولا اليمين.</span></div>
       </li>
       <li>
         <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5a5.5 5.5 0 1 1 6.4 5.3L21 21"/><path d="M9 8v3.5L12 14"/></svg></span>
-        <div><b>راجع وصلّح بضغطة</b><span>عدّ حاجة غلط؟ دوس على مربعها تتشال. فوّت قطعة؟ دوس عليها تتضاف. وقائمة القطع فيها صورة كل قطعة اتعدّت.</span></div>
+        <div><b>راجع على الصورة وصلّح بضغطة</b><span>المربعات بتظهر على الصورة الثابتة، وكبّر بصابعين في الزحمة. مربع غلط دوس عليه يتشال، وقطعة فاتت دوس عليها تتضاف، وبعدين «اعتماد القسم» بيقفل عدده.</span></div>
       </li>
       <li>
         <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></span>
-        <div><b>إنهاء وحفظ وتصدير</b><span>العدد النهائي بيتحفظ بتاريخه، وتقدر تنسخه أو تنزّله ملف. ولو قفلت الصفحة ورجعت، الجرد بيكمل من مكانه.</span></div>
+        <div><b>القسم اللي بعده، وبعدين الإنهاء</b><span>حرّك الكاميرا للقسم اللي بعده مع تداخل بسيط، وخلي بالك من القطع اللي على الحرف عشان ما تتعدّش في قسمين. الإجمالي مجموع الأقسام، وبيتحفظ ويتصدّر، والجرد بيكمل لو قفلت الصفحة.</span></div>
       </li>
     </ol>
   </div>
 
-  <button class="btn" id="startBtn">ابدأ جرد جديد</button>
+  <button class="btn" id="startBtn">ابدأ جرد بالأقسام</button>
   <p id="offlineReadyLine" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
     جاهز للشغل من غير نت: الموديل والتطبيق محفوظين على جهازك
   </p>
-  <p class="note" id="homeNote">بصراحة: مفيش عدّ تلقائي مضمون 100%، خصوصًا في الزحمة الشديدة، عشان كده التصحيح باللمس وقائمة الصور جزء أساسي من الشغل. أول مرة بس الموديل بينزّل حوالي 11 ميجا وبيتحفظ على جهازك، وبعدها الجرد بيشتغل من غير نت ومن غير رفع أي صورة. التثبيت كتطبيق بيخلي الوصول أسرع والشاشة كاملة، بس دقة العدّ هي هي.</p>
+  <p class="note" id="homeNote">بصراحة: مفيش عدّ تلقائي مضمون 100%، خصوصًا في الزحمة الشديدة، عشان كده مراجعة الصورة والتصحيح باللمس قبل اعتماد كل قسم جزء أساسي من الشغل. العدّ المباشر وانت ماشي بالكاميرا لسه موجود كاختيار تاني من شاشة الكاميرا، بس الأقسام أدق لأنه ما بيرجعش يعدّ اللي عدّه. أول مرة بس الموديل بينزّل حوالي 11 ميجا وبيتحفظ على جهازك، وبعدها الجرد بيشتغل من غير نت ومن غير رفع أي صورة.</p>
 </section>
 
 <!-- شاشة السجل: جلسات الجرد المحفوظة -->
@@ -660,6 +762,10 @@
       <button class="switch" id="setWake" role="switch" aria-checked="true" aria-label="الشاشة تفضل منوّرة أثناء الجرد"></button>
     </div>
     <div class="setting-row">
+      <div class="txt"><b>تصوير القسم تلقائيًا عند الثبات</b><span>في وضع الأقسام: أول ما تثبّت الكاميرا على قسم ثانية، بيصوّره لوحده. لو مقفول، التصوير بزرار التصوير بس.</span></div>
+      <button class="switch" id="setAutoCapture" role="switch" aria-checked="false" aria-label="تصوير القسم تلقائيًا عند الثبات"></button>
+    </div>
+    <div class="setting-row">
       <div class="txt"><b>الفلاش يشتغل لوحده</b><span>ينوّر كشاف الكاميرا أول ما الجرد يبدأ، لو جهازك ومتصفحك بيدعموه.</span></div>
       <button class="switch" id="setFlash" role="switch" aria-checked="false" aria-label="الفلاش يشتغل لوحده"></button>
     </div>
@@ -681,7 +787,7 @@
     </div>
     <div class="setting-row">
       <div class="txt"><b>الإصدار</b><span>التحديثات بتوصل لوحدها وانت أونلاين، وهنسألك قبل ما نحدّث.</span></div>
-      <span class="value" id="appVersionValue">1.0.1</span>
+      <span class="value" id="appVersionValue">2.0.0</span>
     </div>
   </div>
 
@@ -693,8 +799,13 @@
   <div class="view" id="view">
     <video id="video" playsinline muted autoplay></video>
     <canvas id="overlay"></canvas>
-    <div class="total-badge"><div class="num" id="totalNum">0</div><div class="lbl">اتعدّت واتحفظت</div></div>
-    <div class="inframe">في الكادر: <b id="inFrameNum">0</b></div>
+    <div class="total-badge"><div class="num" id="totalNum">0</div><div class="lbl">الإجمالي المقفول</div></div>
+    <div class="inframe"><span id="inFrameLbl">أقسام:</span> <b id="inFrameNum">0</b></div>
+    <div id="modeToggle" role="tablist" aria-label="طريقة العدّ">
+      <button id="modeSectionsBtn" class="active" role="tab" aria-selected="true">عدّ بالأقسام</button>
+      <button id="modeLiveBtn" role="tab" aria-selected="false">عدّ مباشر</button>
+    </div>
+    <div id="frameGuide" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
     <div class="scan-tag" id="scanTag" hidden>مسح دقيق…</div>
     <div id="zoomControl" hidden>
       <button id="zoomOut" type="button" aria-label="تصغير الزوم">−</button>
@@ -712,14 +823,14 @@
     </div>
   </div>
 
-  <p id="status">وجّه الكاميرا على أول الرف وامشِ ببطء</p>
+  <p id="status">خلّي قسم من الرف باين كله ودوس تصوير</p>
   <p class="tap-hint">دوس على مربع دهبي عشان تشيل قطعة غلط، ودوس على قطعة ما اتعدّتش عشان تضيفها</p>
 </section>
 
 <!-- شريط التحكم -->
 <nav id="controlBar" hidden aria-label="أدوات الجرد">
   <div class="inner">
-    <button class="bar-btn" id="pauseBtn">
+    <button class="bar-btn" id="pauseBtn" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path id="pauseIcon" d="M9 5v14M15 5v14"/></svg>
       <span id="pauseLbl">إيقاف مؤقت</span>
     </button>
@@ -727,9 +838,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
       <span>تراجع</span>
     </button>
+    <button id="captureBtn" aria-label="تصوير القسم وعدّه"></button>
     <button class="bar-btn" id="itemsBtn">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-      <span>القطع المعدودة</span>
+      <span id="itemsBtnLbl">الأقسام</span>
       <span class="badge" id="itemsBadge">0</span>
     </button>
     <button class="bar-btn" id="finishBtn">
@@ -772,20 +884,56 @@
   <button class="apply" id="updateApply">تحديث</button>
 </div>
 
-<!-- درج القطع المعدودة -->
+<!-- شاشة مراجعة صورة القسم قبل اعتماده -->
+<section id="review" hidden aria-label="مراجعة صورة القسم">
+  <canvas id="reviewCanvas"></canvas>
+  <div id="reviewTop">
+    <div id="reviewTitle">القسم <b id="reviewSectionNo">1</b>: <b id="reviewCount">0</b> قطعة</div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="reviewUndoBtn" aria-label="تراجع عن آخر تصحيح" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+    </button>
+    <button class="icon-btn" id="reviewCloseBtn" aria-label="إلغاء القسم والرجوع للكاميرا">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <p id="reviewHint">دوس على مربع غلط يتشال، ودوس على قطعة فاتت تتضاف. كبّر بصابعين في الزحمة.</p>
+  <div id="reviewBar">
+    <button class="bar-btn" id="retakeBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span>إعادة تصوير</span>
+    </button>
+    <button id="lockSectionBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      <span id="lockSectionLbl">اعتماد القسم</span>
+    </button>
+  </div>
+  <div id="scanOverlay" hidden>
+    <div class="box">
+      <b>بيعدّ القسم…</b>
+      <span id="scanProgressText">مسح بيغطي الصورة كلها ببلاطات متداخلة</span>
+      <div id="scanBar"><div id="scanBarFill"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- درج أقسام الجرد والقطع المعدودة -->
 <div id="drawerBackdrop" hidden></div>
-<section id="drawer" aria-label="القطع المعدودة" hidden>
+<section id="drawer" aria-label="أقسام الجرد" hidden>
   <div class="grip"></div>
   <div class="head">
-    <h2>القطع المعدودة: <b id="drawerCount">0</b></h2>
+    <h2>أقسام الجرد: <b id="drawerCount">0</b> قطعة</h2>
     <div class="spacer"></div>
     <button class="icon-btn" id="drawerClose" aria-label="قفل القائمة">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
   </div>
   <div class="scroll">
+    <div id="sectionsList"></div>
+    <p class="empty-items" id="sectionsEmpty">لسه مفيش أقسام مقفولة.<br>صوّر أول قسم من الرف، راجعه، ودوس «اعتماد القسم» وهتلاقيه هنا بصورته وعدده.</p>
+    <h3 class="drawer-subhead" id="liveItemsHead" hidden>قطع العدّ المباشر</h3>
     <div class="items-grid" id="itemsGrid"></div>
-    <p class="empty-items" id="itemsEmpty">لسه مفيش قطع اتعدّت.<br>وجّه الكاميرا على الرف وامشِ ببطء، وكل قطعة هتظهر هنا بصورتها.</p>
+    <p class="empty-items" id="itemsEmpty" hidden></p>
   </div>
   <div class="drawer-actions">
     <div class="manual-row">
@@ -824,6 +972,7 @@
   <div id="finalCount">0</div>
   <p class="unit">قطعة</p>
   <p id="savedWhen"></p>
+  <div id="resultSections"></div>
   <div class="items-grid" id="resultGrid"></div>
   <button class="btn" id="copyBtn">نسخ النتيجة</button>
   <div class="export-row">
@@ -949,12 +1098,143 @@ function pointToFrame(px, py, map) {
 }
 /*GEOMETRY-END*/
 
+/*SECTIONS-BEGIN*/
+/* ============================================================
+   عدّ الأقسام بالصور (منطق نقي بيتجرّب لوحده) — الطريقة
+   الأساسية: صورة ثابتة لقسم من الرف، مسح مبلّط بيغطي الصورة
+   كلها، مراجعة وتصحيح على الصورة، وبعدين القسم بيتقفل بعدده.
+   الإجمالي مجموع الأقسام المقفولة، فإعادة العدّ أثناء المشي
+   بالكاميرا مش موجودة أصلًا في الطريقة دي.
+   المربعات هنا بإحداثيات نسبية 0..1 من الصورة.
+   ============================================================ */
+/* شبكة بلاطات متداخلة بتغطي 100% من الصورة: أول بلاطة من
+   الصفر وآخر بلاطة بتنتهي عند آخر بكسل بالظبط، فمفيش شريط
+   أعمى على أي حرف مهما كانت نسبة أبعاد الصورة. */
+function tileGrid(width, height) {
+  const cols = width >= height ? 3 : 2;
+  const rows = width >= height ? 2 : 3;
+  const overlap = 0.28;
+  const tileW = width / (1 + (cols - 1) * (1 - overlap));
+  const tileH = height / (1 + (rows - 1) * (1 - overlap));
+  const tiles = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      tiles.push({
+        x: Math.round(Math.min(c * tileW * (1 - overlap), width - tileW)),
+        y: Math.round(Math.min(r * tileH * (1 - overlap), height - tileH)),
+        w: Math.round(tileW), h: Math.round(tileH)
+      });
+    }
+  }
+  return tiles;
+}
+/* دمج مكتشفات البلاطات والصورة الكاملة: نفس القطعة بتتشاف في
+   كذا بلاطة متداخلة، فالدمج واعي بالاحتواء — مربع أغلبه جوه
+   مربع تاني يبقى نفس القطعة حتى لو الأحجام مختلفة، والقطع
+   المتجاورة على الرف ما بتتدمجش في واحدة. */
+function mergeStillDetections(found, frameW, frameH) {
+  const plausible = found.filter((d) => plausibleBox(d.box, frameW, frameH));
+  plausible.sort((a, b) => b.score - a.score);
+  const kept = [];
+  for (const f of plausible) {
+    if (kept.length >= 400) break;
+    if (kept.every((q) => iou(q.box, f.box) < 0.40 && containmentRatio(q.box, f.box) < 0.55))
+      kept.push(f);
+  }
+  return kept;
+}
+/* تحويل مربع من إحداثيات الكادر الموحّدة لنسبي من الصورة،
+   مع علامة «على الحرف» للقطع المقطوعة عند حدود القسم. */
+function boxToRelative(box, frameW, frameH) {
+  const rel = {
+    x1: Math.max(0, Math.min(1, box[0] / frameW)),
+    y1: Math.max(0, Math.min(1, box[1] / frameH)),
+    x2: Math.max(0, Math.min(1, box[2] / frameW)),
+    y2: Math.max(0, Math.min(1, box[3] / frameH)),
+    manual: false
+  };
+  rel.edge = rel.x1 <= 0.012 || rel.y1 <= 0.012 || rel.x2 >= 0.988 || rel.y2 >= 0.988;
+  return rel;
+}
+function sectionsTotal(sections) {
+  return (sections || []).reduce((sum, sec) => sum + (sec.boxes ? sec.boxes.length : sec.count || 0), 0);
+}
+function packSections(sections, nextSectionNumber, draft) {
+  const packBox = (b) => ({
+    x1: Math.round(b.x1 * 10000) / 10000, y1: Math.round(b.y1 * 10000) / 10000,
+    x2: Math.round(b.x2 * 10000) / 10000, y2: Math.round(b.y2 * 10000) / 10000,
+    manual: !!b.manual, edge: !!b.edge
+  });
+  return JSON.stringify({
+    v: 1, nextSectionNumber: nextSectionNumber || 1,
+    sections: (sections || []).map((sec) => ({
+      id: sec.id, number: sec.number, time: sec.time,
+      photo: sec.photo || null, thumb: sec.thumb || null,
+      boxes: sec.boxes.map(packBox)
+    })),
+    draft: draft ? {
+      photo: draft.photo || null, thumb: draft.thumb || null,
+      boxes: draft.boxes.map(packBox), editingId: draft.editingId || null
+    } : null
+  });
+}
+function unpackSections(raw) {
+  try {
+    const data = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!data || data.v !== 1 || !Array.isArray(data.sections)) return null;
+    const validBox = (b) => b && typeof b.x1 === "number" && typeof b.x2 === "number"
+      && b.x2 > b.x1 && b.y2 > b.y1;
+    const sections = data.sections
+      .filter((sec) => sec && typeof sec.number === "number" && Array.isArray(sec.boxes))
+      .map((sec) => Object.assign({}, sec, { boxes: sec.boxes.filter(validBox) }));
+    let draft = null;
+    if (data.draft && data.draft.photo && Array.isArray(data.draft.boxes)) {
+      draft = Object.assign({}, data.draft, { boxes: data.draft.boxes.filter(validBox) });
+    }
+    return {
+      sections, draft,
+      nextSectionNumber: Math.max(data.nextSectionNumber || 1,
+        sections.reduce((m, sec) => Math.max(m, sec.number + 1), 1))
+    };
+  } catch (e) { return null; }
+}
+/* دوسة على صورة المراجعة: أصغر مربع بيحتوي الدوسة يتشال،
+   والدوسة على مكان فاضي تضيف مربع بحجم وسيط مربعات القسم. */
+function applyReviewTap(boxes, rel) {
+  let best = null, bestArea = Infinity;
+  for (const b of boxes) {
+    if (rel.x >= b.x1 && rel.x <= b.x2 && rel.y >= b.y1 && rel.y <= b.y2) {
+      const area = (b.x2 - b.x1) * (b.y2 - b.y1);
+      if (area < bestArea) { bestArea = area; best = b; }
+    }
+  }
+  if (best) {
+    const index = boxes.indexOf(best);
+    boxes.splice(index, 1);
+    return { kind: "remove", box: best, index };
+  }
+  const widths = boxes.map((b) => b.x2 - b.x1);
+  const heights = boxes.map((b) => b.y2 - b.y1);
+  const w = widths.length ? medianOf(widths) : 0.09;
+  const h = heights.length ? medianOf(heights) : 0.16;
+  const box = {
+    x1: Math.max(0, rel.x - w / 2), y1: Math.max(0, rel.y - h / 2),
+    x2: Math.min(1, rel.x + w / 2), y2: Math.min(1, rel.y + h / 2),
+    manual: true, edge: false
+  };
+  boxes.push(box);
+  return { kind: "add", box };
+}
+/*SECTIONS-END*/
+
+
 /* ============================================================
    التخزين: الجرد الشغال + سجل الأعداد + الإعدادات.
    لو التخزين مقفول أو مليان، الصفحة بتكمل في الذاكرة
    وبتقول كده بصراحة بدل ما تقع.
    ============================================================ */
 const SESSION_KEY = "gardy-man-session-v2";
+const SECTIONS_KEY = "gardy-man-sections-v1";
 const STORE_KEY = "gardy-man-counts";
 const PREFS_KEY = "gardy-man-prefs";
 let storageWarned = false;
@@ -1013,10 +1293,10 @@ function sessionTitle(row) {
 function renderHistory() {
   const list = loadSessions();
   const current = $("historyCurrent");
-  if (items.length) {
+  if (grandTotal()) {
     current.innerHTML =
       '<div class="session-row"><div class="top">' +
-      '<span class="count">' + items.length + ' <small>قطعة</small></span>' +
+      '<span class="count">' + grandTotal() + ' <small>قطعة</small></span>' +
       '<div class="meta"><div class="name">جرد شغال دلوقتي</div>' +
       '<div class="when">' + (sessionStartedAt
         ? "بدأ " + escHtml(arabicDateTime(new Date(sessionStartedAt)))
@@ -1027,7 +1307,7 @@ function renderHistory() {
   } else {
     current.innerHTML = "";
   }
-  $("historyEmpty").hidden = list.length > 0 || items.length > 0;
+  $("historyEmpty").hidden = list.length > 0 || grandTotal() > 0;
   $("historyExport").hidden = list.length === 0;
   $("clearHistory").hidden = list.length === 0;
   $("historyList").innerHTML = list.map((row) => {
@@ -1125,7 +1405,38 @@ $("exportHistoryJson").onclick = () => {
    حالة الجرد: القطع المعدودة هي مصدر الحقيقة للعدد والقائمة.
    كل قطعة: رقم + صورة مصغرة + وقت + بصمة شكل + مكان في الخريطة.
    ============================================================ */
-let items = [];               // القطع المعدودة فعلًا
+let items = [];               // قطع العدّ المباشر (الطريقة التانية)
+let sections = [];            // الأقسام المقفولة بصورها ومربعاتها — مصدر الإجمالي الأساسي
+let nextSectionNumber = 1;
+let nextSectionId = 1;
+let draftSection = null;      // قسم متصوّر ولسه بيتراجع قبل الاعتماد
+function grandTotal() { return sectionsTotal(sections) + items.length; }
+function persistSections() {
+  if (!sections.length && !draftSection) { storeRemove(SECTIONS_KEY); return; }
+  if (storeSet(SECTIONS_KEY, packSections(sections, nextSectionNumber, draftSection))) return;
+  // التخزين مليان: نشيل صور الأقسام القديمة ونحتفظ بعددها ومربعاتها
+  const trimmed = sections.map((sec, i) =>
+    i < sections.length - 3 ? Object.assign({}, sec, { photo: null }) : sec);
+  const ok = storeSet(SECTIONS_KEY, packSections(trimmed, nextSectionNumber, draftSection))
+    || storeSet(SECTIONS_KEY, packSections(
+      sections.map((sec) => Object.assign({}, sec, { photo: null, thumb: null })),
+      nextSectionNumber, null));
+  if (!storageWarned) {
+    storageWarned = true;
+    showToast(ok
+      ? "مساحة الحفظ قربت تخلص، صور الأقسام القديمة مش هتتحفظ بس أعدادها محفوظة"
+      : "الحفظ على الجهاز مش شغال، الجرد ده هيضيع لو قفلت الصفحة", false);
+  }
+}
+function restoreSections() {
+  const data = unpackSections(storeGet(SECTIONS_KEY));
+  if (!data) return false;
+  sections = data.sections;
+  nextSectionNumber = data.nextSectionNumber;
+  nextSectionId = sections.reduce((m, sec) => Math.max(m, (sec.id || 0) + 1), 1);
+  draftSection = data.draft;
+  return sections.length > 0 || !!draftSection;
+}
 let sessionStartedAt = null;
 let undoStack = [];           // {kind:"add"|"remove", item, track, index}
 let nextItemId = 1;
@@ -1183,6 +1494,10 @@ function restoreSession() {
 }
 function clearSession() {
   items = [];
+  sections = [];
+  nextSectionNumber = 1;
+  draftSection = null;
+  storeRemove(SECTIONS_KEY);
   sessionStartedAt = null;
   undoStack = [];
   tracker = createTracker();
@@ -1508,7 +1823,7 @@ let voiceOn = true, audioCtx = null;
 /* إعدادات التطبيق المحفوظة على الجهاز */
 const prefs = {
   voiceOn: true, hapticsOn: true, wakeOn: true,
-  flashDefault: false, installDismissed: false
+  flashDefault: false, installDismissed: false, autoCapture: false
 };
 try {
   const saved = JSON.parse(storeGet(PREFS_KEY) || "{}");
@@ -1748,6 +2063,8 @@ const DEEP_MIN_SCORE = 0.13;
 const MODEL_URL = "https://huggingface.co/chistopat/sku110k-yolo11-object-detector/resolve/main/weights/sku110k-yolo11-n640.onnx";
 
 let tracker = createTracker();
+let workMode = "sections";    // الأقسام هي الأساس، والمباشر اختيار تاني
+let steadyCount = 0, autoArmed = false, prevSteadyGray = null;
 let prevGray = null, paused = false, running = false, session = null;
 let inputName = "images", outputName = "output0";
 let stillFrames = 0, lastDeepScan = 0, deepScanning = false;
@@ -1817,12 +2134,14 @@ $("modalYes").onclick = () => {
    واجهة القطع: العدد والقائمة دايمًا من نفس مصدر الحقيقة
    ============================================================ */
 function updateCounts(pulse) {
-  $("totalNum").textContent = String(items.length);
-  $("itemsBadge").textContent = String(items.length);
-  $("tabWorkBadge").textContent = String(items.length);
-  $("tabWorkBadge").hidden = items.length === 0;
-  $("drawerCount").textContent = String(items.length);
-  $("undoBtn").disabled = undoStack.length === 0;
+  const total = grandTotal();
+  $("totalNum").textContent = String(total);
+  $("itemsBadge").textContent = String(workMode === "sections" ? sections.length : items.length);
+  $("tabWorkBadge").textContent = String(total);
+  $("tabWorkBadge").hidden = total === 0;
+  $("drawerCount").textContent = String(total);
+  if (workMode === "sections") $("inFrameNum").textContent = String(sections.length);
+  $("undoBtn").disabled = workMode === "sections" ? sections.length === 0 : undoStack.length === 0;
   $("manualMinusBtn").disabled = items.length === 0;
   if (pulse) {
     const num = $("totalNum");
@@ -1847,8 +2166,10 @@ function renderItems() {
   // القائمة بتترسم بس وهي مفتوحة: إعادة بنائها بصور 100+ قطعة
   // مع كل قطعة جديدة كانت بتبطّأ العدّ على الرفوف الزحمة.
   if ($("drawer").classList.contains("open") || !$("drawer").hidden) {
+    renderSectionsList();
     $("itemsGrid").innerHTML = items.map((it) => itemCellHtml(it, true)).join("");
-    $("itemsEmpty").hidden = items.length > 0;
+    $("liveItemsHead").hidden = items.length === 0;
+    $("itemsEmpty").hidden = true;
   }
   updateCounts(false);
 }
@@ -1883,6 +2204,407 @@ function closeDrawer() {
 $("itemsBtn").onclick = openDrawer;
 $("drawerClose").onclick = closeDrawer;
 $("drawerBackdrop").onclick = closeDrawer;
+
+/* ============================================================
+   قائمة الأقسام المقفولة في الدرج: صورة وعدد كل قسم، مع
+   تعديل (إعادة فتح الصورة والمربعات) وحذف.
+   ============================================================ */
+function sectionRowHtml(sec) {
+  const img = sec.thumb || sec.photo
+    ? '<img alt="صورة القسم رقم ' + sec.number + '" src="' + (sec.thumb || sec.photo) + '">'
+    : '<div class="no-img">' + sec.number + "</div>";
+  const edgeCount = sec.boxes.filter((b) => b.edge).length;
+  return '<div class="section-row">' + img +
+    '<div class="meta"><b>القسم ' + sec.number + "</b><span>" +
+    arabicTime(sec.time) + (edgeCount ? " · " + edgeCount + " على الحرف" : "") +
+    '</span></div><span class="count">' + sec.boxes.length + '</span>' +
+    '<div class="acts">' +
+    '<button class="chip-btn" data-sec-edit="' + sec.id + '">تعديل</button>' +
+    '<button class="chip-btn danger" data-sec-del="' + sec.id + '">حذف</button>' +
+    "</div></div>";
+}
+function renderSectionsList() {
+  $("sectionsList").innerHTML = sections.map(sectionRowHtml).join("");
+  $("sectionsEmpty").hidden = sections.length > 0;
+}
+$("sectionsList").addEventListener("click", (e) => {
+  const editBtn = e.target.closest("[data-sec-edit]");
+  const delBtn = e.target.closest("[data-sec-del]");
+  if (editBtn) {
+    const sec = sections.find((x) => x.id === Number(editBtn.getAttribute("data-sec-edit")));
+    if (!sec) return;
+    if (!sec.photo) {
+      showToast("صورة القسم ده مش محفوظة عشان مساحة الحفظ، فمش هيتعدّل. عدده " + sec.boxes.length + " ثابت", false);
+      return;
+    }
+    closeDrawer();
+    openReview({
+      photo: sec.photo, thumb: sec.thumb, boxes: sec.boxes.map((b) => Object.assign({}, b)),
+      editingId: sec.id, number: sec.number
+    }, false);
+    return;
+  }
+  if (delBtn) {
+    const sec = sections.find((x) => x.id === Number(delBtn.getAttribute("data-sec-del")));
+    if (!sec) return;
+    askConfirm("تمسح القسم " + sec.number + "؟",
+      "القسم ده فيه " + sec.boxes.length + " قطعة، ومسحه هينقّص الإجمالي بنفس العدد.",
+      "أيوه، امسح القسم",
+      () => {
+        sections = sections.filter((x) => x.id !== sec.id);
+        persistSections();
+        renderItems();
+        showToast("اتمسح القسم " + sec.number + "، والإجمالي بقى " + grandTotal(), false);
+      });
+  }
+});
+
+/* ============================================================
+   تصوير القسم ومسحه ومراجعته على الصورة الثابتة.
+   المسح: الصورة الكاملة + بلاطات متداخلة بتغطي 100% منها،
+   والدمج واعي بالاحتواء فمفيش قطعة بتتعدّ مرتين من بلاطتين.
+   ============================================================ */
+const STILL_MIN_SCORE = 0.14;
+let reviewState = null;   // {photo, thumb, boxes, editingId, number, img, scale, tx, ty, undo:[]}
+let capturing = false;
+let lastCaptureAt = 0;
+
+function downscalePhoto(source, maxW, quality) {
+  const scale = Math.min(1, maxW / source.width);
+  const c = document.createElement("canvas");
+  c.width = Math.max(2, Math.round(source.width * scale));
+  c.height = Math.max(2, Math.round(source.height * scale));
+  c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
+  try { return c.toDataURL("image/jpeg", quality); } catch (e) { return null; }
+}
+
+async function scanStillPhoto(photoCanvas, onProgress) {
+  const W = photoCanvas.width, H = photoCanvas.height;
+  const frameH = FRAME_W * H / W;
+  const tiles = tileGrid(W, H);
+  const regions = [{ x: 0, y: 0, w: W, h: H }].concat(tiles);
+  let all = [];
+  for (let i = 0; i < regions.length; i++) {
+    const r = regions[i];
+    const part = await detectRegion(r.x, r.y, r.w, r.h, STILL_MIN_SCORE, photoCanvas, W);
+    all = all.concat(part);
+    if (onProgress) onProgress(i + 1, regions.length);
+    // نسيب المتصفح يرسم شريط التقدم بين البلاطات
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+  const merged = mergeStillDetections(all, FRAME_W, frameH);
+  return merged.map((d) => boxToRelative(d.box, FRAME_W, frameH));
+}
+
+async function captureSection() {
+  if (capturing || reviewState || $("work").hidden) return;
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !session) {
+    holdStatus("الكاميرا أو الموديل لسه بيجهّزوا، استنى ثانية", "warn");
+    return;
+  }
+  capturing = true;
+  lastCaptureAt = Date.now();
+  buzz(20);
+  try {
+    const scale = Math.min(1, 1600 / Math.max(vw, vh));
+    const photoCanvas = document.createElement("canvas");
+    photoCanvas.width = Math.round(vw * scale);
+    photoCanvas.height = Math.round(vh * scale);
+    photoCanvas.getContext("2d").drawImage(video, 0, 0, photoCanvas.width, photoCanvas.height);
+    const photo = downscalePhoto(photoCanvas, 900, 0.74);
+    const thumb = downscalePhoto(photoCanvas, 260, 0.7);
+    openReview({
+      photo, thumb, boxes: [], editingId: null, number: nextSectionNumber
+    }, true);
+    const boxes = await scanStillPhoto(photoCanvas, (done, total) => {
+      $("scanBarFill").style.width = Math.round(done / total * 100) + "%";
+      $("scanProgressText").textContent =
+        "بلاطة " + done + " من " + total + " — المسح بيغطي الصورة كلها";
+    });
+    if (!reviewState) return; // المستخدم لغى أثناء المسح
+    reviewState.boxes = boxes;
+    draftSection = {
+      photo: reviewState.photo, thumb: reviewState.thumb,
+      boxes: reviewState.boxes, editingId: null
+    };
+    persistSections();
+    $("scanOverlay").hidden = true;
+    updateReviewUI();
+    paintReview();
+    const edgeCount = boxes.filter((b) => b.edge).length;
+    speak("section", "القسم فيه " + boxes.length + " قطعة، راجع واعتمد");
+    if (boxes.length > 220) {
+      $("reviewHint").textContent =
+        "العدد كبير (" + boxes.length + ")، راجع كويس وكبّر بصابعين قبل الاعتماد. مربع غلط دوس عليه يتشال.";
+    } else if (edgeCount) {
+      $("reviewHint").textContent =
+        edgeCount + " قطعة على حرف الصورة (كهرماني متقطع). لو هتظهر كاملة في القسم اللي بعده، شيلها من هنا عشان ما تتعدّش مرتين.";
+    }
+  } catch (e) {
+    $("scanOverlay").hidden = true;
+    holdStatus("حصلت مشكلة أثناء عدّ القسم: " + (e && e.message ? e.message : e), "lost");
+  } finally {
+    capturing = false;
+  }
+}
+$("captureBtn").onclick = () => { void captureSection(); };
+
+function openReview(draft, scanning) {
+  reviewState = {
+    photo: draft.photo, thumb: draft.thumb, boxes: draft.boxes || [],
+    editingId: draft.editingId || null,
+    number: draft.number || nextSectionNumber,
+    img: null, scale: 1, tx: 0, ty: 0, undo: []
+  };
+  $("review").hidden = false;
+  $("scanOverlay").hidden = !scanning;
+  $("scanBarFill").style.width = "0%";
+  $("lockSectionLbl").textContent = reviewState.editingId ? "اعتماد التعديل" : "اعتماد القسم";
+  $("reviewHint").textContent =
+    "دوس على مربع غلط يتشال، ودوس على قطعة فاتت تتضاف. كبّر بصابعين في الزحمة.";
+  const img = new Image();
+  img.onload = () => {
+    if (!reviewState) return;
+    reviewState.img = img;
+    fitReview();
+    paintReview();
+  };
+  img.src = draft.photo;
+  updateReviewUI();
+}
+function closeReview() {
+  reviewState = null;
+  $("review").hidden = true;
+  $("scanOverlay").hidden = true;
+}
+function updateReviewUI() {
+  if (!reviewState) return;
+  $("reviewSectionNo").textContent = String(reviewState.number);
+  $("reviewCount").textContent = String(reviewState.boxes.length);
+  $("reviewUndoBtn").disabled = reviewState.undo.length === 0;
+}
+/* مقاس الصورة الأساسي جوه الشاشة (contain) قبل الزوم */
+function reviewBaseRect() {
+  const canvas = $("reviewCanvas");
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  const img = reviewState && reviewState.img;
+  if (!cw || !ch || !img) return null;
+  const scale = Math.min(cw / img.naturalWidth, ch / img.naturalHeight);
+  const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+  return { x: (cw - w) / 2, y: (ch - h) / 2, w, h, cw, ch };
+}
+function fitReview() {
+  if (!reviewState) return;
+  reviewState.scale = 1;
+  reviewState.tx = 0;
+  reviewState.ty = 0;
+}
+function clampReviewPan() {
+  const base = reviewBaseRect();
+  if (!base || !reviewState) return;
+  const maxTx = Math.max(0, (base.w * reviewState.scale - base.cw) / 2 + 40);
+  const maxTy = Math.max(0, (base.h * reviewState.scale - base.ch) / 2 + 40);
+  reviewState.tx = Math.max(-maxTx, Math.min(maxTx, reviewState.tx));
+  reviewState.ty = Math.max(-maxTy, Math.min(maxTy, reviewState.ty));
+}
+/* من بكسل الشاشة لنقطة نسبية على الصورة (عكس الرسم بالظبط) */
+function reviewPointToRelative(px, py) {
+  const base = reviewBaseRect();
+  if (!base || !reviewState) return null;
+  const cx = base.cw / 2, cy = base.ch / 2;
+  const bx = cx + (px - cx - reviewState.tx) / reviewState.scale;
+  const by = cy + (py - cy - reviewState.ty) / reviewState.scale;
+  return { x: (bx - base.x) / base.w, y: (by - base.y) / base.h };
+}
+function paintReview() {
+  const canvas = $("reviewCanvas");
+  const base = reviewBaseRect();
+  if (!base || !reviewState) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const pw = Math.round(base.cw * dpr), ph = Math.round(base.ch * dpr);
+  if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+  const c = canvas.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = "#05070a";
+  c.fillRect(0, 0, base.cw, base.ch);
+  const cx = base.cw / 2, cy = base.ch / 2;
+  c.save();
+  c.translate(cx + reviewState.tx, cy + reviewState.ty);
+  c.scale(reviewState.scale, reviewState.scale);
+  c.translate(-cx, -cy);
+  c.drawImage(reviewState.img, base.x, base.y, base.w, base.h);
+  c.lineJoin = "round";
+  for (const b of reviewState.boxes) {
+    const x = base.x + b.x1 * base.w, y = base.y + b.y1 * base.h;
+    const w = (b.x2 - b.x1) * base.w, h = (b.y2 - b.y1) * base.h;
+    if (!(w > 2 && h > 2)) continue;
+    const radius = Math.max(3, Math.min(10, w * 0.16, h * 0.16)) / reviewState.scale;
+    c.setLineDash(b.edge ? [6 / reviewState.scale, 5 / reviewState.scale] : []);
+    c.fillStyle = b.manual ? "rgba(62,207,122,.08)" : "rgba(201,164,92,.05)";
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, w, h, radius); else c.rect(x, y, w, h);
+    c.fill();
+    c.strokeStyle = "rgba(5,7,10,.3)";
+    c.lineWidth = 3.4 / reviewState.scale;
+    c.stroke();
+    c.strokeStyle = b.manual ? "rgba(62,207,122,.95)"
+      : b.edge ? "rgba(245,182,76,.95)" : "rgba(230,201,138,.95)";
+    c.lineWidth = 2 / reviewState.scale;
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y, w, h, radius); else c.rect(x, y, w, h);
+    c.stroke();
+  }
+  c.setLineDash([]);
+  c.restore();
+}
+window.addEventListener("resize", () => { if (reviewState) { clampReviewPan(); paintReview(); } });
+
+/* لمس صورة المراجعة: دوسة للتصحيح، سحب للتحريك، صابعين للزوم */
+const reviewPointers = new Map();
+let reviewGesture = null;
+$("reviewCanvas").addEventListener("pointerdown", (e) => {
+  if (!reviewState || !$("scanOverlay").hidden) return;
+  $("reviewCanvas").setPointerCapture(e.pointerId);
+  reviewPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (reviewPointers.size === 1) {
+    reviewGesture = {
+      startX: e.clientX, startY: e.clientY, at: Date.now(),
+      tx: reviewState.tx, ty: reviewState.ty, moved: false
+    };
+  } else if (reviewPointers.size === 2) {
+    const pts = Array.from(reviewPointers.values());
+    reviewGesture = {
+      pinch: true,
+      dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+      midX: (pts[0].x + pts[1].x) / 2, midY: (pts[0].y + pts[1].y) / 2,
+      scale: reviewState.scale, tx: reviewState.tx, ty: reviewState.ty
+    };
+  }
+});
+$("reviewCanvas").addEventListener("pointermove", (e) => {
+  if (!reviewState || !reviewPointers.has(e.pointerId) || !reviewGesture) return;
+  reviewPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (reviewGesture.pinch && reviewPointers.size >= 2) {
+    const pts = Array.from(reviewPointers.values());
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    const midX = (pts[0].x + pts[1].x) / 2, midY = (pts[0].y + pts[1].y) / 2;
+    if (reviewGesture.dist > 0) {
+      reviewState.scale = Math.max(1, Math.min(6,
+        reviewGesture.scale * dist / reviewGesture.dist));
+    }
+    reviewState.tx = reviewGesture.tx + (midX - reviewGesture.midX);
+    reviewState.ty = reviewGesture.ty + (midY - reviewGesture.midY);
+    clampReviewPan();
+    paintReview();
+  } else if (!reviewGesture.pinch) {
+    const dx = e.clientX - reviewGesture.startX, dy = e.clientY - reviewGesture.startY;
+    if (Math.hypot(dx, dy) > 9) reviewGesture.moved = true;
+    if (reviewGesture.moved && reviewState.scale > 1) {
+      reviewState.tx = reviewGesture.tx + dx;
+      reviewState.ty = reviewGesture.ty + dy;
+      clampReviewPan();
+      paintReview();
+    }
+  }
+});
+function reviewPointerEnd(e) {
+  const wasTap = reviewState && reviewGesture && !reviewGesture.pinch
+    && !reviewGesture.moved && Date.now() - reviewGesture.at < 450
+    && reviewPointers.size === 1;
+  reviewPointers.delete(e.pointerId);
+  if (reviewPointers.size === 0) {
+    const gesture = reviewGesture;
+    reviewGesture = null;
+    if (wasTap && gesture) reviewTap(e.clientX, e.clientY);
+    if (reviewState && reviewState.scale <= 1.01) { fitReview(); paintReview(); }
+  }
+}
+$("reviewCanvas").addEventListener("pointerup", reviewPointerEnd);
+$("reviewCanvas").addEventListener("pointercancel", reviewPointerEnd);
+
+function reviewTap(clientX, clientY) {
+  const rect = $("reviewCanvas").getBoundingClientRect();
+  const rel = reviewPointToRelative(clientX - rect.left, clientY - rect.top);
+  if (!rel || rel.x < 0 || rel.y < 0 || rel.x > 1 || rel.y > 1) return;
+  const action = applyReviewTap(reviewState.boxes, rel);
+  reviewState.undo.push(action);
+  buzz(action.kind === "remove" ? [25, 40, 25] : 15);
+  syncDraftFromReview();
+  updateReviewUI();
+  paintReview();
+}
+function syncDraftFromReview() {
+  if (!reviewState || reviewState.editingId) return;
+  draftSection = {
+    photo: reviewState.photo, thumb: reviewState.thumb,
+    boxes: reviewState.boxes, editingId: null
+  };
+  persistSections();
+}
+$("reviewUndoBtn").onclick = () => {
+  if (!reviewState) return;
+  const action = reviewState.undo.pop();
+  if (!action) return;
+  if (action.kind === "add") {
+    const i = reviewState.boxes.indexOf(action.box);
+    if (i >= 0) reviewState.boxes.splice(i, 1);
+  } else {
+    reviewState.boxes.splice(Math.min(action.index, reviewState.boxes.length), 0, action.box);
+  }
+  buzz(15);
+  syncDraftFromReview();
+  updateReviewUI();
+  paintReview();
+};
+function discardReview() {
+  if (reviewState && !reviewState.editingId) {
+    draftSection = null;
+    persistSections();
+  }
+  closeReview();
+  lastCaptureAt = Date.now();
+  steadyCount = 0;
+  autoArmed = false;
+}
+$("retakeBtn").onclick = discardReview;
+$("reviewCloseBtn").onclick = discardReview;
+$("lockSectionBtn").onclick = () => {
+  if (!reviewState) return;
+  const count = reviewState.boxes.length;
+  if (reviewState.editingId) {
+    const sec = sections.find((x) => x.id === reviewState.editingId);
+    if (sec) sec.boxes = reviewState.boxes;
+    persistSections();
+    closeReview();
+    renderItems();
+    showToast("اتعدّل القسم " + (sec ? sec.number : "") + " وبقى " + count + " قطعة، والإجمالي " + grandTotal(), false);
+    return;
+  }
+  const sec = {
+    id: nextSectionId++, number: nextSectionNumber++,
+    time: new Date().toISOString(),
+    photo: reviewState.photo, thumb: reviewState.thumb,
+    boxes: reviewState.boxes
+  };
+  sections.push(sec);
+  draftSection = null;
+  if (!sessionStartedAt) sessionStartedAt = sec.time;
+  persistSections();
+  persistSession();
+  closeReview();
+  lastCaptureAt = Date.now();
+  steadyCount = 0;
+  autoArmed = false;
+  renderItems();
+  updateCounts(true);
+  buzz([40, 60, 40]);
+  const edgeCount = sec.boxes.filter((b) => b.edge).length;
+  holdStatus("اتقفل القسم " + sec.number + ": " + count + " قطعة. الإجمالي " + grandTotal()
+    + ". حرّك للقسم اللي بعده بتداخل بسيط" + (edgeCount ? " وخلي بالك من قطع الحرف" : ""), "");
+  speak("lock", "اتقفل القسم، " + count + " قطعة. الإجمالي " + grandTotal());
+};
+
 
 /* ============================================================
    صورة مصغرة وبصمة لون من لقطة الكاميرا الحالية
@@ -1988,7 +2710,21 @@ function undoLast() {
   persistSession();
   renderItems();
 }
-$("undoBtn").onclick = undoLast;
+$("undoBtn").onclick = () => {
+  if (workMode !== "sections") { undoLast(); return; }
+  const sec = sections[sections.length - 1];
+  if (!sec) return;
+  askConfirm("تشيل آخر قسم؟",
+    "القسم " + sec.number + " فيه " + sec.boxes.length + " قطعة، وشيله هينقّص الإجمالي بنفس العدد.",
+    "أيوه، شيل القسم",
+    () => {
+      sections = sections.filter((x) => x.id !== sec.id);
+      persistSections();
+      renderItems();
+      updateCounts(true);
+      showToast("اتشال القسم " + sec.number + "، والإجمالي بقى " + grandTotal(), false);
+    });
+};
 
 /* إضافة يدوية: من زرار الدرج (نص الكادر) أو دوسة على قطعة فاتت */
 function manualAddAt(x, y) {
@@ -2013,6 +2749,7 @@ $("manualMinusBtn").onclick = () => {
 /* دوسة على الكاميرا: مربع دهبي يتشال، مربع بيأكد يتضاف،
    وقطعة فاتت الموديل تتضاف يدوي من مكان الدوسة. */
 overlay.addEventListener("pointerdown", (e) => {
+  if (workMode !== "live") return;
   if ($("work").hidden || $("drawer").classList.contains("open")) return;
   if ($("modalBackdrop").classList.contains("open")) return;
   const rect = overlay.getBoundingClientRect();
@@ -2083,7 +2820,7 @@ const smallCanvas = document.createElement("canvas");
 const smallCtx = smallCanvas.getContext("2d", { willReadFrequently: true });
 let tensorBuffer = null;
 
-function prepareInput(sx, sy, sw, sh) {
+function prepareInput(sx, sy, sw, sh, source) {
   const iw = MODEL_SIZE, ih = MODEL_SIZE;
   if (inputCanvas.width !== iw || inputCanvas.height !== ih) {
     inputCanvas.width = iw; inputCanvas.height = ih;
@@ -2093,7 +2830,7 @@ function prepareInput(sx, sy, sw, sh) {
   const padX = Math.round((iw - w) / 2), padY = Math.round((ih - h) / 2);
   inputCtx.fillStyle = "rgb(114,114,114)";
   inputCtx.fillRect(0, 0, iw, ih);
-  inputCtx.drawImage(video, sx, sy, sw, sh, padX, padY, w, h);
+  inputCtx.drawImage(source || video, sx, sy, sw, sh, padX, padY, w, h);
   const imageData = inputCtx.getImageData(0, 0, iw, ih);
   return { iw, ih, scale, padX, padY, sx, sy, pixels: imageData.data };
 }
@@ -2137,7 +2874,7 @@ function suppressDuplicates(found) {
   found.sort((a, b) => b.score - a.score);
   const kept = [];
   for (const f of found) {
-    if (kept.length >= 140) break;
+    if (kept.length >= 400) break;
     if (kept.every((q) => iou(q.box, f.box) < 0.40 && containmentRatio(q.box, f.box) < 0.65))
       kept.push(f);
   }
@@ -2145,7 +2882,7 @@ function suppressDuplicates(found) {
 }
 
 /* قراءة خرج الموديل: فئة واحدة «قطعة» (5 قنوات: مكان + ثقة) */
-function parseDetections(output, prep, minScore) {
+function parseDetections(output, prep, minScore, sourceW) {
   const dims = output.dims, data = output.data;
   if (!dims || dims.length !== 3) return [];
   const channelsFirst = dims[1] <= dims[2];
@@ -2159,7 +2896,7 @@ function parseDetections(output, prep, minScore) {
   let maxCx = 0;
   for (let i = 0; i < count; i += 7) maxCx = Math.max(maxCx, Math.abs(at(i, 0)));
   const normX = maxCx <= 2 ? prep.iw : 1, normY = maxCx <= 2 ? prep.ih : 1;
-  const toFrame = FRAME_W / video.videoWidth;
+  const toFrame = FRAME_W / (sourceW || video.videoWidth);
   const found = [];
   for (let i = 0; i < count; i++) {
     let score = 0, bestClass = -1;
@@ -2184,12 +2921,12 @@ function parseDetections(output, prep, minScore) {
   }
   return found;
 }
-async function detectRegion(sx, sy, sw, sh, minScore) {
-  const prep = prepareInput(sx, sy, sw, sh);
+async function detectRegion(sx, sy, sw, sh, minScore, source, sourceW) {
+  const prep = prepareInput(sx, sy, sw, sh, source);
   const feeds = {};
   feeds[inputName] = frameToTensor(prep);
   const results = await session.run(feeds);
-  return parseDetections(results[outputName], prep, minScore);
+  return parseDetections(results[outputName], prep, minScore, sourceW);
 }
 
 /* شرايح مربعة على المحور الطويل: الموديل مربع، فالشريحة
@@ -2555,12 +3292,47 @@ async function processFrame() {
   }
 }
 
+/* تصوير تلقائي عند الثبات (اختياري من الإعدادات): بنقيس فرق
+   لقطتين صغيرين، ولو المشهد ثبت ثانية بعد ما اتحرّك فعلًا
+   بنصوّر القسم. بعد كل قسم لازم الكاميرا تتحرك لقسم جديد
+   الأول، فما بيصوّرش نفس القسم مرتين. */
+function steadyCheck() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || reviewState || capturing) return;
+  const sw = 64, sh = Math.max(16, Math.round(64 * vh / vw));
+  if (smallCanvas.width !== sw || smallCanvas.height !== sh) {
+    smallCanvas.width = sw; smallCanvas.height = sh; prevSteadyGray = null;
+  }
+  smallCtx.drawImage(video, 0, 0, sw, sh);
+  const px = smallCtx.getImageData(0, 0, sw, sh).data;
+  const gray = new Float32Array(sw * sh);
+  for (let i = 0; i < gray.length; i++)
+    gray[i] = (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 3;
+  if (prevSteadyGray && prevSteadyGray.length === gray.length) {
+    let diff = 0;
+    for (let i = 0; i < gray.length; i++) diff += Math.abs(gray[i] - prevSteadyGray[i]);
+    diff /= gray.length;
+    if (diff > 5) { autoArmed = true; steadyCount = 0; }
+    else if (diff < 2.0 && autoArmed && Date.now() - lastCaptureAt > 2500) {
+      steadyCount++;
+      if (steadyCount >= 13) {
+        steadyCount = 0;
+        autoArmed = false;
+        void captureSection();
+      }
+    } else if (diff >= 2.0) steadyCount = 0;
+  }
+  prevSteadyGray = gray;
+}
+
 async function loop() {
   if (!running) return;
   const started = performance.now();
-  if (!paused && !document.hidden && session && $("drawer").classList.contains("open") === false) {
-    try { await processFrame(); }
-    catch (e) { setStatus("حصلت مشكلة أثناء العدّ: " + (e && e.message ? e.message : e), "lost"); }
+  if (!paused && !document.hidden && session && !reviewState && $("drawer").classList.contains("open") === false) {
+    try {
+      if (workMode === "live") await processFrame();
+      else if (prefs.autoCapture) steadyCheck();
+    } catch (e) { setStatus("حصلت مشكلة أثناء العدّ: " + (e && e.message ? e.message : e), "lost"); }
   }
   const elapsed = performance.now() - started;
   setTimeout(loop, Math.max(0, 66 - elapsed));
@@ -2667,10 +3439,19 @@ function showWork() {
   paused = false;
   $("pauseLbl").textContent = "إيقاف مؤقت";
   $("pauseIcon").setAttribute("d", "M9 5v14M15 5v14");
-  setStatus(items.length
-    ? "رجعنا للجرد: " + items.length + " قطعة محفوظة. وجّه الكاميرا على الرف وكمّل ببطء"
-    : "وجّه الكاميرا على أول الرف وامشِ ببطء", "");
+  setWorkMode(workMode);
+  if (grandTotal() && workMode === "sections")
+    setStatus("رجعنا للجرد: الإجمالي " + grandTotal() + " من " + sections.length
+      + " قسم. صوّر القسم اللي بعده", "");
   if (!running) { running = true; loop(); }
+  if (draftSection && !reviewState) {
+    // قسم اتصوّر قبل ما الصفحة تتقفل: نرجع لمراجعته على طول
+    openReview({
+      photo: draftSection.photo, thumb: draftSection.thumb,
+      boxes: draftSection.boxes, editingId: null, number: nextSectionNumber
+    }, false);
+    $("reviewHint").textContent = "ده قسم كنت بتراجعه قبل ما الصفحة تتقفل. راجعه واعتمده أو أعد تصويره.";
+  }
 }
 let beginBusy = false;
 async function beginInventory(fresh) {
@@ -2707,7 +3488,7 @@ async function beginInventoryInner(fresh) {
     return homeError("الموديل ماحمّلش. اتأكد من النت وجرّب تاني، أول مرة بس بيحتاج ينزّل حوالي 11 ميجا.");
   }
   btn.disabled = false; other.disabled = false;
-  btn.textContent = fresh ? "ابدأ جرد جديد" : "كمّل الجرد اللي شغال";
+  btn.textContent = fresh ? "ابدأ جرد بالأقسام" : "كمّل الجرد اللي شغال";
   // الموديل اتحمّل: لو التطبيق مثبت/مخزّن، دي لحظة الجاهزية للأوفلاين
   setTimeout(() => { void checkOfflineReady(); }, 600);
   if (fresh) {
@@ -2719,15 +3500,53 @@ async function beginInventoryInner(fresh) {
 }
 $("resumeBtn").onclick = () => beginInventory(false);
 $("startBtn").onclick = () => {
-  if (items.length) {
+  if (grandTotal() || draftSection) {
     askConfirm("تبدأ جرد جديد؟",
-      "عندك جرد شغال فيه " + items.length + " قطعة محفوظة بصورها. الجرد الجديد هيمسحه خالص ومش هتقدر ترجع له.",
+      "عندك جرد شغال إجماليه " + grandTotal() + " قطعة في " + sections.length + " قسم. الجرد الجديد هيمسحه خالص ومش هتقدر ترجع له.",
       "أيوه، امسح وابدأ جديد",
       () => beginInventory(true));
   } else {
     beginInventory(true);
   }
 };
+
+/* ---------- تبديل طريقة العدّ ---------- */
+function setWorkMode(mode) {
+  workMode = mode;
+  const sectionsMode = mode === "sections";
+  $("modeSectionsBtn").classList.toggle("active", sectionsMode);
+  $("modeLiveBtn").classList.toggle("active", !sectionsMode);
+  $("modeSectionsBtn").setAttribute("aria-selected", String(sectionsMode));
+  $("modeLiveBtn").setAttribute("aria-selected", String(!sectionsMode));
+  $("captureBtn").hidden = !sectionsMode;
+  $("pauseBtn").hidden = sectionsMode;
+  $("frameGuide").hidden = !sectionsMode;
+  $("inFrameLbl").textContent = sectionsMode ? "أقسام:" : "في الكادر:";
+  $("itemsBtnLbl").textContent = sectionsMode ? "الأقسام" : "القطع المعدودة";
+  $("undoBtn").querySelector("span").textContent = sectionsMode ? "شيل آخر قسم" : "تراجع";
+  $("manualAddBtn").hidden = sectionsMode;
+  $("manualMinusBtn").hidden = sectionsMode;
+  document.querySelector(".manual-row").style.gridTemplateColumns =
+    sectionsMode ? "1fr" : "1fr 1fr 1fr";
+  prevGray = null;
+  prevSteadyGray = null;
+  steadyCount = 0;
+  autoArmed = false;
+  if (sectionsMode) {
+    clearBoxes();
+    statusHoldUntil = 0;
+    setStatus(sections.length
+      ? "اتقفل " + sections.length + " قسم والإجمالي " + grandTotal() + ". صوّر القسم اللي بعده بتداخل بسيط"
+      : "خلّي قسم من الرف باين كله جوه الزوايا ودوس تصوير", "");
+  } else {
+    statusHoldUntil = 0;
+    setStatus("العدّ المباشر: امشِ ببطء، ولو رجعت على قطعة ممكن تتعدّ تاني. الأقسام أدق", "warn");
+  }
+  updateCounts(false);
+  renderItems();
+}
+$("modeSectionsBtn").onclick = () => { if (workMode !== "sections") { buzz(10); setWorkMode("sections"); } };
+$("modeLiveBtn").onclick = () => { if (workMode !== "live") { buzz(10); setWorkMode("live"); } };
 
 /* ---------- أزرار شاشة الجرد ---------- */
 $("pauseBtn").onclick = () => {
@@ -2757,14 +3576,14 @@ $("exitWorkBtn").onclick = () => {
   persistSession();
   refreshHome();
   showScreen("home");
-  if (items.length)
-    showToast("الجرد محفوظ: " + items.length + " قطعة، كمّله وقت ما تحب", false);
+  if (grandTotal())
+    showToast("الجرد محفوظ: الإجمالي " + grandTotal() + " قطعة، كمّله وقت ما تحب", false);
 };
 $("newInventoryBtn").onclick = () => {
   closeDrawer();
-  if (!items.length) { clearSession(); renderItems(); return; }
+  if (!grandTotal() && !draftSection) { clearSession(); renderItems(); updateCounts(false); return; }
   askConfirm("تبدأ جرد جديد؟",
-    "الجرد الحالي فيه " + items.length + " قطعة محفوظة بصورها. الجرد الجديد هيمسحه خالص ومش هتقدر ترجع له.",
+    "الجرد الحالي إجماليه " + grandTotal() + " قطعة في " + sections.length + " قسم. الجرد الجديد هيمسحه خالص ومش هتقدر ترجع له.",
     "أيوه، امسح وابدأ جديد",
     () => {
       clearSession();
@@ -2773,23 +3592,23 @@ $("newInventoryBtn").onclick = () => {
       clearBoxes();
       renderItems();
       statusHoldUntil = 0;
-      setStatus("جرد جديد. وجّه الكاميرا على أول الرف وامشِ ببطء", "");
+      setWorkMode(workMode);
     });
 };
 
 /* ---------- إنهاء وحفظ وتصدير ---------- */
 let lastSaved = null;
 $("finishBtn").onclick = () => {
-  if (!items.length) {
-    holdStatus("لسه مفيش قطع اتعدّت عشان تنهي وتحفظ. وجّه الكاميرا على الرف الأول", "warn");
+  if (!grandTotal()) {
+    holdStatus("لسه مفيش أقسام مقفولة عشان تنهي وتحفظ. صوّر أول قسم واعتمده", "warn");
     buzz([25, 40, 25]);
     return;
   }
   flushPersist();
   const now = new Date();
   lastSaved = {
-    count: items.length, when: arabicDateTime(now), at: now.toISOString(),
-    items: items.slice()
+    count: grandTotal(), when: arabicDateTime(now), at: now.toISOString(),
+    items: items.slice(), sections: sections.slice()
   };
   const list = loadSessions();
   list.unshift({
@@ -2816,13 +3635,24 @@ $("finishBtn").onclick = () => {
   $("result").hidden = false;
   $("finalCount").textContent = String(lastSaved.count);
   $("savedWhen").textContent = "اتحفظ: " + lastSaved.when;
+  $("resultSections").innerHTML = lastSaved.sections.map((sec) => {
+    const img = sec.thumb || sec.photo
+      ? '<img alt="صورة القسم رقم ' + sec.number + '" src="' + (sec.thumb || sec.photo) + '">'
+      : '<div class="no-img">' + sec.number + "</div>";
+    return '<div class="section-row">' + img +
+      '<div class="meta"><b>القسم ' + sec.number + "</b><span>" + arabicTime(sec.time) +
+      '</span></div><span class="count">' + sec.boxes.length + "</span></div>";
+  }).join("");
   $("resultGrid").innerHTML = lastSaved.items.map((it) => itemCellHtml(it, false)).join("");
   $("copyBtn").textContent = "نسخ النتيجة";
   speak("finish", "العدد النهائي " + lastSaved.count + " قطعة، واتحفظ");
   window.scrollTo(0, 0);
 };
 function resultText() {
-  return "جردي مان — العدد النهائي: " + lastSaved.count + " قطعة — " + lastSaved.when;
+  const parts = lastSaved.sections.length
+    ? " (" + lastSaved.sections.map((sec) => "قسم " + sec.number + ": " + sec.boxes.length).join("، ") + ")"
+    : "";
+  return "جردي مان — العدد النهائي: " + lastSaved.count + " قطعة" + parts + " — " + lastSaved.when;
 }
 async function copyText(text, btn, doneLabel) {
   try {
@@ -2855,15 +3685,22 @@ function downloadFile(name, content, type) {
 }
 $("csvBtn").onclick = () => {
   if (!lastSaved) return;
-  const rows = ["number,time,manual"];
+  const rows = ["type,number,count_or_time,manual"];
+  for (const sec of lastSaved.sections)
+    rows.push("section," + sec.number + "," + sec.boxes.length + ",");
   for (const it of lastSaved.items)
-    rows.push(it.number + "," + it.time + "," + (it.manual ? "yes" : "no"));
+    rows.push("live_item," + it.number + "," + it.time + "," + (it.manual ? "yes" : "no"));
   downloadFile("gardy-man-count.csv", rows.join("\n"), "text/csv;charset=utf-8");
 };
 $("jsonBtn").onclick = () => {
   if (!lastSaved) return;
   downloadFile("gardy-man-count.json", JSON.stringify({
     app: "Gardy Man", count: lastSaved.count, savedAt: lastSaved.at,
+    sections: lastSaved.sections.map((sec) => ({
+      number: sec.number, count: sec.boxes.length, time: sec.time,
+      edgeItems: sec.boxes.filter((b) => b.edge).length,
+      manualItems: sec.boxes.filter((b) => b.manual).length
+    })),
     items: lastSaved.items.map((it) => ({
       number: it.number, time: it.time, manual: !!it.manual
     }))
@@ -2901,7 +3738,7 @@ $("homeBtn").onclick = () => {
    كل ده بيشتغل بهدوء وبيختفي لو البيئة مش بتدعمه (معاينة
    جوه إطار، متصفح قديم، إلخ) من غير ما يوقع الصفحة.
    ============================================================ */
-const APP_VERSION = "1.0.1";
+const APP_VERSION = "2.0.0";
 let currentScreen = "home";
 
 function setActiveTab(name) {
@@ -2935,7 +3772,7 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
     buzz(8);
     if (tab === "work") {
       // تبويب الجرد: يكمّل الجرد الشغال أو يبدأ واحد جديد
-      void beginInventory(items.length === 0);
+      void beginInventory(grandTotal() === 0 && !draftSection);
       return;
     }
     showScreen(tab);
@@ -2952,6 +3789,7 @@ function syncSettingsUI() {
   set("setHaptics", prefs.hapticsOn);
   set("setWake", prefs.wakeOn);
   set("setFlash", prefs.flashDefault);
+  set("setAutoCapture", prefs.autoCapture);
   $("appVersionValue").textContent = APP_VERSION;
   updateInstallUI();
   void checkOfflineReady();
@@ -2976,6 +3814,7 @@ bindSwitch("setWake", () => prefs.wakeOn, (on) => {
   else if (!$("work").hidden && !paused) void acquireWakeLock();
 });
 bindSwitch("setFlash", () => prefs.flashDefault, (on) => { prefs.flashDefault = on; });
+bindSwitch("setAutoCapture", () => prefs.autoCapture, (on) => { prefs.autoCapture = on; });
 
 /* ---------- حالة النت والأوفلاين ---------- */
 function updateNetUI(announce) {
@@ -3110,9 +3949,9 @@ $("updateApply").onclick = () => {
     updateReloadArmed = true;
     waitingWorker.postMessage({ type: "SKIP_WAITING" });
   };
-  if (!$("work").hidden && items.length) {
+  if (!$("work").hidden && grandTotal()) {
     askConfirm("تحدّث دلوقتي؟",
-      "عندك جرد شغال فيه " + items.length + " قطعة محفوظة بصورها. التحديث هيعيد فتح الصفحة والجرد هيكمل من مكانه، بس الكاميرا هتقفل.",
+      "عندك جرد شغال إجماليه " + grandTotal() + " قطعة. التحديث هيعيد فتح الصفحة والجرد هيكمل من مكانه، بس الكاميرا هتقفل.",
       "أيوه، حدّث",
       apply);
   } else {
@@ -3173,9 +4012,9 @@ function handleLaunchAction() {
   if (action === "history") {
     showScreen("history");
   } else if (action === "new") {
-    if (items.length) {
+    if (grandTotal() || draftSection) {
       askConfirm("تبدأ جرد جديد؟",
-        "عندك جرد شغال فيه " + items.length + " قطعة محفوظة بصورها. الجرد الجديد هيمسحه خالص ومش هتقدر ترجع له.",
+        "عندك جرد شغال إجماليه " + grandTotal() + " قطعة. الجرد الجديد هيمسحه خالص ومش هتقدر ترجع له.",
         "أيوه، امسح وابدأ جديد",
         () => { void beginInventory(true); });
     } else {
@@ -3186,18 +4025,21 @@ function handleLaunchAction() {
 
 /* ---------- تهيئة الصفحة: استرجاع الجرد الشغال لو موجود ---------- */
 function refreshHome() {
-  const has = items.length > 0;
+  const has = grandTotal() > 0 || !!draftSection;
   $("resumeCard").hidden = !has;
   if (has) {
-    $("resumeCount").textContent = String(items.length);
-    $("resumeWhen").textContent = sessionStartedAt
-      ? "بدأ " + arabicDateTime(new Date(sessionStartedAt)) + "، وكل قطعة محفوظة بصورتها على جهازك."
-      : "كل قطعة محفوظة بصورتها على جهازك.";
+    $("resumeCount").textContent = String(grandTotal());
+    $("resumeWhen").textContent =
+      (sections.length ? sections.length + " قسم مقفول محفوظ بصوره على جهازك. " : "")
+      + (draftSection ? "وفي قسم متصوّر مستني مراجعتك واعتماده." : "")
+      + (sessionStartedAt ? " بدأ " + arabicDateTime(new Date(sessionStartedAt)) + "." : "");
   }
-  $("startBtn").textContent = "ابدأ جرد جديد";
+  $("startBtn").textContent = "ابدأ جرد بالأقسام";
   renderHistory();
 }
 restoreSession();
+restoreSections();
+if (!sessionStartedAt && sections.length) sessionStartedAt = sections[0].time;
 refreshHome();
 renderItems();
 updateNetUI(false);
