@@ -361,13 +361,40 @@ function createTracker() {
   return { counted: [], tentative: [], offset: { x: 0, y: 0 }, nextNumber: 1 };
 }
 
-/* عدد اللقطات الكاملة المطلوبة للتأكيد حسب ثقة الموديل:
-   الثقة العالية تتأكد بسرعة، والضعيفة لازم تثبت نفسها. */
+/* عدد اللقطات المستقرة المطلوبة للتأكيد حسب ثقة الموديل:
+   الثقة العالية تتأكد بسرعة، والضعيفة لازم تثبت نفسها في نفس
+   المكان والحجم والشكل على لقطات كتير، مش مجرد ظهور متكرر. */
 function hitsNeeded(score) {
-  if (score >= 0.40) return 2;
-  if (score >= 0.25) return 3;
-  if (score >= 0.18) return 4;
-  return 5;
+  if (score >= 0.45) return 3;
+  if (score >= 0.30) return 4;
+  if (score >= 0.22) return 5;
+  return 6;
+}
+
+/* رفض المربعات غير المعقولة: دي كانت مصدر العدّ الوهمي والمربعات
+   العملاقة — مربع واخد أغلب الكادر أو لامس 3 حواف أو ممدود قوي
+   مش قطعة على رف، ده ضجيج من الموديل. */
+function plausibleBox(box, frameW, frameH) {
+  const [x1, y1, x2, y2] = box;
+  const w = x2 - x1, h = y2 - y1;
+  if (!(w >= 12 && h >= 12)) return false;
+  if (w * h > 0.40 * frameW * frameH) return false;
+  if (w > 0.92 * frameW && h > 0.60 * frameH) return false;
+  const edges = (x1 <= 6) + (y1 <= 6) + (x2 >= frameW - 6) + (y2 >= frameH - 6);
+  if (edges >= 3) return false;
+  const aspect = w / h;
+  if (aspect > 6 || aspect < 1 / 6) return false;
+  return true;
+}
+
+/* قد إيه المربع الصغير محتوى جوه الكبير: لو أغلبه جوه مربع تاني
+   يبقوا نفس القطعة حتى لو الـ IoU صغير عشان الأحجام مختلفة. */
+function containmentRatio(a, b) {
+  const iw = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]));
+  const ih = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const inter = iw * ih;
+  const smaller = Math.min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]));
+  return smaller > 0 ? inter / smaller : 0;
 }
 
 /* بُعد بصمة اللون: 0 = نفس الشكل، 1 = مختلف تمامًا */
@@ -414,11 +441,17 @@ function matchDetections(dets, tracks, countedPoints) {
     tracks.forEach((track, ti) => {
       const dist = Math.hypot(track.wx - det.wx, track.wy - det.wy);
       const minDim = Math.min(track.bw, track.bh, det.bw, det.bh);
-      const radius = Math.max(track.counted ? 44 : 32, (track.counted ? 1.15 : 0.85) * minDim);
+      // نصف قطر المطابقة ليه سقف: مربع كبير ما يبتلعش نص الكادر
+      // ويلمّ قطع تانية على إنها هو، والقطعة اللي لسه بتتأكد
+      // مطابقتها أضيق عشان التأكيد يبقى على نفس المكان فعلًا.
+      const radius = track.counted
+        ? Math.min(90, Math.max(40, 1.0 * minDim))
+        : Math.min(48, Math.max(24, 0.6 * minDim));
       if (dist > radius) return;
       const sizeDiff = Math.abs(Math.log(det.bw / track.bw)) + Math.abs(Math.log(det.bh / track.bh));
-      if (sizeDiff > 1.7) return;
+      if (sizeDiff > (track.counted ? 1.5 : 0.9)) return;
       const appDist = signatureDistance(track.sig, det.sig);
+      if (!track.counted && appDist > 0.68) return; // الشكل اتغيّر: مش نفس القطعة المؤقتة
       if (appDist > 0.88 && dist > radius * 0.35) return; // شكل مختلف ومكان مش قريب قوي
       let layoutPenalty = 0;
       if (track.counted && detNeighbor && countedPoints && countedPoints.length > 1) {
@@ -453,6 +486,7 @@ function confirmTrack(state, track) {
    dets: [{box:[x1,y1,x2,y2], score, sig}] بإحداثيات الكادر الموحّدة.
    بيرجع المكتشفات مربوطة بقطعها، وهل فيه حالة غامضة ولا لأ. */
 function updateTracker(state, dets, frameW, frameH) {
+  dets = dets.filter((d) => plausibleBox(d.box, frameW, frameH));
   const toWorld = (list) => list.map((d) => {
     const [x1, y1, x2, y2] = d.box;
     return {
@@ -471,27 +505,36 @@ function updateTracker(state, dets, frameW, frameH) {
      اتحركت، فنصلّح الخريطة بدل ما نعدّ القطع من جديد. */
   state.counted.forEach((t, i) => { t.countedIndex = i; });
   const countedPoints = state.counted.map((t) => ({ x: t.wx, y: t.wy }));
-  if (state.counted.length >= 2 && world.length >= 2) {
-    const first = matchDetections(world, state.counted, countedPoints).matches;
-    if (first.length >= 2) {
-      const ex = medianOf(first.map((m) => state.counted[m.ti].wx - world[m.di].wx));
-      const ey = medianOf(first.map((m) => state.counted[m.ti].wy - world[m.di].wy));
-      const ratio = medianOf(first.map((m) => {
+  if (state.counted.length >= 3 && world.length >= 3) {
+    // التصحيح بس من مطابقات واثقة الشكل، وبخطوات صغيرة مسقوفة:
+    // التكبير المتراكم لقطة ورا لقطة كان بيحوّل القطع لمربعات
+    // عملاقة وبيزوّد العدد وهميًا.
+    const first = matchDetections(world, state.counted, countedPoints).matches
+      .filter((m) => m.appDist < 0.6);
+    if (first.length >= 3) {
+      const clampStep = (v) => Math.max(-12, Math.min(12, v));
+      const ex = clampStep(medianOf(first.map((m) => state.counted[m.ti].wx - world[m.di].wx)));
+      const ey = clampStep(medianOf(first.map((m) => state.counted[m.ti].wy - world[m.di].wy)));
+      const ratios = first.map((m) => {
         const t = state.counted[m.ti], d = world[m.di];
         return Math.sqrt((d.bw * d.bh) / Math.max(1, t.bw * t.bh));
-      }));
+      });
+      const ratio = medianOf(ratios);
+      const ratioSpread = Math.max(...ratios) - Math.min(...ratios);
       let changed = false;
-      if (ratio > 0.62 && ratio < 1.6 && Math.abs(Math.log(ratio)) > 0.09) {
-        // الكاميرا قرّبت أو بعدت: نكبّر/نصغّر الخريطة حوالين مركز الكادر
+      if (ratioSpread < 0.25 && Math.abs(Math.log(ratio)) > 0.12) {
+        // الكاميرا قرّبت أو بعدت فعلًا: تعديل صغير مسقوف كل لقطة
+        const step = Math.max(0.94, Math.min(1.06, ratio));
         const cx = frameW / 2 + state.offset.x, cy = frameH / 2 + state.offset.y;
         for (const t of state.counted.concat(state.tentative)) {
-          t.wx = cx + (t.wx - cx) * ratio;
-          t.wy = cy + (t.wy - cy) * ratio;
-          t.bw *= ratio; t.bh *= ratio;
+          t.wx = cx + (t.wx - cx) * step;
+          t.wy = cy + (t.wy - cy) * step;
+          t.bw = Math.min(t.bw * step, frameW * 0.8);
+          t.bh = Math.min(t.bh * step, frameH * 0.8);
         }
         changed = true;
       }
-      if ((Math.abs(ex) > 1.5 || Math.abs(ey) > 1.5) && Math.abs(ex) < 80 && Math.abs(ey) < 80) {
+      if (Math.abs(ex) > 2.5 || Math.abs(ey) > 2.5) {
         state.offset.x += ex; state.offset.y += ey;
         for (const t of state.tentative) { t.wx += ex; t.wy += ey; }
         changed = true;
@@ -516,21 +559,37 @@ function updateTracker(state, dets, frameW, frameH) {
     track.missed = 0;
     track.bestScore = Math.max(track.bestScore || 0, det.score);
     if (!track.counted) {
-      track.wx = track.wx * 0.45 + det.wx * 0.55;
-      track.wy = track.wy * 0.45 + det.wy * 0.55;
-      track.bw = track.bw * 0.5 + det.bw * 0.5;
-      track.bh = track.bh * 0.5 + det.bh * 0.5;
-      blendSignature(track, det.sig, 0.35);
-      if (det.whole) track.hits++;
-      const need = hitsNeeded(track.bestScore) + (track.everAmbiguous ? 3 : 0);
-      if (det.whole && track.hits >= need) confirmTrack(state, track);
+      // التأكيد بالاستقرار: اللقطة بتتحسب بس لو القطعة في نفس
+      // المكان والحجم والشكل تقريبًا. ظهور ضعيف بيتنطط حوالين
+      // المكان عمره ما بيكمّل العدد المطلوب.
+      const minDim = Math.min(track.bw, track.bh, det.bw, det.bh);
+      const moved = Math.hypot(track.wx - det.wx, track.wy - det.wy);
+      const sizeRatio = Math.sqrt((det.bw * det.bh) / Math.max(1, track.bw * track.bh));
+      const stable = det.whole && moved <= Math.max(16, 0.4 * minDim)
+        && sizeRatio > 0.72 && sizeRatio < 1.4
+        && signatureDistance(track.sig, det.sig) < 0.62;
+      track.wx = track.wx * 0.55 + det.wx * 0.45;
+      track.wy = track.wy * 0.55 + det.wy * 0.45;
+      track.bw = track.bw * 0.6 + det.bw * 0.4;
+      track.bh = track.bh * 0.6 + det.bh * 0.4;
+      blendSignature(track, det.sig, 0.3);
+      if (!state.freezeNew) {
+        track.stableHits = stable ? (track.stableHits || 1) + 1 : 1;
+        if (det.whole) track.hits++;
+        const need = hitsNeeded(track.bestScore) + (track.everAmbiguous ? 4 : 0);
+        if (det.whole && track.stableHits >= need) confirmTrack(state, track);
+      }
     } else {
-      // القطعة المتعدّدة: نحدّث بصمتها وحجمها ببطء عشان تفضل
-      // متعرّفة عليها من زوايا ومسافات مختلفة، من غير ما تتعدّ تاني
+      // القطعة المتعدّدة: نحدّث مكانها وبصمتها وحجمها ببطء شديد
+      // وبخطوات مسقوفة، عشان تفضل متعرّفة عليها من زوايا ومسافات
+      // مختلفة من غير ما مكانها يزحف أو حجمها يتضخم مع الوقت.
       if (det.whole) {
-        blendSignature(track, det.sig, 0.12);
-        track.bw = track.bw * 0.85 + det.bw * 0.15;
-        track.bh = track.bh * 0.85 + det.bh * 0.15;
+        blendSignature(track, det.sig, 0.1);
+        track.wx += Math.max(-6, Math.min(6, (det.wx - track.wx) * 0.1));
+        track.wy += Math.max(-6, Math.min(6, (det.wy - track.wy) * 0.1));
+        const clampRatio = (v) => Math.max(0.92, Math.min(1.08, v));
+        track.bw = Math.min(frameW * 0.8, track.bw * clampRatio(0.9 + 0.1 * det.bw / Math.max(1, track.bw)));
+        track.bh = Math.min(frameH * 0.8, track.bh * clampRatio(0.9 + 0.1 * det.bh / Math.max(1, track.bh)));
       }
     }
   }
@@ -540,6 +599,19 @@ function updateTracker(state, dets, frameW, frameH) {
      على كذا لقطة، وإلا نقول إننا مش متأكدين بدل ما نعدّ غلط. */
   for (const det of world) {
     if (det.track || !det.whole) continue;
+    // تايهين أو بنتحرك بسرعة: ما نخترعش قطع جديدة، نستنى لما
+    // المشهد يستقر ونرجع نتعرف على اللي اتعدّ الأول.
+    if (state.freezeNew) { ambiguous = true; continue; }
+    // مكتشف واخد أغلب مكان قطعة متعدّدة: ده هي نفسها غالبًا،
+    // ما نعملوش قطعة جديدة أصلًا.
+    let overlapsCounted = false;
+    for (const t of state.counted) {
+      const tBox = [t.wx - t.bw / 2, t.wy - t.bh / 2, t.wx + t.bw / 2, t.wy + t.bh / 2];
+      const dBox = [det.wx - det.bw / 2, det.wy - det.bh / 2, det.wx + det.bw / 2, det.wy + det.bh / 2];
+      if (containmentRatio(tBox, dBox) > 0.55) { overlapsCounted = true; break; }
+    }
+    if (overlapsCounted) { ambiguous = true; continue; }
+    if (state.tentative.length >= 60) { ambiguous = true; continue; }
     let risky = false;
     for (const p of pairs) {
       if (p.di !== world.indexOf(det)) continue;
@@ -555,7 +627,7 @@ function updateTracker(state, dets, frameW, frameH) {
     const track = {
       wx: det.wx, wy: det.wy, bw: det.bw, bh: det.bh,
       sig: det.sig ? det.sig.slice() : null,
-      hits: 1, missed: 0, counted: false, number: 0,
+      hits: 1, stableHits: 1, missed: 0, counted: false, number: 0,
       bestScore: det.score, everAmbiguous: risky
     };
     if (risky) ambiguous = true;
@@ -563,12 +635,17 @@ function updateTracker(state, dets, frameW, frameH) {
     det.track = track;
     matchedTracks.add(track);
   }
-  if (state.tentative.some((t) => t.everAmbiguous && t.hits < hitsNeeded(t.bestScore) + 3 && t.missed === 0))
+  if (state.tentative.some((t) => t.everAmbiguous && (t.stableHits || 1) < hitsNeeded(t.bestScore) + 4 && t.missed === 0))
     ambiguous = true;
 
   // اللي اختفى: المؤقت بيتنسي بعد حوالي 12 لقطة، والمتعدّد عمره ما بيتنسي
   state.tentative = state.tentative.filter((t) => {
-    if (!matchedTracks.has(t)) t.missed++;
+    if (!matchedTracks.has(t)) {
+      t.missed++;
+      // الغياب بياكل من رصيد الاستقرار: قطعة بتظهر وتختفي
+      // بالتناوب عمرها ما بتتأكد، والثابتة فعلًا بتكمل عادي.
+      t.stableHits = Math.max(1, (t.stableHits || 1) - 1);
+    }
     return t.missed <= 12;
   });
 
@@ -582,18 +659,20 @@ function updateTracker(state, dets, frameW, frameH) {
 const FRAME_W = 640;                 // عرض الإحداثيات الموحّدة
 const FAST_LONG = 640;               // المسح السريع: أطول ضلع (مستطيل على قد الكادر)
 const DEEP_LONG = 736;               // المسح الدقيق وقت الثبات
-const FAST_MIN_SCORE = 0.15;         // حد عام ثابت لأي رف وأي قطع، من غير سلايدر ومن غير ضبط على مشهد معيّن
-const DEEP_MIN_SCORE = 0.12;
+const FAST_MIN_SCORE = 0.20;         // حد عام ثابت لأي رف وأي قطع، من غير سلايدر ومن غير ضبط على مشهد معيّن
+const DEEP_MIN_SCORE = 0.18;         // العتبات الضعيفة القديمة (0.15/0.12) كانت بتعدّ ضجيج
 const MODEL_URL = "https://huggingface.co/unileon-robotics/YOLO11-ONNX/resolve/main/dynamic/yolo11n.onnx";
 
 let tracker = createTracker();
 let prevGray = null, paused = false, running = false, session = null;
 let inputName = "images", outputName = "output0";
 let stillFrames = 0, lastDeepScan = 0, deepScanning = false;
+let motionResidual = { x: 0, y: 0 }; // باقي إزاحة الكاميرا المرحّل بين اللقطات
 
 function resetCount() {
   tracker = createTracker();
   prevGray = null; stillFrames = 0; lastDeepScan = 0;
+  motionResidual = { x: 0, y: 0 };
   $("totalNum").textContent = "0";
   $("inFrameNum").textContent = "0";
   clearBoxes();
@@ -830,8 +909,12 @@ function suppressDuplicates(found) {
   found.sort((a, b) => b.score - a.score);
   const kept = [];
   for (const f of found) {
-    if (kept.length >= 300) break;
-    if (kept.every((q) => iou(q.box, f.box) < 0.45)) kept.push(f);
+    if (kept.length >= 120) break;
+    // نفس القطعة من شريحة تانية ممكن تيجي بحجم مختلف قوي، فالدمج
+    // بالاحتواء كمان مش بالـ IoU بس: اللي أغلبه جوه مربع أقوى
+    // منه يبقى هو نفسه ويتشال.
+    if (kept.every((q) => iou(q.box, f.box) < 0.40 && containmentRatio(q.box, f.box) < 0.65))
+      kept.push(f);
   }
   return kept;
 }
@@ -899,10 +982,22 @@ async function deepScan() {
   const portrait = vh >= vw;
   const longLen = portrait ? vh : vw;
   const tileLen = Math.round(longLen * 0.5);
+  const toFrame = FRAME_W / vw;
+  const frameLong = (portrait ? vh : vw) * toFrame;
   for (const start of [0, Math.round(longLen * 0.25), longLen - tileLen]) {
     const region = portrait ? [0, start, vw, tileLen] : [start, 0, tileLen, vh];
     const part = await detectRegion(region[0], region[1], region[2], region[3], 640, DEEP_MIN_SCORE);
-    all = all.concat(part);
+    // قطعة مقصوصة على حرف الشريحة الداخلي شكلها وحجمها غلط،
+    // وبتتعدّ تاني كاملة من الشريحة اللي جنبها: نرمي المقصوصة.
+    const tileStart = start * toFrame, tileEnd = (start + tileLen) * toFrame;
+    const whole = part.filter((d) => {
+      const lo = portrait ? d.box[1] : d.box[0];
+      const hi = portrait ? d.box[3] : d.box[2];
+      if (tileStart > 4 && lo <= tileStart + 4) return false;
+      if (tileEnd < frameLong - 4 && hi >= tileEnd - 4) return false;
+      return true;
+    });
+    all = all.concat(whole);
   }
   return suppressDuplicates(all);
 }
@@ -981,23 +1076,44 @@ function paintBoxes() {
   }
 }
 
-/* خطوة الحركة الناعمة: المربع المعروض يقرب من مكانه الحقيقي
-   تدريجيًا مع كل إطار عرض، لحد ما يستقر عليه. */
+/* خطوة الحركة الناعمة ضد الاهتزاز:
+   - منطقة ميتة: الحركات الصغيرة (ضجيج الموديل) بتتجاهل خالص
+   - المكان والحجم بيتنعّموا لوحدهم، والحجم أبطأ من المكان
+   - سقف لحركة المربع في كل إطار، فمفيش قفزات مفاجئة
+   النتيجة مربع ثابت على القطعة وهي واقفة، وبينساب وراها
+   بنعومة وهي بتتحرك مع الكاميرا. */
 function renderStep(now) {
   renderRaf = 0;
   const dt = lastRenderAt ? Math.min(100, now - lastRenderAt) : 16;
   lastRenderAt = now;
-  const alpha = 1 - Math.exp(-dt / 60);
+  const alphaPos = 1 - Math.exp(-dt / 170);
+  const alphaSize = 1 - Math.exp(-dt / 300);
+  const maxStep = Math.max(4, dt * 0.85);       // وحدات كادر في الإطار
+  const maxSizeStep = Math.max(2, dt * 0.35);
   let moving = false;
   for (const target of renderTargets) {
     let shown = displayBoxes.get(target.key);
     if (!shown) { shown = target.box.slice(); displayBoxes.set(target.key, shown); continue; }
-    for (let i = 0; i < 4; i++) {
-      const diff = target.box[i] - shown[i];
-      if (Math.abs(diff) > 0.6) moving = true;
-      shown[i] += diff * alpha;
-      if (Math.abs(target.box[i] - shown[i]) <= 0.6) shown[i] = target.box[i];
+    const tcx = (target.box[0] + target.box[2]) / 2, tcy = (target.box[1] + target.box[3]) / 2;
+    const tw = target.box[2] - target.box[0], th = target.box[3] - target.box[1];
+    let cx = (shown[0] + shown[2]) / 2, cy = (shown[1] + shown[3]) / 2;
+    let w = shown[2] - shown[0], h = shown[3] - shown[1];
+    const dx = tcx - cx, dy = tcy - cy;
+    if (Math.hypot(dx, dy) > 3.2) {           // بره المنطقة الميتة بس
+      moving = true;
+      cx += Math.max(-maxStep, Math.min(maxStep, dx * alphaPos));
+      cy += Math.max(-maxStep, Math.min(maxStep, dy * alphaPos));
     }
+    if (Math.abs(tw - w) > 4) {
+      moving = true;
+      w += Math.max(-maxSizeStep, Math.min(maxSizeStep, (tw - w) * alphaSize));
+    }
+    if (Math.abs(th - h) > 4) {
+      moving = true;
+      h += Math.max(-maxSizeStep, Math.min(maxSizeStep, (th - h) * alphaSize));
+    }
+    shown[0] = cx - w / 2; shown[1] = cy - h / 2;
+    shown[2] = cx + w / 2; shown[3] = cy + h / 2;
   }
   paintBoxes();
   if (moving && running && !$("work").hidden) {
@@ -1021,28 +1137,18 @@ function clearBoxes() {
 
 function drawDetections(dets, frameH) {
   renderFrameH = frameH;
-  const targets = [], seen = new Set(), countedSeen = new Set();
+  // اللي يترسم هو اللي باين في اللقطة دي بس. القطعة المتعدّدة
+  // اللي مش باينة دلوقتي مكانها محفوظ في الذاكرة بصمت، ومربعها
+  // ما يترسمش من الخريطة — رسم الذاكرة كان بيطلع مربعات شبحية
+  // عملاقة في أماكن غلط لما الكاميرا تلف أو تقرّب.
+  const targets = [], seen = new Set();
   for (const det of dets) {
-    const isCounted = !!(det.track && det.track.counted);
-    if (isCounted) countedSeen.add(det.track);
-    const key = det.track || det;
-    seen.add(key);
+    if (!det.track) continue; // مكتشف مرفوض أو غامض: ما يترسمش
+    const isCounted = !!det.track.counted;
+    seen.add(det.track);
     targets.push({
-      key, box: det.box.slice(), counted: isCounted, ghost: false,
+      key: det.track, box: det.box.slice(), counted: isCounted, ghost: false,
       whole: det.whole, number: isCounted ? det.track.number : 0
-    });
-  }
-  // قطعة متعدّدة مش باينة في اللقطة بس مكانها جوه الكادر:
-  // تترسم في مكانها المحفوظ فالمربع يفضل لازق عليها
-  for (const track of tracker.counted) {
-    if (countedSeen.has(track)) continue;
-    const cx = track.wx - tracker.offset.x, cy = track.wy - tracker.offset.y;
-    if (cx < -track.bw / 2 || cy < -track.bh / 2 || cx > FRAME_W + track.bw / 2 || cy > frameH + track.bh / 2) continue;
-    seen.add(track);
-    targets.push({
-      key: track,
-      box: [cx - track.bw / 2, cy - track.bh / 2, cx + track.bw / 2, cy + track.bh / 2],
-      counted: true, ghost: true, whole: false, number: track.number
     });
   }
   renderTargets = targets;
@@ -1078,8 +1184,13 @@ async function processFrame() {
     gray[i] = (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 3;
 
   let motionMag = 0;
+  tracker.freezeNew = false;
   if (prevGray && prevGray.length === gray.length) {
     const motion = estimateMotion(gray, prevGray, sw, sh);
+    // لو أحسن مطابقة مش أحسن بفرق واضح من «مفيش حركة»، يبقى
+    // المشهد ثابت والحركة المقدرة دي ضجيج — نتجاهلها.
+    const stillError = matchError(gray, prevGray, sw, sh, 0, 0);
+    if (stillError < 14 && motion.e > stillError * 0.82) { motion.x = 0; motion.y = 0; }
     if (motion.e > 30) {
       // المشهد اتغيّر قوي: مانضيفش حاجة ومانحدّثش اللقطة المرجعية
       // عشان الرجوع لآخر مكان يرجّعنا للخريطة.
@@ -1091,9 +1202,22 @@ async function processFrame() {
       speak("lost", "تُهت، ارجع ببطء لآخر مكان كنت فيه");
       return;
     }
-    tracker.offset.x -= motion.x * (FRAME_W / sw);
-    tracker.offset.y -= motion.y * (frameH / sh);
-    motionMag = Math.hypot(motion.x * (FRAME_W / sw), motion.y * (frameH / sh));
+    // إزاحة الخريطة منقّحة: منطقة ميتة للضجيج، وسقف لكل لقطة،
+    // وباقي الإزاحة بيترحّل للقطة اللي بعدها بدل ما يضيع أو
+    // يخبط المربعات مرة واحدة. القفزة الشاذة بتترفض أصلًا.
+    let rawX = -motion.x * (FRAME_W / sw) + motionResidual.x;
+    let rawY = -motion.y * (frameH / sh) + motionResidual.y;
+    if (Math.hypot(rawX, rawY) > 160) { rawX = 0; rawY = 0; } // قفزة مستحيلة: تقدير غلط
+    const appliedX = Math.abs(rawX) < 1.5 ? 0 : Math.max(-55, Math.min(55, rawX * 0.75));
+    const appliedY = Math.abs(rawY) < 1.5 ? 0 : Math.max(-55, Math.min(55, rawY * 0.75));
+    motionResidual.x = rawX - appliedX;
+    motionResidual.y = rawY - appliedY;
+    tracker.offset.x += appliedX;
+    tracker.offset.y += appliedY;
+    motionMag = Math.hypot(appliedX, appliedY);
+    // حركة سريعة أو لفّة في الأوضة: نوقف إضافة قطع جديدة لحد ما
+    // المشهد يهدى، بدل ما نعدّ نفس الحاجة بهوية جديدة.
+    if (motionMag > 34 || motion.e > 22) tracker.freezeNew = true;
   }
   prevGray = gray;
   stillFrames = motionMag < 2.5 ? stillFrames + 1 : 0;
@@ -1125,7 +1249,10 @@ async function processFrame() {
   const edgeUncounted = dets.some((d) =>
     !d.whole && d.score >= 0.18 && !(d.track && d.track.counted))
     || tracker.tentative.some((t) => t.hits >= 2 && t.missed === 3);
-  if (edgeUncounted) {
+  if (tracker.freezeNew && tracker.counted.length) {
+    setStatus("بتتحرك بسرعة، موقّف إضافة قطع جديدة لحد ما تهدى عشان ما أعدّش حاجة مرتين", "warn");
+    speak("fast", "هدّي الحركة شوية عشان أكمّل العدّ صح");
+  } else if (edgeUncounted) {
     setStatus("في قطعة لسه ما اتعدتش على حرف الكادر، ارجع تاني ببطء وخلّيها باينة كاملة", "warn");
     speak("edge", "في قطعة لسه ما اتعدتش، ارجع تاني ببطء");
   } else if (ambiguous) {
@@ -1146,10 +1273,11 @@ async function loop() {
     try { await processFrame(); }
     catch (e) { setStatus("حصلت مشكلة أثناء العدّ: " + (e && e.message ? e.message : e), "lost"); }
   }
-  // إيقاع متكيّف: اللقطة اللي بعدها تبدأ بعد ما اللي قبلها تخلص،
-  // فالمعالجة عمرها ما تتراكم ولا تتأخر عن الكاميرا.
+  // إيقاع متكيّف: اللقطة اللي بعدها تبدأ بعد ما اللي قبلها تخلص
+  // وبسقف حوالي 15 لقطة في الثانية، فالمعالجة عمرها ما تتراكم
+  // ولا تعرض مربعات من لقطات قديمة ورا الكاميرا.
   const elapsed = performance.now() - started;
-  setTimeout(loop, Math.max(0, 50 - elapsed));
+  setTimeout(loop, Math.max(0, 66 - elapsed));
 }
 
 /* ============================================================
