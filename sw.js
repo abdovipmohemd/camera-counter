@@ -12,7 +12,7 @@
      عشان ما يقطعش جرد شغال.
    ارفع رقم VERSION مع أي تعديل مهم في الملفات دي.
    ============================================================ */
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL_CACHE = "gardy-man-shell-" + VERSION;
 const RUNTIME_CACHE = "gardy-man-runtime-" + VERSION;
 const MODEL_CACHE = "gardy-man-model-" + VERSION;

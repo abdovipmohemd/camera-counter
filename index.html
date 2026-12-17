@@ -40,25 +40,25 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     color-scheme:dark;
-    --bg:#0b0d10; --bg2:#10131a; --surface:#151922; --surface2:#1b2029;
-    --ink:#f3eee3; --mute:#a7adb8; --faint:#6e7682;
-    --line:#262c37; --line2:#333b48;
-    --gold:#c9a45c; --gold2:#e6c98a; --gold-ink:#1a1305;
+    --bg:#090b0e; --bg2:#0e1116; --surface:#131720; --surface2:#1a1f2a;
+    --ink:#f4efe4; --mute:#a9b0bc; --faint:#727b89;
+    --line:#232936; --line2:#313a4a;
+    --gold:#c9a45c; --gold2:#e8cd92; --gold-ink:#1a1305;
     --green:#3ecf7a; --red:#f26d6d; --amber:#f5b64c;
-    --shadow:0 18px 44px rgba(0,0,0,.45);
-    --radius:20px;
+    --shadow:0 20px 48px rgba(0,0,0,.5);
+    --radius:22px;
   }
   *{box-sizing:border-box;margin:0}
   [hidden]{display:none!important}
   html{-webkit-text-size-adjust:100%}
   body{
-    background:linear-gradient(180deg,#0e1117 0%,var(--bg) 320px);
+    background:radial-gradient(120% 420px at 50% -80px,rgba(201,164,92,.07),transparent 60%),linear-gradient(180deg,#0d1015 0%,var(--bg) 340px);
     color:var(--ink);
-    font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-family:"Readex Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
     min-height:100dvh;max-width:580px;margin:auto;overflow-x:hidden;
     padding:calc(env(safe-area-inset-top,0px) + 20px) 18px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 104px);
     -webkit-font-smoothing:antialiased;
@@ -75,13 +75,15 @@
   }
   #splash.gone{opacity:0;pointer-events:none}
   #splash .mark{
-    width:64px;height:64px;border-radius:18px;border:1px solid var(--line2);
-    background:var(--surface);display:grid;place-items:center;
+    width:76px;height:76px;border-radius:22px;border:1px solid rgba(201,164,92,.35);
+    background:linear-gradient(180deg,#171c26,#10141c);color:var(--gold2);
+    display:grid;place-items:center;box-shadow:0 18px 40px rgba(0,0,0,.45);
     animation:rise .8s cubic-bezier(.2,.8,.25,1) both;
   }
-  #splash .mark svg{width:32px;height:32px;stroke:var(--gold)}
+  #splash .mark svg{width:47px;height:47px;stroke:var(--gold)}
   #splash .word{
-    direction:ltr;font-family:Marcellus,serif;font-size:44px;letter-spacing:.06em;color:var(--ink);
+    direction:ltr;font-family:Marcellus,serif;font-size:37px;letter-spacing:.22em;
+    text-indent:.22em;color:var(--ink);text-transform:uppercase;
     animation:rise .8s .14s cubic-bezier(.2,.8,.25,1) both;
   }
   #splash .word b{color:var(--gold2);font-weight:400}
@@ -94,12 +96,13 @@
   /* ---------- الهيدر ---------- */
   header{display:flex;align-items:center;gap:13px;padding-bottom:18px;border-bottom:1px solid var(--line)}
   header .mark{
-    width:46px;height:46px;border-radius:13px;flex:0 0 auto;
-    border:1px solid var(--line2);background:var(--surface);display:grid;place-items:center;
+    width:48px;height:48px;border-radius:14px;flex:0 0 auto;color:var(--gold2);
+    border:1px solid rgba(201,164,92,.32);
+    background:linear-gradient(180deg,#171c26,#10141c);display:grid;place-items:center;
   }
-  header .mark svg{width:24px;height:24px;stroke:var(--gold)}
-  header .name{direction:ltr;text-align:left;font-family:Marcellus,serif;font-size:22px;letter-spacing:.05em;line-height:1.15}
-  header .name small{display:block;direction:rtl;text-align:right;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:13px;color:var(--mute);letter-spacing:0}
+  header .mark svg{width:30px;height:30px;stroke:var(--gold)}
+  header .name{direction:ltr;text-align:left;font-family:Marcellus,serif;font-size:19px;letter-spacing:.18em;text-transform:uppercase;line-height:1.25;color:var(--ink)}
+  header .name small{display:block;direction:rtl;text-align:right;font-family:"Readex Pro",sans-serif;font-size:12.5px;font-weight:400;color:var(--mute);letter-spacing:0;text-transform:none;margin-top:1px}
   header .spacer{flex:1}
   .icon-btn{
     width:44px;height:44px;border-radius:13px;border:1px solid var(--line2);
@@ -235,7 +238,14 @@
   }
   .tap-hint{display:none}
   .cam-tools{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 148px);inset-inline-end:12px;flex-direction:column}
-  .scan-tag{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 128px);inset-inline-start:50%;transform:translateX(50%)}
+  .scan-tag{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 164px);inset-inline-start:50%;transform:translateX(50%)}
+  #trackPill{position:absolute;top:calc(env(safe-area-inset-top,0px) + 126px);left:50%;transform:translateX(-50%);z-index:3;
+    background:rgba(8,10,13,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:5px 13px;
+    font-size:12px;font-weight:600;color:#cfd4dc;white-space:nowrap;pointer-events:none}
+  #trackPill.good{color:#9fe8bb;border-color:rgba(62,207,122,.4)}
+  #trackPill.warn{color:#ffd9a0;border-color:rgba(245,182,76,.45)}
+  #trackPill.lost{color:#ffb3b3;border-color:rgba(242,109,109,.5)}
   /* زرار التصوير: دايرة كبيرة في نص شريط التحكم زي تطبيقات الكاميرا */
   #captureBtn{
     flex:0 0 68px;width:68px;height:68px;border-radius:50%;align-self:center;
@@ -648,6 +658,48 @@
     border:0;background:transparent;color:var(--mute);font-size:13.5px;font-weight:600;
     padding:11px 4px;flex:0 0 auto;
   }
+
+  /* ---------- نظام بصري موحّد: أسطح هادية، دهبي واحد، مساحات واسعة ---------- */
+  body{font-weight:400;letter-spacing:0}
+  h1,h2,h3{letter-spacing:0;text-wrap:balance}
+  #home h1{font-size:31px;line-height:1.55;font-weight:600}
+  .tagline{font-size:15.5px;line-height:1.95}
+  .card,.settings-card{box-shadow:0 10px 30px rgba(0,0,0,.28)}
+  .steps .ic{background:rgba(201,164,92,.09);border-color:rgba(201,164,92,.22)}
+  .steps b{font-weight:600}
+  .btn{border-radius:17px;font-weight:600;letter-spacing:0}
+  #startSectionsBtn{margin-top:11px}
+  .btn.secondary{background:rgba(255,255,255,.02)}
+  button{transition:background .16s ease,border-color .16s ease,color .16s ease,filter .16s ease,transform .08s ease}
+  button:active{transform:scale(.98)}
+  button:focus-visible,input:focus-visible{outline:2px solid rgba(232,205,146,.75);outline-offset:2px}
+  .icon-btn{border-radius:14px}
+  #tabBar{background:rgba(10,12,16,.92)}
+  .tab-btn{border-radius:16px;font-weight:500}
+  .tab-btn.active{background:rgba(201,164,92,.13);box-shadow:inset 0 0 0 1px rgba(201,164,92,.22)}
+  #controlBar{background:rgba(10,12,16,.92)}
+  .bar-btn{border-radius:16px}
+  .total-badge{border-radius:18px;padding:8px 16px 9px}
+  .total-badge .num{font-size:32px;font-weight:600}
+  .inframe{border-radius:14px}
+  #modeToggle{box-shadow:0 10px 26px rgba(0,0,0,.35)}
+  #status{box-shadow:0 10px 26px rgba(0,0,0,.35);font-weight:500}
+  .session-row,.hist-row{border-radius:18px}
+  .empty-screen,.empty-items{
+    border:1px dashed var(--line2);border-radius:18px;
+    background:rgba(255,255,255,.015);margin-top:14px;
+  }
+  .item-cell .thumb,.item-cell .no-thumb{border-radius:15px}
+  #drawer{border-radius:28px 28px 0 0}
+  #modal{border-radius:24px}
+  #finalCount{font-weight:600;letter-spacing:0}
+  .screen-head h1{font-weight:600}
+  .chip-btn{border-radius:12px}
+  footer{letter-spacing:.28em;text-transform:uppercase;font-size:11px}
+  @media (max-width:400px){
+    #home h1{font-size:28px}
+    header .name{font-size:16.5px;letter-spacing:.14em}
+  }
 </style>
 </head>
 <body>
@@ -655,7 +707,7 @@
 <!-- شاشة الافتتاح: بتختفي لوحدها، والدوس عليها بيعدّيها -->
 <div id="splash" role="presentation" aria-hidden="true">
   <div class="mark">
-    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M8 12h8M12 8v8"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.55" stroke-linecap="round" aria-hidden="true"><rect x="4.6" y="9.2" width="3.7" height="8.6" rx="1.3"/><rect x="10.15" y="5.2" width="3.7" height="12.6" rx="1.3" fill="currentColor" stroke="none"/><rect x="15.7" y="11" width="3.7" height="6.8" rx="1.3"/><path d="M3.4 20.6h17.2"/></svg>
   </div>
   <div class="word">Gardy <b>Man</b></div>
   <div class="rule"></div>
@@ -664,7 +716,7 @@
 
 <header>
   <div class="mark" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M8 12h8M12 8v8"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.55" stroke-linecap="round" aria-hidden="true"><rect x="4.6" y="9.2" width="3.7" height="8.6" rx="1.3"/><rect x="10.15" y="5.2" width="3.7" height="12.6" rx="1.3" fill="currentColor" stroke="none"/><rect x="15.7" y="11" width="3.7" height="6.8" rx="1.3"/><path d="M3.4 20.6h17.2"/></svg>
   </div>
   <div class="name">Gardy Man<small>جردي مان</small></div>
   <div class="spacer"></div>
@@ -676,8 +728,8 @@
 
 <!-- الشاشة الرئيسية -->
 <section id="home" class="screen">
-  <h1>عدّ الرف قسم قسم،<br>وكل قسم <span class="gold">بيتقفل بعدده</span></h1>
-  <p class="tagline">صوّر جزء من الرف، والتطبيق يعدّ اللي في الصورة كلها ويريك المربعات على الصورة نفسها. راجع وصلّح بضغطة، وبعدين اعتمد القسم وانتقل للي بعده. العدد الإجمالي هو مجموع الأقسام المقفولة، فاللف بالكاميرا ما بيرجعش يعدّ اللي اتقفل، وبس خلي بالك من قطع الحرف بين قسمين متداخلين.</p>
+  <h1>جرد مباشر وانت ماشي،<br>وكل قطعة <span class="gold">معروفة ومحفوظة</span></h1>
+  <p class="tagline">امشِ بالكاميرا على الرف ببطء، والتطبيق بيلقط القطع ويربط كل واحدة بنقاط مميزة على الرف نفسه وبيتتبّع حركتها وانت بتلف أو بتقرّب أو بتبعد، فاللي اتعدّ ما بيرجعش يتعدّ تاني. كل قطعة محفوظة بصورتها ورقمها، والغلط بيتصلّح بضغطة. ولو عايز دقة الصورة الثابتة، عدّ الأقسام بالصور لسه موجود كطريقة تانية.</p>
 
   <div id="resumeCard" hidden>
     <div class="big">عندك جرد شغال: <b id="resumeCount">0</b> قطعة</div>
@@ -702,26 +754,27 @@
   <div class="card">
     <ol class="steps">
       <li>
-        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
-        <div><b>صوّر قسم من الرف</b><span>خلّي قسم واحد باين كله في الكادر ودوس زرار التصوير. المسح بيغطي الصورة كلها ببلاطات متداخلة، فمفيش حتة عمياء على الشمال ولا اليمين.</span></div>
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/><path d="M12 7v5l3.5 2"/></svg></span>
+        <div><b>امشِ ببطء على الرف</b><span>المسح بيغطي الكادر كله ببلاطات متداخلة على دورة قصيرة، فمفيش حتة عمياء. وقّف ثانية على الأماكن الزحمة وهيعمل مسح دقيق على صورة ثابتة من نفس المكان.</span></div>
       </li>
       <li>
-        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5a5.5 5.5 0 1 1 6.4 5.3L21 21"/><path d="M9 8v3.5L12 14"/></svg></span>
-        <div><b>راجع على الصورة وصلّح بضغطة</b><span>المربعات بتظهر على الصورة الثابتة، وكبّر بصابعين في الزحمة. مربع غلط دوس عليه يتشال، وقطعة فاتت دوس عليها تتضاف، وبعدين «اعتماد القسم» بيقفل عدده.</span></div>
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="9" r="2.4"/><circle cx="9" cy="18" r="2.4"/><path d="M8 7.5l7.6.9M7.2 8.2l1.2 7.4M16.4 11l-5 5"/></svg></span>
+        <div><b>كل قطعة مربوطة بمكانها على الرف</b><span>نقاط مميزة من الرف نفسه بتتتبّع من لقطة للقطة، فالمربع بيفضل لازق في قطعته وانت بتلف أو بتقرّب، والرجوع على اللي اتعدّ ما بيعدّوش تاني. القطعة المشكوك فيها بتفضل مستنية تأكيد وما بتتحسبش.</span></div>
       </li>
       <li>
         <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></span>
-        <div><b>القسم اللي بعده، وبعدين الإنهاء</b><span>حرّك الكاميرا للقسم اللي بعده مع تداخل بسيط، وخلي بالك من القطع اللي على الحرف عشان ما تتعدّش في قسمين. الإجمالي مجموع الأقسام، وبيتحفظ ويتصدّر، والجرد بيكمل لو قفلت الصفحة.</span></div>
+        <div><b>راجع وصلّح بضغطة، وبعدين الإنهاء</b><span>مربع غلط دوس عليه يتشال، وقطعة فاتت دوس عليها تتضاف، وفيه تراجع وقائمة بالقطع بصورها. العدد بيتحفظ ويتصدّر، والجرد بيكمل لو قفلت الصفحة. وعدّ الأقسام بالصور موجود من شاشة الكاميرا لو فضّلته.</span></div>
       </li>
     </ol>
   </div>
 
-  <button class="btn" id="startBtn">ابدأ جرد بالأقسام</button>
+  <button class="btn" id="startBtn">ابدأ الجرد المباشر</button>
+  <button class="btn secondary" id="startSectionsBtn">ابدأ بالأقسام (صور ثابتة)</button>
   <p id="offlineReadyLine" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
     جاهز للشغل من غير نت: الموديل والتطبيق محفوظين على جهازك
   </p>
-  <p class="note" id="homeNote">بصراحة: مفيش عدّ تلقائي مضمون 100%، خصوصًا في الزحمة الشديدة، عشان كده مراجعة الصورة والتصحيح باللمس قبل اعتماد كل قسم جزء أساسي من الشغل. العدّ المباشر وانت ماشي بالكاميرا لسه موجود كاختيار تاني من شاشة الكاميرا، بس الأقسام أدق لأنه ما بيرجعش يعدّ اللي عدّه. أول مرة بس الموديل بينزّل حوالي 11 ميجا وبيتحفظ على جهازك، وبعدها الجرد بيشتغل من غير نت ومن غير رفع أي صورة.</p>
+  <p class="note" id="homeNote">بصراحة: التتبّع البصري في المتصفح أقوى بكتير من قبل، بس لسه مش ARKit بتاع تطبيق آيفون حقيقي، ومفيش عدّ تلقائي مضمون 100% في الزحمة الشديدة. عشان كده القطعة المشكوك فيها ما بتتحسبش غير لما تثبت، والتصحيح باللمس ومراجعة القائمة جزء أساسي من العدد النهائي. أول مرة بس الموديل بينزّل حوالي 11 ميجا وبيتحفظ على جهازك، وبعدها الجرد بيشتغل من غير نت ومن غير رفع أي صورة.</p>
 </section>
 
 <!-- شاشة السجل: جلسات الجرد المحفوظة -->
@@ -787,11 +840,11 @@
     </div>
     <div class="setting-row">
       <div class="txt"><b>الإصدار</b><span>التحديثات بتوصل لوحدها وانت أونلاين، وهنسألك قبل ما نحدّث.</span></div>
-      <span class="value" id="appVersionValue">2.0.0</span>
+      <span class="value" id="appVersionValue">3.0.0</span>
     </div>
   </div>
 
-  <p class="note">بصراحة: نسخة التطبيق دي هي نفس الموديل ونفس دقة العدّ بتاعة الموقع، الفرق في الوصول والشاشة الكاملة والشغل من غير نت. تتبّع المكان بتقنية AR والسرعة القصوى محتاجين تطبيق متجر حقيقي.</p>
+  <p class="note">بصراحة: التتبّع هنا بصري من صورة الكاميرا بس، وده أقوى من قبل بس لسه مش ARKit: مفيش حسّاس عمق ولا خريطة مكان حقيقية في المتصفح على آيفون. تطبيق آيفون حقيقي بـ ARKit هو الخطوة اللي بعد دي للجرد المباشر الأدق.</p>
 </section>
 
 <!-- شاشة الجرد -->
@@ -799,13 +852,14 @@
   <div class="view" id="view">
     <video id="video" playsinline muted autoplay></video>
     <canvas id="overlay"></canvas>
-    <div class="total-badge"><div class="num" id="totalNum">0</div><div class="lbl">الإجمالي المقفول</div></div>
-    <div class="inframe"><span id="inFrameLbl">أقسام:</span> <b id="inFrameNum">0</b></div>
+    <div class="total-badge"><div class="num" id="totalNum">0</div><div class="lbl" id="totalLbl">اتعدّ واتحفظ</div></div>
+    <div class="inframe"><span id="inFrameLbl">في الكادر:</span> <b id="inFrameNum">0</b></div>
     <div id="modeToggle" role="tablist" aria-label="طريقة العدّ">
-      <button id="modeSectionsBtn" class="active" role="tab" aria-selected="true">عدّ بالأقسام</button>
-      <button id="modeLiveBtn" role="tab" aria-selected="false">عدّ مباشر</button>
+      <button id="modeLiveBtn" class="active" role="tab" aria-selected="true">جرد مباشر</button>
+      <button id="modeSectionsBtn" role="tab" aria-selected="false">عدّ بالأقسام</button>
     </div>
     <div id="frameGuide" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div id="trackPill" hidden>التتبّع البصري: بيبدأ…</div>
     <div class="scan-tag" id="scanTag" hidden>مسح دقيق…</div>
     <div id="zoomControl" hidden>
       <button id="zoomOut" type="button" aria-label="تصغير الزوم">−</button>
@@ -823,7 +877,7 @@
     </div>
   </div>
 
-  <p id="status">خلّي قسم من الرف باين كله ودوس تصوير</p>
+  <p id="status">امشِ بالكاميرا ببطء على الرف، ووقّف ثانية على الأماكن الزحمة</p>
   <p class="tap-hint">دوس على مربع دهبي عشان تشيل قطعة غلط، ودوس على قطعة ما اتعدّتش عشان تضيفها</p>
 </section>
 
@@ -919,10 +973,10 @@
 
 <!-- درج أقسام الجرد والقطع المعدودة -->
 <div id="drawerBackdrop" hidden></div>
-<section id="drawer" aria-label="أقسام الجرد" hidden>
+<section id="drawer" aria-label="قطع وأقسام الجرد" hidden>
   <div class="grip"></div>
   <div class="head">
-    <h2>أقسام الجرد: <b id="drawerCount">0</b> قطعة</h2>
+    <h2>الجرد: <b id="drawerCount">0</b> قطعة</h2>
     <div class="spacer"></div>
     <button class="icon-btn" id="drawerClose" aria-label="قفل القائمة">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -930,7 +984,7 @@
   </div>
   <div class="scroll">
     <div id="sectionsList"></div>
-    <p class="empty-items" id="sectionsEmpty">لسه مفيش أقسام مقفولة.<br>صوّر أول قسم من الرف، راجعه، ودوس «اعتماد القسم» وهتلاقيه هنا بصورته وعدده.</p>
+    <p class="empty-items" id="sectionsEmpty">لسه مفيش قطع اتعدّت.<br>امشِ بالكاميرا على الرف ببطء، وكل قطعة تتعدّ هتلاقيها هنا بصورتها ورقمها.</p>
     <h3 class="drawer-subhead" id="liveItemsHead" hidden>قطع العدّ المباشر</h3>
     <div class="items-grid" id="itemsGrid"></div>
     <p class="empty-items" id="itemsEmpty" hidden></p>
@@ -1026,11 +1080,13 @@ const video = $("video"), overlay = $("overlay"), ctx = overlay.getContext("2d")
    القطع المعدودة + ترقيمها + خريطة الأماكن، عشان الجرد
    يفضل محفوظ لو الصفحة اتقفلت واتفتحت.
    ============================================================ */
-function packSession(items, nextNumber, offset, startedAt) {
+function packSession(items, nextNumber, offset, startedAt, view) {
   return JSON.stringify({
     v: 2, startedAt: startedAt || null,
     nextNumber: nextNumber || 1,
     offset: offset || { x: 0, y: 0 },
+    view: view && typeof view.a === "number"
+      ? { a: view.a, b: view.b, tx: view.tx, ty: view.ty } : null,
     items: (items || []).map((it) => ({
       id: it.id, number: it.number, thumb: it.thumb || null,
       time: it.time, manual: !!it.manual,
@@ -1051,6 +1107,8 @@ function unpackSession(raw) {
       nextNumber: Math.max(data.nextNumber || 1,
         items.reduce((m, it) => Math.max(m, it.number + 1), 1)),
       offset: data.offset && typeof data.offset.x === "number" ? data.offset : { x: 0, y: 0 },
+      view: data.view && typeof data.view.a === "number" && typeof data.view.tx === "number"
+        ? data.view : null,
       startedAt: data.startedAt || null
     };
   } catch (e) { return null; }
@@ -1458,14 +1516,14 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) flush
 window.addEventListener("pagehide", flushPersist);
 function persistSession() {
   if (!items.length && !sessionStartedAt) { storeRemove(SESSION_KEY); return; }
-  const packed = packSession(items, tracker.nextNumber, tracker.offset, sessionStartedAt);
+  const packed = packSession(items, tracker.nextNumber, tracker.offset, sessionStartedAt, tracker.view);
   if (storeSet(SESSION_KEY, packed)) return;
   // التخزين مليان (صور كتير): نحفظ من غير صور القطع القديمة
   // ونحتفظ بالعدد والأرقام والأماكن، وننبّه مرة واحدة.
   const trimmed = items.map((it, i) =>
     i < items.length - 25 ? Object.assign({}, it, { thumb: null }) : it);
   const ok = storeSet(SESSION_KEY,
-    packSession(trimmed, tracker.nextNumber, tracker.offset, sessionStartedAt));
+    packSession(trimmed, tracker.nextNumber, tracker.offset, sessionStartedAt, tracker.view));
   if (!storageWarned) {
     storageWarned = true;
     showToast(ok
@@ -1482,6 +1540,8 @@ function restoreSession() {
   tracker = createTracker();
   tracker.nextNumber = data.nextNumber;
   tracker.offset = data.offset;
+  tracker.view = data.view || { a: 1, b: 0, tx: data.offset.x, ty: data.offset.y };
+  syncTrackerOffset(tracker);
   for (const it of items) {
     tracker.counted.push({
       wx: it.wx, wy: it.wy, bw: it.bw, bh: it.bh,
@@ -1501,8 +1561,319 @@ function clearSession() {
   sessionStartedAt = null;
   undoStack = [];
   tracker = createTracker();
+  prevTrackGray = null;
   storeRemove(SESSION_KEY);
 }
+
+/*VISUAL-BEGIN*/
+/* ============================================================
+   التتبّع البصري (منطق نقي من غير DOM عشان يتجرّب لوحده):
+   نقاط مميزة على الرف (زوايا FAST) بتتتبّع من لقطة للقطة
+   بتدفق بصري Lucas-Kanade هرمي، وحركة الكاميرا بتتقدّر
+   كتحويل تشابه (نقل + مقياس + دوران) بملاءمة قوية بترفض
+   النقاط الشاذة. ده بديل خفيف مكتوب هنا بدل OpenCV.js
+   الكاملة (عدة ميجا وتهيئة تقيلة على الموبايل) وبدل jsfeat
+   الخارجية: نفس الفكرة، من غير تحميل إضافي ولا اعتماد جديد.
+   التحويل: x' = a*x - b*y + tx ، y' = b*x + a*y + ty
+   ============================================================ */
+function similarityIdentity() { return { a: 1, b: 0, tx: 0, ty: 0 }; }
+function applySimilarity(s, x, y) {
+  return { x: s.a * x - s.b * y + s.tx, y: s.b * x + s.a * y + s.ty };
+}
+function composeSimilarity(p, q) {
+  // p بعد q
+  return {
+    a: p.a * q.a - p.b * q.b,
+    b: p.b * q.a + p.a * q.b,
+    tx: p.a * q.tx - p.b * q.ty + p.tx,
+    ty: p.b * q.tx + p.a * q.ty + p.ty
+  };
+}
+function invertSimilarity(s) {
+  const d = s.a * s.a + s.b * s.b;
+  if (!(d > 1e-12)) return similarityIdentity();
+  const a = s.a / d, b = -s.b / d;
+  return { a, b, tx: -(a * s.tx - b * s.ty), ty: -(b * s.tx + a * s.ty) };
+}
+function similarityScale(s) { return Math.hypot(s.a, s.b); }
+function interpolateSimilarity(p, q, t) {
+  return {
+    a: p.a + (q.a - p.a) * t, b: p.b + (q.b - p.b) * t,
+    tx: p.tx + (q.tx - p.tx) * t, ty: p.ty + (q.ty - p.ty) * t
+  };
+}
+/* ملاءمة تشابه بأقل مربعات (Umeyama من غير انعكاس) */
+function fitSimilarity(src, dst) {
+  const n = src.length;
+  if (!n || n !== dst.length) return null;
+  let sx = 0, sy = 0, dx = 0, dy = 0;
+  for (let i = 0; i < n; i++) { sx += src[i].x; sy += src[i].y; dx += dst[i].x; dy += dst[i].y; }
+  sx /= n; sy /= n; dx /= n; dy /= n;
+  let sxx = 0, sxy = 0, denom = 0;
+  for (let i = 0; i < n; i++) {
+    const px = src[i].x - sx, py = src[i].y - sy;
+    const qx = dst[i].x - dx, qy = dst[i].y - dy;
+    sxx += px * qx + py * qy;
+    sxy += px * qy - py * qx;
+    denom += px * px + py * py;
+  }
+  if (!(denom > 1e-9)) return null;
+  const a = sxx / denom, b = sxy / denom;
+  return { a, b, tx: dx - (a * sx - b * sy), ty: dy - (b * sx + a * sy) };
+}
+/* ملاءمة قوية: عيّنات حتمية من زوجين + رفض الشواذ + تنقية
+   على النقاط المتفقة. النقاط اللي اتتبّعت غلط (على إزازة
+   جارة شبهها مثلًا) بتطلع بره الاتفاق وما بتلوّثش الحركة. */
+function robustSimilarity(src, dst, thresh, iterations) {
+  const n = src.length;
+  if (!n || n !== dst.length) return null;
+  thresh = thresh || 6;
+  iterations = iterations || 90;
+  if (n < 3) {
+    const t = fitSimilarity(src, dst);
+    return t ? { transform: t, inliers: n, residual: 0, inlierIdx: src.map((_, i) => i) } : null;
+  }
+  let seed = 123456789;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  let best = null;
+  const score = (t) => {
+    let inliers = 0, err = 0;
+    const idx = [];
+    for (let i = 0; i < n; i++) {
+      const p = applySimilarity(t, src[i].x, src[i].y);
+      const d = Math.hypot(p.x - dst[i].x, p.y - dst[i].y);
+      if (d <= thresh) { inliers++; err += d; idx.push(i); }
+    }
+    return { inliers, residual: inliers ? err / inliers : Infinity, idx };
+  };
+  for (let it = 0; it < iterations; it++) {
+    const i = Math.floor(rnd() * n);
+    let j = Math.floor(rnd() * n);
+    if (j === i) j = (j + 1) % n;
+    const dSrc = Math.hypot(src[i].x - src[j].x, src[i].y - src[j].y);
+    if (dSrc < 24) continue; // زوج قريب قوي بيقدّر دوران ومقياس مهزوزين
+    const t = fitSimilarity([src[i], src[j]], [dst[i], dst[j]]);
+    if (!t) continue;
+    const sc = similarityScale(t);
+    if (!(sc > 0.55 && sc < 1.8)) continue;
+    const s = score(t);
+    if (!best || s.inliers > best.inliers
+      || (s.inliers === best.inliers && s.residual < best.residual))
+      best = { transform: t, inliers: s.inliers, residual: s.residual, inlierIdx: s.idx };
+    if (best.inliers >= n * 0.92) break;
+  }
+  if (!best) {
+    const t = fitSimilarity(src, dst);
+    if (!t) return null;
+    const s = score(t);
+    return { transform: t, inliers: s.inliers, residual: s.residual, inlierIdx: s.idx };
+  }
+  // تنقية: إعادة ملاءمة على المتفقين بس، مرتين
+  for (let k = 0; k < 2 && best.inlierIdx.length >= 3; k++) {
+    const t = fitSimilarity(
+      best.inlierIdx.map((i) => src[i]),
+      best.inlierIdx.map((i) => dst[i]));
+    if (!t) break;
+    const s = score(t);
+    if (s.inliers >= best.inliers) {
+      best = { transform: t, inliers: s.inliers, residual: s.residual, inlierIdx: s.idx };
+    } else break;
+  }
+  return best;
+}
+/* زوايا FAST-9 على نسخة رمادية صغيرة، بأقوى نقطة في كل خلية
+   عشان النقاط تتوزع على الكادر كله مش تتكوم في حتة واحدة. */
+const FAST_CIRCLE = [
+  [0, -3], [1, -3], [2, -2], [3, -1], [3, 0], [3, 1], [2, 2], [1, 3],
+  [0, 3], [-1, 3], [-2, 2], [-3, 1], [-3, 0], [-3, -1], [-2, -2], [-1, -3]
+];
+function detectCorners(gray, w, h, maxPoints, threshold) {
+  maxPoints = maxPoints || 140;
+  threshold = threshold || 17;
+  const cell = 15;
+  const cols = Math.ceil(w / cell);
+  const bestInCell = new Map();
+  for (let y = 4; y < h - 4; y++) {
+    for (let x = 4; x < w - 4; x++) {
+      const c = gray[y * w + x];
+      let bright = 0, dark = 0, runB = 0, runD = 0, score = 0;
+      // فحص سريع بأربع نقاط متقابلة الأول
+      const p0 = gray[(y - 3) * w + x], p4 = gray[y * w + x + 3];
+      const p8 = gray[(y + 3) * w + x], p12 = gray[y * w + x - 3];
+      let nb = 0, nd = 0;
+      for (const p of [p0, p4, p8, p12]) {
+        if (p > c + threshold) nb++;
+        else if (p < c - threshold) nd++;
+      }
+      if (nb < 3 && nd < 3) continue;
+      for (let k = 0; k < 24; k++) {
+        const o = FAST_CIRCLE[k & 15];
+        const p = gray[(y + o[1]) * w + (x + o[0])];
+        if (k < 16) score += Math.abs(p - c);
+        if (p > c + threshold) { runB++; runD = 0; }
+        else if (p < c - threshold) { runD++; runB = 0; }
+        else { runB = 0; runD = 0; }
+        if (runB > bright) bright = runB;
+        if (runD > dark) dark = runD;
+      }
+      if (bright < 9 && dark < 9) continue;
+      const key = ((y / cell) | 0) * cols + ((x / cell) | 0);
+      const prev = bestInCell.get(key);
+      if (!prev || score > prev.score) bestInCell.set(key, { x, y, score });
+    }
+  }
+  const pts = Array.from(bestInCell.values()).sort((a, b) => b.score - a.score);
+  return pts.slice(0, maxPoints).map((p) => ({ x: p.x, y: p.y, score: p.score }));
+}
+function sampleBilinear(gray, w, h, x, y) {
+  if (x < 0 || y < 0 || x > w - 1 || y > h - 1) return null;
+  const x0 = Math.floor(x), y0 = Math.floor(y);
+  const x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
+  const fx = x - x0, fy = y - y0;
+  const top = gray[y0 * w + x0] * (1 - fx) + gray[y0 * w + x1] * fx;
+  const bot = gray[y1 * w + x0] * (1 - fx) + gray[y1 * w + x1] * fx;
+  return top * (1 - fy) + bot * fy;
+}
+function downsampleGray2(gray, w, h) {
+  const nw = Math.floor(w / 2), nh = Math.floor(h / 2);
+  const out = new Float32Array(nw * nh);
+  for (let y = 0; y < nh; y++)
+    for (let x = 0; x < nw; x++) {
+      const i = (y * 2) * w + x * 2;
+      out[y * nw + x] = (gray[i] + gray[i + 1] + gray[i + w] + gray[i + w + 1]) / 4;
+    }
+  return { data: out, w: nw, h: nh };
+}
+/* Lucas-Kanade هرمي (مستويين): بيتحمل حركة أكبر بين اللقطات
+   من المستوى الواحد، وكل نقطة بتترفض لو خطأ المطابقة عالي
+   أو النافذة مفيهاش ملامح كفاية. التدرجات بتتحسب مرة واحدة
+   لكل مستوى، وقالب النقطة بيتحسب مرة ويتعاد استخدامه، عشان
+   الخطوة كلها تفضل في حدود مللي ثواني على الموبايل. */
+function trackPointsLK(prev, cur, w, h, points) {
+  const prevSmall = downsampleGray2(prev, w, h);
+  const curSmall = downsampleGray2(cur, w, h);
+  function gradients(img, iw, ih) {
+    const ix = new Float32Array(iw * ih), iy = new Float32Array(iw * ih);
+    for (let y = 1; y < ih - 1; y++) {
+      const row = y * iw;
+      for (let x = 1; x < iw - 1; x++) {
+        ix[row + x] = (img[row + x + 1] - img[row + x - 1]) / 2;
+        iy[row + x] = (img[row + iw + x] - img[row - iw + x]) / 2;
+      }
+    }
+    return { ix, iy };
+  }
+  function bilinear(img, iw, ih, x, y) {
+    if (x < 0 || y < 0 || x > iw - 1 || y > ih - 1) return null;
+    const x0 = x | 0, y0 = y | 0;
+    const x1 = x0 + 1 < iw ? x0 + 1 : x0, y1 = y0 + 1 < ih ? y0 + 1 : y0;
+    const fx = x - x0, fy = y - y0, r0 = y0 * iw, r1 = y1 * iw;
+    return (img[r0 + x0] * (1 - fx) + img[r0 + x1] * fx) * (1 - fy)
+      + (img[r1 + x0] * (1 - fx) + img[r1 + x1] * fx) * fy;
+  }
+  const levels = [
+    { p: prevSmall.data, c: curSmall.data, w: prevSmall.w, h: prevSmall.h, scale: 0.5 },
+    { p: prev, c: cur, w, h, scale: 1 }
+  ];
+  for (const lv of levels) {
+    const g = gradients(lv.c, lv.w, lv.h);
+    lv.ix = g.ix; lv.iy = g.iy;
+  }
+  const radius = 3, win = (radius * 2 + 1) * (radius * 2 + 1);
+  return points.map((pt) => {
+    let gx = pt.x, gy = pt.y;
+    for (const lv of levels) {
+      const px = pt.x * lv.scale, py = pt.y * lv.scale;
+      let qx = gx * lv.scale, qy = gy * lv.scale;
+      const template = new Float32Array(win);
+      let ti = 0, templateOk = 0;
+      for (let dy = -radius; dy <= radius; dy++)
+        for (let dx = -radius; dx <= radius; dx++) {
+          const a = bilinear(lv.p, lv.w, lv.h, px + dx, py + dy);
+          template[ti++] = a === null ? NaN : a;
+          if (a !== null) templateOk++;
+        }
+      if (templateOk < win * 0.6) return { x: pt.x, y: pt.y, ok: false, error: Infinity };
+      let ok = true;
+      for (let iter = 0; iter < 7; iter++) {
+        let sxx = 0, sxy = 0, syy = 0, sx = 0, sy = 0, used = 0;
+        ti = 0;
+        for (let dy = -radius; dy <= radius; dy++) {
+          for (let dx = -radius; dx <= radius; dx++, ti++) {
+            const a = template[ti];
+            if (a !== a) continue;
+            const b = bilinear(lv.c, lv.w, lv.h, qx + dx, qy + dy);
+            if (b === null) continue;
+            const ix = bilinear(lv.ix, lv.w, lv.h, qx + dx, qy + dy);
+            const iy = bilinear(lv.iy, lv.w, lv.h, qx + dx, qy + dy);
+            if (ix === null || iy === null) continue;
+            const it = b - a;
+            sxx += ix * ix; sxy += ix * iy; syy += iy * iy;
+            sx += ix * it; sy += iy * it;
+            used++;
+          }
+        }
+        const det = sxx * syy - sxy * sxy;
+        if (used < 18 || !(det > 500)) { ok = false; break; }
+        let stepX = -(syy * sx - sxy * sy) / det;
+        let stepY = -(-sxy * sx + sxx * sy) / det;
+        stepX = Math.max(-6, Math.min(6, stepX));
+        stepY = Math.max(-6, Math.min(6, stepY));
+        qx += stepX; qy += stepY;
+        if (Math.abs(stepX) < 0.03 && Math.abs(stepY) < 0.03) break;
+      }
+      if (!ok) return { x: pt.x, y: pt.y, ok: false, error: Infinity };
+      gx = qx / lv.scale; gy = qy / lv.scale;
+    }
+    let err = 0, used = 0;
+    for (let dy = -radius; dy <= radius; dy += 2) {
+      for (let dx = -radius; dx <= radius; dx += 2) {
+        const a = sampleBilinear(prev, w, h, pt.x + dx, pt.y + dy);
+        const b = sampleBilinear(cur, w, h, gx + dx, gy + dy);
+        if (a === null || b === null) continue;
+        err += Math.abs(b - a); used++;
+      }
+    }
+    const error = used ? err / used : Infinity;
+    const inside = gx >= 3 && gy >= 3 && gx < w - 3 && gy < h - 3;
+    return { x: gx, y: gy, ok: inside && error < 26, error };
+  });
+}
+/* خطة بلاطات المسح المباشر: بتغطي 100% من الكادر على دورة
+   قصيرة، بتداخل يخلي أي قطعة عادية باينة كاملة في بلاطة
+   واحدة على الأقل. الإحداثيات بإحداثيات الكادر الموحّدة. */
+function liveTilePlan(frameW, frameH, dense) {
+  const portrait = frameH >= frameW;
+  const cols = dense === false ? 2 : (portrait ? 2 : 3);
+  const rows = dense === false ? 2 : (portrait ? 3 : 2);
+  const overlap = 0.34;
+  const tileW = frameW / (1 + (cols - 1) * (1 - overlap));
+  const tileH = frameH / (1 + (rows - 1) * (1 - overlap));
+  const tiles = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      tiles.push({
+        x: Math.min(c * tileW * (1 - overlap), frameW - tileW),
+        y: Math.min(r * tileH * (1 - overlap), frameH - tileH),
+        w: tileW, h: tileH
+      });
+    }
+  }
+  // ترتيب بيوزّع التغطية بدري في الدورة (زوايا ونص قبل الباقي)
+  const order = tiles.length === 6 ? [0, 5, 2, 3, 1, 4] : tiles.map((_, i) => i);
+  return order.map((i) => tiles[i]);
+}
+function tileCoverageFraction(tiles, frameW, frameH) {
+  let covered = 0, total = 0;
+  for (let y = 2; y < frameH; y += 7) {
+    for (let x = 2; x < frameW; x += 7) {
+      total++;
+      if (tiles.some((t) => x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h)) covered++;
+    }
+  }
+  return total ? covered / total : 0;
+}
+/*VISUAL-END*/
 
 /*TRACKING-BEGIN*/
 /* ============================================================
@@ -1510,11 +1881,85 @@ function clearSession() {
    - الإحداثيات موحّدة: عرض الكادر دايمًا 640 وحدة مهما كان
      مقاس تشغيل الموديل، فالأحجام قابلة للمقارنة بين المسح
      السريع والمسح الدقيق.
-   - كل قطعة ليها مكان في «العالم» (الرف كله) وبصمة لون،
+   - كل قطعة ليها مكان ثابت في «العالم» (الرف كله) وبصمة لون،
      وبتفضل محفوظة طول الجرد.
+   - مكان الكاميرا بالنسبة للعالم تحويل تشابه كامل (نقل +
+     مقياس + دوران) اسمه view: بيحوّل نقطة من الكادر للعالم.
+     التتبّع البصري بيحدّثه من حركة النقاط المميزة، فالقطعة
+     بتفضل معروفة لو لفّيت ورجعت أو قرّبت أو بعدت أو ملّت.
+   - كل قطعة مربوطة بنقاط مميزة قريبة منها (anchors): مكانها
+     المتوقع في الكادر بيتحسب من حركة النقاط دي نفسها، وده
+     جزء من قرار «دي نفس القطعة ولا واحدة جديدة؟».
    ============================================================ */
 function createTracker() {
-  return { counted: [], tentative: [], offset: { x: 0, y: 0 }, nextNumber: 1, coverage: null, freezeNew: false };
+  return {
+    counted: [], tentative: [],
+    offset: { x: 0, y: 0 },
+    view: similarityIdentity(),
+    points: [], nextPointId: 1,
+    nextNumber: 1, coverage: null, countMissed: true, freezeNew: false
+  };
+}
+function viewScaleOf(state) { return similarityScale(state.view); }
+function frameToWorld(state, x, y) { return applySimilarity(state.view, x, y); }
+function worldToFrame(state, x, y) {
+  return applySimilarity(invertSimilarity(state.view), x, y);
+}
+function syncTrackerOffset(state) {
+  const o = frameToWorld(state, 0, 0);
+  state.offset.x = o.x; state.offset.y = o.y;
+}
+/* حركة المشهد بين لقطتين (نقطة ثابتة على الرف اتنقلت من
+   مكانها في الكادر القديم لمكانها في الجديد) بتحدّث الـ view
+   بالعكس: العالم ثابت، الكاميرا هي اللي اتحركت. */
+function applySceneMotion(state, motion) {
+  state.view = composeSimilarity(state.view, invertSimilarity(motion));
+  syncTrackerOffset(state);
+}
+/* ربط قطعة بأقرب نقاط مميزة ليها في الكادر الحالي */
+function attachAnchors(state, track) {
+  if (!state.points || !state.points.length) { track.anchors = []; return; }
+  const c = worldToFrame(state, track.wx, track.wy);
+  const vs = viewScaleOf(state);
+  const reach = Math.max(70, 1.35 * Math.max(track.bw, track.bh) / Math.max(0.2, vs));
+  const near = state.points
+    .map((p) => ({ p, d: Math.hypot(p.fx - c.x, p.fy - c.y) }))
+    .filter((e) => e.d <= reach)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 6);
+  track.anchors = near.map((e) => ({
+    id: e.p.id, dx: c.x - e.p.fx, dy: c.y - e.p.fy,
+    pfx: e.p.fx, pfy: e.p.fy,
+    va: state.view.a, vb: state.view.b
+  }));
+  track.anchorPred = near.length ? { x: c.x, y: c.y } : null;
+}
+/* المكان المتوقع لكل قطعة في الكادر الحالي من حركة نقاطها:
+   النقطة اتحركت فعلًا على الشاشة، والقطعة مربوطة بيها،
+   فتوقعها بيتحرك معاها حتى لو الـ view العام انحرف شوية. */
+function updateAnchorPredictions(state) {
+  if (!state.points) return;
+  const byId = new Map(state.points.map((p) => [p.id, p]));
+  const inv = invertSimilarity(state.view);
+  for (const track of state.counted.concat(state.tentative)) {
+    if (!track.anchors || !track.anchors.length) { track.anchorPred = null; continue; }
+    const preds = [];
+    for (const an of track.anchors) {
+      const p = byId.get(an.id);
+      if (!p) continue;
+      // تحويل الإزاحة من كادر الربط للكادر الحالي (مقياس ودوران)
+      const attachView = { a: an.va, b: an.vb, tx: 0, ty: 0 };
+      const lin = composeSimilarity(
+        { a: inv.a, b: inv.b, tx: 0, ty: 0 }, attachView);
+      const off = applySimilarity(lin, an.dx, an.dy);
+      preds.push({ x: p.fx + off.x, y: p.fy + off.y });
+    }
+    if (!preds.length) { track.anchorPred = null; continue; }
+    track.anchorPred = {
+      x: medianOf(preds.map((p) => p.x)),
+      y: medianOf(preds.map((p) => p.y))
+    };
+  }
 }
 
 /* عدد اللقطات المستقرة المطلوبة للتأكيد حسب ثقة الموديل:
@@ -1541,6 +1986,26 @@ function plausibleBox(box, frameW, frameH) {
   const aspect = w / h;
   if (aspect > 6 || aspect < 1 / 6) return false;
   return true;
+}
+function iou(a, b) {
+  const iw = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]));
+  const ih = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const inter = iw * ih;
+  const union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter;
+  return union > 0 ? inter / union : 0;
+}
+/* دمج واعي بالاحتواء: نفس القطعة من بلاطتين متداخلتين بتتعدّ
+   مرة واحدة حتى لو مربعها أكبر في واحدة، والجيران على الرف
+   ما بيندمجوش في واحدة. */
+function suppressDuplicates(found) {
+  found.sort((a, b) => b.score - a.score);
+  const kept = [];
+  for (const f of found) {
+    if (kept.length >= 400) break;
+    if (kept.every((q) => iou(q.box, f.box) < 0.40 && containmentRatio(q.box, f.box) < 0.65))
+      kept.push(f);
+  }
+  return kept;
 }
 
 /* قد إيه المربع الصغير محتوى جوه الكبير: لو أغلبه جوه مربع تاني
@@ -1585,40 +2050,49 @@ function nearestNeighborVector(points, index) {
   return best;
 }
 
-/* مطابقة جشعة بأقل تكلفة: مكان + حجم + بصمة لون + ترتيب الجيران.
-   بتسمح بتغيّر كبير في الحجم (قرب/بعد/زاوية) طالما الشكل والمكان
-   بيقولوا إنها نفس القطعة. */
-function matchDetections(dets, tracks, countedPoints) {
+/* مطابقة جشعة بأقل تكلفة: مكان في العالم + مكان متوقع من
+   النقاط المربوطة + حجم + بصمة لون + ترتيب الجيران.
+   نصف قطر المطابقة ضيق بما يكفي إن إزازة ما تتطابقش مع
+   جارتها الشبهها، وواسع بما يكفي لاهتزاز المكتشف الطبيعي. */
+function matchDetections(dets, tracks, countedPoints, unit) {
+  unit = unit || 1;
   const detPoints = dets.map((d) => ({ x: d.wx, y: d.wy }));
-  const trackPoints = tracks.map((t) => ({ x: t.wx, y: t.wy }));
   const pairs = [];
   dets.forEach((det, di) => {
     const detNeighbor = dets.length > 1 ? nearestNeighborVector(detPoints, di) : null;
     tracks.forEach((track, ti) => {
       const dist = Math.hypot(track.wx - det.wx, track.wy - det.wy);
       const minDim = Math.min(track.bw, track.bh, det.bw, det.bh);
-      // نصف قطر المطابقة ليه سقف: مربع كبير ما يبتلعش نص الكادر
-      // ويلمّ قطع تانية على إنها هو، والقطعة اللي لسه بتتأكد
-      // مطابقتها أضيق عشان التأكيد يبقى على نفس المكان فعلًا.
       const radius = track.counted
-        ? Math.min(90, Math.max(40, 1.0 * minDim))
-        : Math.min(48, Math.max(24, 0.6 * minDim));
+        ? Math.min(82 * unit, Math.max(23 * unit, 0.88 * minDim))
+        : Math.min(46 * unit, Math.max(17 * unit, 0.62 * minDim));
       if (dist > radius) return;
       const sizeDiff = Math.abs(Math.log(det.bw / track.bw)) + Math.abs(Math.log(det.bh / track.bh));
       if (sizeDiff > (track.counted ? 1.5 : 0.9)) return;
       const appDist = signatureDistance(track.sig, det.sig);
-      if (!track.counted && appDist > 0.68) return; // الشكل اتغيّر: مش نفس القطعة المؤقتة
-      if (appDist > 0.88 && dist > radius * 0.35) return; // شكل مختلف ومكان مش قريب قوي
+      if (!track.counted && appDist > 0.68) return;
+      if (appDist > 0.88 && dist > radius * 0.35) return;
       let layoutPenalty = 0;
-      if (track.counted && detNeighbor && countedPoints && countedPoints.length > 1) {
+      if (track.counted && detNeighbor && countedPoints && countedPoints.length > 1
+        && typeof track.countedIndex === "number") {
         const trackNeighbor = nearestNeighborVector(countedPoints, track.countedIndex);
         if (trackNeighbor) {
           const diff = Math.hypot(trackNeighbor.x - detNeighbor.x, trackNeighbor.y - detNeighbor.y);
-          layoutPenalty = Math.min(0.4, diff / Math.max(90, Math.hypot(trackNeighbor.x, trackNeighbor.y)) * 0.4);
+          layoutPenalty = Math.min(0.4, diff / Math.max(90 * unit, Math.hypot(trackNeighbor.x, trackNeighbor.y)) * 0.4);
         }
       }
-      const cost = 0.9 * (dist / radius) + 0.22 * sizeDiff + 0.85 * appDist + layoutPenalty;
-      pairs.push({ di, ti, cost, dist, radius, appDist });
+      // عقوبة بُعد عن المكان اللي النقاط المربوطة بتتوقعه:
+      // مكتشف على جارة شبهها هيبقى بعيد عن التوقع حتى لو
+      // قريب في خريطة العالم.
+      let anchorPenalty = 0, anchorDist = null;
+      const pred = track.anchorPredSnapshot || track.anchorPred;
+      if (pred && typeof det.fx === "number") {
+        anchorDist = Math.hypot(pred.x - det.fx, pred.y - det.fy);
+        anchorPenalty = 0.38 * Math.min(1.6, anchorDist / Math.max(18, radius / unit));
+      }
+      const cost = 0.9 * (dist / radius) + 0.22 * sizeDiff + 0.85 * appDist
+        + layoutPenalty + anchorPenalty;
+      pairs.push({ di, ti, cost, dist, radius, appDist, anchorDist });
     });
   });
   pairs.sort((a, b) => a.cost - b.cost);
@@ -1636,39 +2110,45 @@ function confirmTrack(state, track) {
   track.number = state.nextNumber++;
   state.tentative = state.tentative.filter((t) => t !== track);
   state.counted.push(track);
+  attachAnchors(state, track);
 }
 
 /* تحديث التتبّع بلقطة مكتشفات واحدة.
-   dets: [{box:[x1,y1,x2,y2], score, sig}] بإحداثيات الكادر الموحّدة.
+   dets: [{box:[x1,y1,x2,y2], score, sig}] بإحداثيات الكادر.
+   viewOverride: الـ view وقت التقاط اللقطة (المكتشفات بتتعالج
+   بعد زمن الاستدلال والكاميرا ممكن تكون اتحركت في النص).
    بيرجع المكتشفات مربوطة بقطعها، وهل فيه حالة غامضة ولا لأ. */
-function updateTracker(state, dets, frameW, frameH) {
+function updateTracker(state, dets, frameW, frameH, viewOverride) {
   dets = dets.filter((d) => plausibleBox(d.box, frameW, frameH));
+  const view = viewOverride || state.view;
+  const vs = similarityScale(view);
   const toWorld = (list) => list.map((d) => {
     const [x1, y1, x2, y2] = d.box;
+    const fx = (x1 + x2) / 2, fy = (y1 + y2) / 2;
+    const w = applySimilarity(view, fx, fy);
     return {
       box: d.box, score: d.score, sig: d.sig,
-      bw: x2 - x1, bh: y2 - y1,
-      wx: (x1 + x2) / 2 + state.offset.x,
-      wy: (y1 + y2) / 2 + state.offset.y,
+      fx, fy, bw: (x2 - x1) * vs, bh: (y2 - y1) * vs,
+      wx: w.x, wy: w.y,
       whole: x1 > 5 && y1 > 5 && x2 < frameW - 5 && y2 < frameH - 5,
+      edgeEntry: fx < frameW * 0.14 || fx > frameW * 0.86
+        || fy < frameH * 0.12 || fy > frameH * 0.88,
       track: null
     };
   });
   let world = toWorld(dets);
 
-  /* تصحيح انحراف الخريطة وتغيّر المسافة: لو قطع متعدّدة ظهرت
-     مزاحة أو مكبّرة كلها بنفس المقدار، يبقى الكاميرا هي اللي
-     اتحركت، فنصلّح الخريطة بدل ما نعدّ القطع من جديد. */
+  /* تصحيح انحراف الخريطة من القطع المتعدّدة نفسها: لو قطع
+     كتير ظهرت مزاحة أو مكبّرة كلها بنفس المقدار، الكاميرا
+     اتحركت والـ view انحرف، فنصلّحه بدل إعادة العدّ.
+     التصحيح بخطوات صغيرة مسقوفة ومن مطابقات واثقة الشكل. */
   state.counted.forEach((t, i) => { t.countedIndex = i; });
   const countedPoints = state.counted.map((t) => ({ x: t.wx, y: t.wy }));
   if (state.counted.length >= 3 && world.length >= 3) {
-    // التصحيح بس من مطابقات واثقة الشكل، وبخطوات صغيرة مسقوفة:
-    // التكبير المتراكم لقطة ورا لقطة كان بيحوّل القطع لمربعات
-    // عملاقة وبيزوّد العدد وهميًا.
-    const first = matchDetections(world, state.counted, countedPoints).matches
+    const first = matchDetections(world, state.counted, countedPoints, vs).matches
       .filter((m) => m.appDist < 0.6);
     if (first.length >= 3) {
-      const clampStep = (v) => Math.max(-12, Math.min(12, v));
+      const clampStep = (v) => Math.max(-14 * vs, Math.min(14 * vs, v));
       const ex = clampStep(medianOf(first.map((m) => state.counted[m.ti].wx - world[m.di].wx)));
       const ey = clampStep(medianOf(first.map((m) => state.counted[m.ti].wy - world[m.di].wy)));
       const ratios = first.map((m) => {
@@ -1678,33 +2158,54 @@ function updateTracker(state, dets, frameW, frameH) {
       const ratio = medianOf(ratios);
       const ratioSpread = Math.max(...ratios) - Math.min(...ratios);
       let changed = false;
-      if (ratioSpread < 0.25 && Math.abs(Math.log(ratio)) > 0.12) {
-        // الكاميرا قرّبت أو بعدت فعلًا: تعديل صغير مسقوف كل لقطة
-        const step = Math.max(0.94, Math.min(1.06, ratio));
-        const cx = frameW / 2 + state.offset.x, cy = frameH / 2 + state.offset.y;
-        for (const t of state.counted.concat(state.tentative)) {
-          t.wx = cx + (t.wx - cx) * step;
-          t.wy = cy + (t.wy - cy) * step;
-          t.bw = Math.min(t.bw * step, frameW * 0.8);
-          t.bh = Math.min(t.bh * step, frameH * 0.8);
-        }
+      if (Math.abs(ex) > 3 * vs || Math.abs(ey) > 3 * vs) {
+        state.view.tx += ex * 0.7; state.view.ty += ey * 0.7;
+        for (const t of state.tentative) { t.wx += ex * 0.7; t.wy += ey * 0.7; }
         changed = true;
       }
-      if (Math.abs(ex) > 2.5 || Math.abs(ey) > 2.5) {
-        state.offset.x += ex; state.offset.y += ey;
-        for (const t of state.tentative) { t.wx += ex; t.wy += ey; }
+      if (ratioSpread < 0.25 && Math.abs(Math.log(ratio)) > 0.14) {
+        const step = Math.max(0.95, Math.min(1.05, 1 / ratio));
+        const centerWorld = applySimilarity(state.view, frameW / 2, frameH / 2);
+        state.view.a *= step; state.view.b *= step;
+        const after = applySimilarity(state.view, frameW / 2, frameH / 2);
+        state.view.tx += centerWorld.x - after.x;
+        state.view.ty += centerWorld.y - after.y;
         changed = true;
       }
       if (changed) {
-        world = toWorld(dets);
+        syncTrackerOffset(state);
+        // إعادة حساب مكتشفات اللقطة دي بتصحيح الانحراف نفسه
+        const corrected = Object.assign({}, view, {
+          tx: view.tx + ex * 0.7, ty: view.ty + ey * 0.7
+        });
+        const savedView = state.view;
+        const remap = toWorldWithView(dets, corrected);
+        world = remap;
+        state.view = savedView;
         state.counted.forEach((t, i) => { t.countedIndex = i; });
       }
     }
   }
+  function toWorldWithView(list, v) {
+    const s = similarityScale(v);
+    return list.map((d) => {
+      const [x1, y1, x2, y2] = d.box;
+      const fx = (x1 + x2) / 2, fy = (y1 + y2) / 2;
+      const w = applySimilarity(v, fx, fy);
+      return {
+        box: d.box, score: d.score, sig: d.sig, fx, fy,
+        bw: (x2 - x1) * s, bh: (y2 - y1) * s, wx: w.x, wy: w.y,
+        whole: x1 > 5 && y1 > 5 && x2 < frameW - 5 && y2 < frameH - 5,
+        edgeEntry: fx < frameW * 0.14 || fx > frameW * 0.86
+          || fy < frameH * 0.12 || fy > frameH * 0.88,
+        track: null
+      };
+    });
+  }
 
   const all = state.counted.concat(state.tentative);
   const pointsNow = state.counted.map((t) => ({ x: t.wx, y: t.wy }));
-  const { matches, pairs } = matchDetections(world, all, pointsNow);
+  const { matches, pairs } = matchDetections(world, all, pointsNow, vs);
   const matchedTracks = new Set();
   let ambiguous = false;
 
@@ -1715,13 +2216,10 @@ function updateTracker(state, dets, frameW, frameH) {
     track.missed = 0;
     track.bestScore = Math.max(track.bestScore || 0, det.score);
     if (!track.counted) {
-      // التأكيد بالاستقرار: اللقطة بتتحسب بس لو القطعة في نفس
-      // المكان والحجم والشكل تقريبًا. ظهور ضعيف بيتنطط حوالين
-      // المكان عمره ما بيكمّل العدد المطلوب.
       const minDim = Math.min(track.bw, track.bh, det.bw, det.bh);
       const moved = Math.hypot(track.wx - det.wx, track.wy - det.wy);
       const sizeRatio = Math.sqrt((det.bw * det.bh) / Math.max(1, track.bw * track.bh));
-      const stable = det.whole && moved <= Math.max(16, 0.4 * minDim)
+      const stable = det.whole && moved <= Math.max(16 * vs, 0.4 * minDim)
         && sizeRatio > 0.72 && sizeRatio < 1.4
         && signatureDistance(track.sig, det.sig) < 0.62;
       track.wx = track.wx * 0.55 + det.wx * 0.45;
@@ -1736,30 +2234,38 @@ function updateTracker(state, dets, frameW, frameH) {
         if (det.whole && track.stableHits >= need) confirmTrack(state, track);
       }
     } else {
-      // القطعة المتعدّدة: نحدّث مكانها وبصمتها وحجمها ببطء شديد
-      // وبخطوات مسقوفة، عشان تفضل متعرّفة عليها من زوايا ومسافات
-      // مختلفة من غير ما مكانها يزحف أو حجمها يتضخم مع الوقت.
       if (det.whole) {
         blendSignature(track, det.sig, 0.1);
-        track.wx += Math.max(-6, Math.min(6, (det.wx - track.wx) * 0.1));
-        track.wy += Math.max(-6, Math.min(6, (det.wy - track.wy) * 0.1));
+        const cap = 6 * vs;
+        track.wx += Math.max(-cap, Math.min(cap, (det.wx - track.wx) * 0.1));
+        track.wy += Math.max(-cap, Math.min(cap, (det.wy - track.wy) * 0.1));
         const clampRatio = (v) => Math.max(0.92, Math.min(1.08, v));
-        track.bw = Math.min(frameW * 0.8, track.bw * clampRatio(0.9 + 0.1 * det.bw / Math.max(1, track.bw)));
-        track.bh = Math.min(frameH * 0.8, track.bh * clampRatio(0.9 + 0.1 * det.bh / Math.max(1, track.bh)));
+        track.bw = Math.min(frameW * 0.9 * vs, track.bw * clampRatio(0.9 + 0.1 * det.bw / Math.max(1, track.bw)));
+        track.bh = Math.min(frameH * 0.9 * vs, track.bh * clampRatio(0.9 + 0.1 * det.bh / Math.max(1, track.bh)));
       }
     }
+    // تجديد ربط النقاط من مكانها الحالي (لو اللقطة دي هي الحالية)
+    attachAnchors(state, track);
   }
 
-  /* قطع جديدة: لو مكتشف ممكن يكون قطعة متعدّدة أصلًا (قريب منها
-     أو شبهها) ما يتأكدش بسرعة؛ لازم يثبت إنه قطعة مستقلة فعلًا
-     على كذا لقطة، وإلا نقول إننا مش متأكدين بدل ما نعدّ غلط. */
-  for (const det of world) {
+  /* قطع جديدة محافظة: مكتشف ممكن يكون قطعة متعدّدة (قريب
+     منها، شبهها، أو على مكان نقاطها المتوقع) ما يتأكدش
+     بسرعة؛ ومكتشف ظهر في نص منطقة اتعدّت قبل كده من غير ما
+     يدخل من حرف الكادر بيبقى غامض لحد ما يثبت استقلاله.
+     الغموض بيتنبّه عليه، مش بيتحسب. */
+  let countedBBox = null;
+  if (state.counted.length >= 4) {
+    countedBBox = {
+      x1: Math.min(...state.counted.map((t) => t.wx)),
+      x2: Math.max(...state.counted.map((t) => t.wx)),
+      y1: Math.min(...state.counted.map((t) => t.wy)),
+      y2: Math.max(...state.counted.map((t) => t.wy))
+    };
+  }
+  for (let di = 0; di < world.length; di++) {
+    const det = world[di];
     if (det.track || !det.whole) continue;
-    // تايهين أو بنتحرك بسرعة: ما نخترعش قطع جديدة، نستنى لما
-    // المشهد يستقر ونرجع نتعرف على اللي اتعدّ الأول.
     if (state.freezeNew) { ambiguous = true; continue; }
-    // مكتشف واخد أغلب مكان قطعة متعدّدة: ده هي نفسها غالبًا،
-    // ما نعملوش قطعة جديدة أصلًا.
     let overlapsCounted = false;
     for (const t of state.counted) {
       const tBox = [t.wx - t.bw / 2, t.wy - t.bh / 2, t.wx + t.bw / 2, t.wy + t.bh / 2];
@@ -1767,49 +2273,63 @@ function updateTracker(state, dets, frameW, frameH) {
       if (containmentRatio(tBox, dBox) > 0.55) { overlapsCounted = true; break; }
     }
     if (overlapsCounted) { ambiguous = true; continue; }
-    if (state.tentative.length >= 60) { ambiguous = true; continue; }
+    if (state.tentative.length >= 120) { ambiguous = true; continue; }
     let risky = false;
     for (const p of pairs) {
-      if (p.di !== world.indexOf(det)) continue;
+      if (p.di !== di) continue;
       if (all[p.ti] && all[p.ti].counted && (p.dist < p.radius * 1.7 || p.appDist < 0.3)) risky = true;
     }
     if (!risky) {
       for (const t of state.counted) {
         const dist = Math.hypot(t.wx - det.wx, t.wy - det.wy);
-        const near = Math.max(70, 1.5 * Math.min(t.bw, t.bh, det.bw, det.bh));
+        const near = Math.max(70 * vs, 1.5 * Math.min(t.bw, t.bh, det.bw, det.bh));
         if (dist < near && signatureDistance(t.sig, det.sig) < 0.45) { risky = true; break; }
+        const pred = t.anchorPredSnapshot || t.anchorPred;
+        if (pred && Math.hypot(pred.x - det.fx, pred.y - det.fy)
+          < Math.max(34, 0.8 * Math.min(det.bw, det.bh) / vs)) { risky = true; break; }
+      }
+    }
+    if (!risky && countedBBox && !det.edgeEntry) {
+      const insideCountedArea = det.wx > countedBBox.x1 && det.wx < countedBBox.x2
+        && det.wy > countedBBox.y1 && det.wy < countedBBox.y2;
+      if (insideCountedArea) {
+        let nearest = Infinity;
+        for (const t of state.counted)
+          nearest = Math.min(nearest, Math.hypot(t.wx - det.wx, t.wy - det.wy));
+        if (nearest < 2.4 * Math.min(det.bw, det.bh)) risky = true;
       }
     }
     const track = {
       wx: det.wx, wy: det.wy, bw: det.bw, bh: det.bh,
       sig: det.sig ? det.sig.slice() : null,
       hits: 1, stableHits: 1, missed: 0, counted: false, number: 0,
-      bestScore: det.score, everAmbiguous: risky
+      bestScore: det.score, everAmbiguous: risky, anchors: [], anchorPred: null
     };
     if (risky) ambiguous = true;
     state.tentative.push(track);
     det.track = track;
     matchedTracks.add(track);
+    attachAnchors(state, track);
   }
   if (state.tentative.some((t) => t.everAmbiguous && (t.stableHits || 1) < hitsNeeded(t.bestScore) + 4 && t.missed === 0))
     ambiguous = true;
 
-  // اللي اختفى: المؤقت بيتنسي بعد حوالي 12 لقطة، والمتعدّد عمره ما بيتنسي
+  // اللي اختفى: المؤقت بيتنسي بعد حوالي 14 لقطة مغطياه،
+  // والمتعدّد عمره ما بيتنسي. الغياب بيتحسب بس لو القطعة
+  // كانت جوه منطقة المسح وكانت هتبان كاملة فيها.
   state.tentative = state.tentative.filter((t) => {
-    if (!matchedTracks.has(t)) {
-      // المسح السريع بيغطي شريحة واحدة كل لقطة: اللي بره
-      // الشريحة مش غايب، هو بس مش في منطقة المسح دلوقتي.
-      const cx = t.wx - state.offset.x, cy = t.wy - state.offset.y;
+    if (!matchedTracks.has(t) && state.countMissed !== false) {
+      const c = worldToFrame(state, t.wx, t.wy);
       const cov = state.coverage;
-      const covered = !cov || (cx >= cov[0] && cx <= cov[2] && cy >= cov[1] && cy <= cov[3]);
+      const halfW = t.bw / vs / 2, halfH = t.bh / vs / 2;
+      const covered = !cov || (c.x - halfW >= cov[0] && c.x + halfW <= cov[2]
+        && c.y - halfH >= cov[1] && c.y + halfH <= cov[3]);
       if (covered) {
         t.missed++;
-        // الغياب بياكل من رصيد الاستقرار: قطعة بتظهر وتختفي
-        // بالتناوب عمرها ما بتتأكد، والثابتة فعلًا بتكمل عادي.
         t.stableHits = Math.max(1, (t.stableHits || 1) - 1);
       }
     }
-    return t.missed <= 12;
+    return t.missed <= 14;
   });
 
   return { dets: world, ambiguous };
@@ -1823,12 +2343,16 @@ let voiceOn = true, audioCtx = null;
 /* إعدادات التطبيق المحفوظة على الجهاز */
 const prefs = {
   voiceOn: true, hapticsOn: true, wakeOn: true,
-  flashDefault: false, installDismissed: false, autoCapture: false
+  flashDefault: false, installDismissed: false, autoCapture: false,
+  workMode: "live"
 };
 try {
   const saved = JSON.parse(storeGet(PREFS_KEY) || "{}");
-  for (const key of Object.keys(prefs))
-    if (typeof saved[key] === "boolean") prefs[key] = saved[key];
+  for (const key of Object.keys(prefs)) {
+    if (key === "workMode") {
+      if (saved[key] === "live" || saved[key] === "sections") prefs[key] = saved[key];
+    } else if (typeof saved[key] === "boolean") prefs[key] = saved[key];
+  }
 } catch (e) { /* إعدادات تالفة: نبدأ بالافتراضي */ }
 voiceOn = prefs.voiceOn;
 function savePrefs() {
@@ -2063,14 +2587,19 @@ const DEEP_MIN_SCORE = 0.13;
 const MODEL_URL = "https://huggingface.co/chistopat/sku110k-yolo11-object-detector/resolve/main/weights/sku110k-yolo11-n640.onnx";
 
 let tracker = createTracker();
-let workMode = "sections";    // الأقسام هي الأساس، والمباشر اختيار تاني
+let workMode = prefs.workMode || "live"; // الجرد المباشر هو الأساس، والأقسام طريقة تانية
 let steadyCount = 0, autoArmed = false, prevSteadyGray = null;
-let prevGray = null, paused = false, running = false, session = null;
+let paused = false, running = false, session = null;
 let inputName = "images", outputName = "output0";
 let stillFrames = 0, lastDeepScan = 0, deepScanning = false;
-let motionResidual = { x: 0, y: 0 };
-let fastTileFlip = false;
 let lastDets = [], lastFrameH = 0;
+/* حالة التتبّع البصري والمسح المبلّط */
+let prevTrackGray = null, trackGrayW = 0, trackGrayH = 0;
+let visualQuality = { state: "init", inliers: 0, total: 0, residual: 0, velocity: 0, motionMag: 0 };
+let lastVisualAt = 0, visualFrameCount = 0;
+let liveTileIndex = 0, liveCycleCount = 0, inferenceEmaMs = 0, denseTiles = true;
+const snapshotCanvas = document.createElement("canvas");
+let snapshotAt = 0;
 
 let statusHoldUntil = 0;
 function setStatus(text, kind) {
@@ -2225,7 +2754,7 @@ function sectionRowHtml(sec) {
 }
 function renderSectionsList() {
   $("sectionsList").innerHTML = sections.map(sectionRowHtml).join("");
-  $("sectionsEmpty").hidden = sections.length > 0;
+  $("sectionsEmpty").hidden = sections.length > 0 || items.length > 0;
 }
 $("sectionsList").addEventListener("click", (e) => {
   const editBtn = e.target.closest("[data-sec-edit]");
@@ -2611,8 +3140,12 @@ $("lockSectionBtn").onclick = () => {
    ============================================================ */
 const thumbCanvas = document.createElement("canvas");
 function captureThumb(box) {
-  // box بإحداثيات الكادر الموحّدة (عرض 640)
-  const vw = video.videoWidth, vh = video.videoHeight;
+  // box بإحداثيات الكادر الموحّدة (عرض 640)، والصورة من لقطة
+  // المسح نفسها لو لسه طازة عشان المصغرة تبقى من نفس المكان
+  const useSnap = snapshotCanvas.width && performance.now() - snapshotAt < 4000;
+  const source = useSnap ? snapshotCanvas : video;
+  const vw = useSnap ? snapshotCanvas.width : video.videoWidth;
+  const vh = useSnap ? snapshotCanvas.height : video.videoHeight;
   if (!vw || !box) return null;
   const s = vw / FRAME_W;
   const padX = (box[2] - box[0]) * 0.14, padY = (box[3] - box[1]) * 0.14;
@@ -2624,20 +3157,22 @@ function captureThumb(box) {
   thumbCanvas.width = Math.max(2, Math.round(sw * scale));
   thumbCanvas.height = Math.max(2, Math.round(sh * scale));
   try {
-    thumbCanvas.getContext("2d").drawImage(video, sx, sy, sw, sh,
+    thumbCanvas.getContext("2d").drawImage(source, sx, sy, sw, sh,
       0, 0, thumbCanvas.width, thumbCanvas.height);
     return thumbCanvas.toDataURL("image/jpeg", 0.72);
   } catch (e) { return null; }
 }
 const sigCanvas = document.createElement("canvas");
 function signatureFromVideo(box) {
-  const vw = video.videoWidth;
+  const useSnap = snapshotCanvas.width && performance.now() - snapshotAt < 4000;
+  const source = useSnap ? snapshotCanvas : video;
+  const vw = useSnap ? snapshotCanvas.width : video.videoWidth;
   if (!vw || !box) return null;
   const s = vw / FRAME_W;
   sigCanvas.width = 9; sigCanvas.height = 9;
   const c = sigCanvas.getContext("2d", { willReadFrequently: true });
   try {
-    c.drawImage(video, box[0] * s, box[1] * s,
+    c.drawImage(source, box[0] * s, box[1] * s,
       Math.max(2, (box[2] - box[0]) * s), Math.max(2, (box[3] - box[1]) * s), 0, 0, 9, 9);
     const px = c.getImageData(0, 0, 9, 9).data;
     const hist = new Array(64).fill(0);
@@ -2730,13 +3265,17 @@ $("undoBtn").onclick = () => {
 function manualAddAt(x, y) {
   const size = Math.min(104, Math.max(48, (lastFrameH || FRAME_W) * 0.24));
   const box = [x - size / 2, y - size / 2, x + size / 2, y + size / 2];
+  const w = frameToWorld(tracker, x, y);
+  const vs = viewScaleOf(tracker);
   const track = {
-    wx: x + tracker.offset.x, wy: y + tracker.offset.y,
-    bw: size, bh: size, sig: signatureFromVideo(box),
+    wx: w.x, wy: w.y,
+    bw: size * vs, bh: size * vs, sig: signatureFromVideo(box),
     hits: 99, stableHits: 99, missed: 0, counted: true,
-    number: tracker.nextNumber++, bestScore: 1, everAmbiguous: false
+    number: tracker.nextNumber++, bestScore: 1, everAmbiguous: false,
+    anchors: [], anchorPred: null
   };
   tracker.counted.push(track);
+  attachAnchors(tracker, track);
   return addCountedTrack(track, box, true, true);
 }
 $("manualAddBtn").onclick = () => {
@@ -2777,39 +3316,6 @@ overlay.addEventListener("pointerdown", (e) => {
   }
   manualAddAt(x, y);
 });
-
-/* ============================================================
-   تقدير حركة الكاميرا بمطابقة كتل على نسخة رمادية صغيرة
-   ============================================================ */
-function matchError(cur, prev, w, h, dx, dy) {
-  let sum = 0, n = 0;
-  const y0 = Math.max(0, dy), y1 = Math.min(h, h + dy);
-  const x0 = Math.max(0, dx), x1 = Math.min(w, w + dx);
-  for (let y = y0; y < y1; y += 2) {
-    const rowCur = y * w, rowPrev = (y - dy) * w - dx;
-    for (let x = x0; x < x1; x += 2) {
-      sum += Math.abs(cur[rowCur + x] - prev[rowPrev + x]);
-      n++;
-    }
-  }
-  return n > 200 ? sum / n : Infinity;
-}
-function estimateMotion(cur, prev, w, h) {
-  let best = { e: Infinity, x: 0, y: 0 };
-  const rangeX = Math.round(w * 0.30), rangeY = Math.round(h * 0.22);
-  for (let dy = -rangeY; dy <= rangeY; dy += 3)
-    for (let dx = -rangeX; dx <= rangeX; dx += 3) {
-      const e = matchError(cur, prev, w, h, dx, dy);
-      if (e < best.e) best = { e, x: dx, y: dy };
-    }
-  const cx = best.x, cy = best.y;
-  for (let dy = cy - 2; dy <= cy + 2; dy++)
-    for (let dx = cx - 2; dx <= cx + 2; dx++) {
-      const e = matchError(cur, prev, w, h, dx, dy);
-      if (e < best.e) best = { e, x: dx, y: dy };
-    }
-  return best;
-}
 
 /* ============================================================
    تجهيز اللقطة للموديل وتشغيله — المدخل ثابت 640×640
@@ -2863,24 +3369,6 @@ function colorSignature(prep, x1, y1, x2, y2) {
   for (let i = 0; i < 64; i++) hist[i] /= total;
   return hist;
 }
-function iou(a, b) {
-  const iw = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]));
-  const ih = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-  const inter = iw * ih;
-  const union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter;
-  return union > 0 ? inter / union : 0;
-}
-function suppressDuplicates(found) {
-  found.sort((a, b) => b.score - a.score);
-  const kept = [];
-  for (const f of found) {
-    if (kept.length >= 400) break;
-    if (kept.every((q) => iou(q.box, f.box) < 0.40 && containmentRatio(q.box, f.box) < 0.65))
-      kept.push(f);
-  }
-  return kept;
-}
-
 /* قراءة خرج الموديل: فئة واحدة «قطعة» (5 قنوات: مكان + ثقة) */
 function parseDetections(output, prep, minScore, sourceW) {
   const dims = output.dims, data = output.data;
@@ -2929,76 +3417,97 @@ async function detectRegion(sx, sy, sw, sh, minScore, source, sourceW) {
   return parseDetections(results[outputName], prep, minScore, sourceW);
 }
 
-/* شرايح مربعة على المحور الطويل: الموديل مربع، فالشريحة
-   المربعة بتستغل دقته كاملة بدل حشو الكادر الطويل. */
-function tileStarts(longLen, tile) {
-  if (longLen <= tile * 1.12) return [0];
-  return [0, Math.round((longLen - tile) / 2), longLen - tile];
-}
-async function deepScan() {
+/* ============================================================
+   مسح الجرد المباشر: دورة قصيرة بتغطي الكادر كله —
+   لقطة كاملة للسياق، وبعدها بلاطات متداخلة (2×3 طولي)
+   كل بلاطة استدلال واحد، فالتغطية 100% من غير حتة عمياء
+   والدقة على القطع الصغيرة أعلى من الكادر الكامل لوحده.
+   الدمج بين البلاطات بيحصل بهوية القطعة في التتبّع، وجوه
+   كل مسح الدمج واعي بالاحتواء (suppressDuplicates).
+   الموديل n640 مش s640: الأكبر 38 ميجا وحساباته حوالي
+   3 أضعاف، وده بيبطّأ دورة البلاطات على الموبايل لدرجة
+   تكسر التتبّع؛ n640 مع البلاطات بيدي دقة مكان أحسن
+   بنفس زمن الاستدلال تقريبًا.
+   ============================================================ */
+function snapshotFrame() {
   const vw = video.videoWidth, vh = video.videoHeight;
-  let all = await detectRegion(0, 0, vw, vh, DEEP_MIN_SCORE);
-  const portrait = vh >= vw;
-  const tile = portrait ? vw : vh;
-  const longLen = portrait ? vh : vw;
-  const toFrame = FRAME_W / vw;
-  const frameLong = longLen * toFrame;
-  for (const start of tileStarts(longLen, tile)) {
-    if (longLen <= tile * 1.12) break;
-    const region = portrait ? [0, start, vw, tile] : [start, 0, tile, vh];
-    const part = await detectRegion(region[0], region[1], region[2], region[3], DEEP_MIN_SCORE);
-    const tileStart = start * toFrame, tileEnd = (start + tile) * toFrame;
-    const whole = part.filter((d) => {
-      const lo = portrait ? d.box[1] : d.box[0];
-      const hi = portrait ? d.box[3] : d.box[2];
-      if (tileStart > 4 && lo <= tileStart + 4) return false;
-      if (tileEnd < frameLong - 4 && hi >= tileEnd - 4) return false;
-      return true;
-    });
-    all = all.concat(whole);
+  if (!vw) return null;
+  const scale = Math.min(1, 1080 / Math.max(vw, vh));
+  const w = Math.max(2, Math.round(vw * scale)), h = Math.max(2, Math.round(vh * scale));
+  if (snapshotCanvas.width !== w || snapshotCanvas.height !== h) {
+    snapshotCanvas.width = w; snapshotCanvas.height = h;
   }
-  return suppressDuplicates(all);
+  snapshotCanvas.getContext("2d").drawImage(video, 0, 0, w, h);
+  snapshotAt = performance.now();
+  return snapshotCanvas;
 }
-/* المسح السريع: شريحة مربعة واحدة بالتناوب (فوق/تحت) كل لقطة،
-   فالدقة كاملة والسرعة ثابتة، والتغطية بتكمل على لقطتين. */
-async function fastScan(frameH) {
-  const vw = video.videoWidth, vh = video.videoHeight;
-  const portrait = vh >= vw;
-  const tile = portrait ? vw : vh;
-  const longLen = portrait ? vh : vw;
-  if (longLen <= tile * 1.12) {
-    tracker.coverage = null;
-    return suppressDuplicates(await detectRegion(0, 0, vw, vh, FAST_MIN_SCORE));
-  }
-  fastTileFlip = !fastTileFlip;
-  const start = fastTileFlip ? 0 : longLen - tile;
-  const toFrame = FRAME_W / vw;
-  tracker.coverage = portrait
-    ? [0, start * toFrame, FRAME_W, (start + tile) * toFrame]
-    : [start * toFrame, 0, (start + tile) * toFrame, frameH];
-  const region = portrait ? [0, start, vw, tile] : [start, 0, tile, vh];
-  const part = await detectRegion(region[0], region[1], region[2], region[3], FAST_MIN_SCORE);
-  // قطعة مقصوصة على حرف الشريحة الداخلي هتتشاف كاملة في الشريحة التانية
-  const tileStart = start * toFrame, tileEnd = (start + tile) * toFrame;
-  const frameLong = longLen * toFrame;
-  const whole = part.filter((d) => {
-    const lo = portrait ? d.box[1] : d.box[0];
-    const hi = portrait ? d.box[3] : d.box[2];
-    if (tileStart > 4 && lo <= tileStart + 4) return false;
-    if (tileEnd < frameLong - 4 && hi >= tileEnd - 4) return false;
+function tileRegionPixels(tile, snap) {
+  const k = snap.width / FRAME_W;
+  return [tile.x * k, tile.y * k, tile.w * k, tile.h * k];
+}
+function filterTileEdgeCuts(part, tile, frameH) {
+  return part.filter((d) => {
+    if (tile.x > 4 && d.box[0] <= tile.x + 4) return false;
+    if (tile.x + tile.w < FRAME_W - 4 && d.box[2] >= tile.x + tile.w - 4) return false;
+    if (tile.y > 4 && d.box[1] <= tile.y + 4) return false;
+    if (tile.y + tile.h < frameH - 4 && d.box[3] >= tile.y + tile.h - 4) return false;
     return true;
   });
-  return suppressDuplicates(whole);
+}
+async function liveScanStep(snap, frameH) {
+  const tiles = liveTilePlan(FRAME_W, frameH, denseTiles);
+  const cycleLen = tiles.length + 1; // كامل + بلاطات
+  const step = liveTileIndex % cycleLen;
+  liveTileIndex++;
+  if (step === 0) liveCycleCount++;
+  const started = performance.now();
+  let dets;
+  if (step === 0) {
+    tracker.coverage = null;
+    tracker.countMissed = false; // الكادر الكامل ممكن يفوّت صغير البلاطات لقطته
+    dets = suppressDuplicates(
+      await detectRegion(0, 0, snap.width, snap.height, FAST_MIN_SCORE + 0.02, snap, snap.width));
+  } else {
+    const tile = tiles[step - 1];
+    tracker.coverage = [tile.x, tile.y, tile.x + tile.w, tile.y + tile.h];
+    tracker.countMissed = true;
+    const r = tileRegionPixels(tile, snap);
+    const part = await detectRegion(r[0], r[1], r[2], r[3], FAST_MIN_SCORE, snap, snap.width);
+    dets = suppressDuplicates(filterTileEdgeCuts(part, tile, frameH));
+  }
+  const took = performance.now() - started;
+  inferenceEmaMs = inferenceEmaMs ? inferenceEmaMs * 0.75 + took * 0.25 : took;
+  // لو الاستدلال بطيء على الجهاز ده، بلاطات أقل (2×2) بتغطي
+  // الكادر كله برضه بس بدورة أقصر؛ ولو سريع نرجع للكثيفة.
+  if (denseTiles && inferenceEmaMs > 320) { denseTiles = false; liveTileIndex = 0; }
+  else if (!denseTiles && inferenceEmaMs < 190) { denseTiles = true; liveTileIndex = 0; }
+  return dets;
+}
+/* مسح دقيق وانت واقف ثابت: على لقطة ثابتة واحدة (مش فيديو
+   بيتحرك أثناء الاستدلالات)، كامل + كل البلاطات، ودمج واعي
+   بالاحتواء. ده اللي بيلقط الزحمة اللي المسح السريع فوّتها. */
+async function deepScanSnapshot(snap, frameH) {
+  tracker.coverage = null;
+  tracker.countMissed = true;
+  let all = await detectRegion(0, 0, snap.width, snap.height, DEEP_MIN_SCORE, snap, snap.width);
+  for (const tile of liveTilePlan(FRAME_W, frameH, true)) {
+    const r = tileRegionPixels(tile, snap);
+    const part = await detectRegion(r[0], r[1], r[2], r[3], DEEP_MIN_SCORE, snap, snap.width);
+    all = all.concat(filterTileEdgeCuts(part, tile, frameH));
+  }
+  return suppressDuplicates(all);
 }
 
 /* ============================================================
    رسم المربعات: دهبي للمتعدّدة برقمها، وكهرماني للي بتتأكد.
-   حركة ناعمة بمنطقة ميتة ضد الاهتزاز، واللي مش باين في
-   اللقطة ما يترسمش من الذاكرة (مفيش مربعات شبحية).
+   المربع بيتحفظ بمكانه في العالم وبيترسم كل لقطة من الـ view
+   الحالي، فبيتحرك مع المشهد وانت بتلف بدل ما يفضل ثابت على
+   الشاشة لحد الاستدلال اللي بعده. التنعيم في إحداثيات العالم
+   ضد اهتزاز المكتشف، واللي مش باين ما يترسمش من الذاكرة.
    ============================================================ */
 let renderTargets = [];
 let renderFrameH = 0;
-const displayBoxes = new Map();
+const displayBoxes = new Map(); // track -> [x1,y1,x2,y2] في العالم
 let renderRaf = 0, lastRenderAt = 0;
 
 function roundedPath(x, y, w, h, r) {
@@ -3013,9 +3522,9 @@ function roundedPath(x, y, w, h, r) {
   ctx.closePath();
 }
 function drawNumberBadge(number, x, y, viewW) {
-  ctx.font = "700 11.5px 'IBM Plex Sans Arabic', sans-serif";
+  ctx.font = "700 11px 'Readex Pro', 'Readex Pro', sans-serif";
   const label = String(number);
-  const tw = Math.max(21, ctx.measureText(label).width + 11), th = 19;
+  const tw = Math.max(20, ctx.measureText(label).width + 10), th = 18;
   const bx = Math.min(Math.max(x, 2), Math.max(2, viewW - tw - 2));
   const by = y - th / 2 < 2 ? y + 5 : y - th / 2;
   ctx.fillStyle = "rgba(201,164,92,.95)";
@@ -3027,9 +3536,8 @@ function drawNumberBadge(number, x, y, viewW) {
   ctx.fillText(label, bx + tw / 2, by + th / 2 + 0.5);
 }
 /* تحجيم الفيديو والإطار على مقاس البث الفعلي: الفيديو بياخد
-   مقاس cover بالبكسل (مش object-fit)، والإطار بياخد نسبة
-   أبعاد قريبة من البث ومتسقفة بالارتفاع المتاح، فمفيش شريط
-   ضيق ولا مربعات مرسومة بره الصورة. */
+   مقاس cover بالبكسل (مش object-fit)، فمفيش شريط ضيق ولا
+   مربعات مرسومة بره الصورة. */
 let lastStreamW = 0, lastStreamH = 0;
 function syncViewGeometry() {
   const view = $("view");
@@ -3037,8 +3545,6 @@ function syncViewGeometry() {
   if (vw && vh && (vw !== lastStreamW || vh !== lastStreamH)) {
     lastStreamW = vw; lastStreamH = vh;
     lastFrameH = FRAME_W * vh / vw;
-    // نسبة الإطار: نسبة البث نفسها، بس مش أطول من 0.68 عشان
-    // بث 9:16 ما يبقاش شريط ضيق (الزيادة بتتقص cover من فوق وتحت)
     const aspect = Math.max(0.68, Math.min(2.2, vw / vh));
     view.style.setProperty("--view-aspect", String(aspect));
   }
@@ -3057,6 +3563,10 @@ window.addEventListener("resize", syncViewGeometry);
 window.addEventListener("orientationchange", () => setTimeout(syncViewGeometry, 120));
 if (window.ResizeObserver) new ResizeObserver(() => syncViewGeometry()).observe($("view"));
 
+function worldBoxOf(track) {
+  return [track.wx - track.bw / 2, track.wy - track.bh / 2,
+          track.wx + track.bw / 2, track.wy + track.bh / 2];
+}
 function paintBoxes() {
   const view = $("view");
   const cw = view.clientWidth, ch = view.clientHeight;
@@ -3069,7 +3579,6 @@ function paintBoxes() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cw, ch);
   const map = frameDisplayMap(cw, ch, FRAME_W, renderFrameH);
-  // قصّ على مستطيل الفيديو الباين فعلًا: مفيش مربع بره الصورة
   ctx.save();
   ctx.beginPath();
   ctx.rect(Math.max(0, map.rect.x), Math.max(0, map.rect.y),
@@ -3077,35 +3586,43 @@ function paintBoxes() {
   ctx.clip();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  const dense = renderTargets.length > 45;
-  // اللي لسه بيتأكد الأول، والدهبي المرقّم فوقه
+  const vs = Math.max(0.2, viewScaleOf(tracker));
+  const angle = -Math.atan2(tracker.view.b, tracker.view.a);
+  const dense = renderTargets.length > 35;
   const ordered = renderTargets.filter((t) => !t.counted)
     .concat(renderTargets.filter((t) => t.counted));
   for (const target of ordered) {
-    const box = displayBoxes.get(target.key) || target.box;
-    const d = boxToDisplay(box, map);
-    const x1 = d[0], y1 = d[1], w = d[2] - d[0], h = d[3] - d[1];
+    const wb = displayBoxes.get(target.key) || target.worldBox;
+    const wcx = (wb[0] + wb[2]) / 2, wcy = (wb[1] + wb[3]) / 2;
+    const fc = worldToFrame(tracker, wcx, wcy);
+    const fw = (wb[2] - wb[0]) / vs, fh = (wb[3] - wb[1]) / vs;
+    // مربع اللمس بإحداثيات الكادر (تقريب محوري للمربع المدوّر)
+    target.box = [fc.x - fw / 2, fc.y - fh / 2, fc.x + fw / 2, fc.y + fh / 2];
+    const d = boxToDisplay(target.box, map);
+    const w = d[2] - d[0], h = d[3] - d[1];
     if (!(w > 2 && h > 2)) continue;
-    if (x1 + w < 0 || y1 + h < 0 || x1 > cw || y1 > ch) continue;
+    if (d[2] < 0 || d[3] < 0 || d[0] > cw || d[1] > ch) continue;
+    const cx = (d[0] + d[2]) / 2, cy = (d[1] + d[3]) / 2;
     const radius = Math.max(3, Math.min(10, w * 0.16, h * 0.16));
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (Math.abs(angle) > 0.004) ctx.rotate(angle);
     ctx.setLineDash(target.whole ? [] : [6, 5]);
-    // حشو خفيف جدًا: المنتج يفضل باين جوه المربع
-    ctx.fillStyle = target.counted ? "rgba(201,164,92,.05)" : "rgba(245,182,76,.035)";
-    roundedPath(x1, y1, w, h, radius);
+    ctx.fillStyle = target.counted ? "rgba(201,164,92,.045)" : "rgba(245,182,76,.03)";
+    roundedPath(-w / 2, -h / 2, w, h, radius);
     ctx.fill();
     ctx.strokeStyle = "rgba(5,7,10,.28)";
-    ctx.lineWidth = 3.4;
-    roundedPath(x1, y1, w, h, radius);
+    ctx.lineWidth = 3.2;
+    roundedPath(-w / 2, -h / 2, w, h, radius);
     ctx.stroke();
-    ctx.strokeStyle = target.counted ? "rgba(230,201,138,.95)" : "rgba(245,182,76,.9)";
-    ctx.lineWidth = target.counted ? 2 : 1.6;
-    roundedPath(x1, y1, w, h, radius);
+    ctx.strokeStyle = target.counted ? "rgba(230,201,138,.95)" : "rgba(245,182,76,.88)";
+    ctx.lineWidth = target.counted ? 1.9 : 1.5;
+    roundedPath(-w / 2, -h / 2, w, h, radius);
     ctx.stroke();
     ctx.setLineDash([]);
-    // الرقم بيختفي على المربعات الصغيرة/الزحمة بدل حائط شارات،
-    // ويفضل موجود في قائمة القطع بصورته
-    if (target.counted && w >= (dense ? 46 : 36) && h >= 30)
-      drawNumberBadge(target.number, x1, y1, cw);
+    ctx.restore();
+    if (target.counted && w >= (dense ? 54 : 38) && h >= 32)
+      drawNumberBadge(target.number, d[0], d[1], cw);
   }
   ctx.restore();
 }
@@ -3113,29 +3630,32 @@ function renderStep(now) {
   renderRaf = 0;
   const dt = lastRenderAt ? Math.min(100, now - lastRenderAt) : 16;
   lastRenderAt = now;
-  const alphaPos = 1 - Math.exp(-dt / 170);
-  const alphaSize = 1 - Math.exp(-dt / 300);
-  const maxStep = Math.max(4, dt * 0.85);
-  const maxSizeStep = Math.max(2, dt * 0.35);
+  const alphaPos = 1 - Math.exp(-dt / 150);
+  const alphaSize = 1 - Math.exp(-dt / 280);
+  const vs = Math.max(0.2, viewScaleOf(tracker));
+  const maxStep = Math.max(4, dt * 0.85) * vs;
+  const maxSizeStep = Math.max(2, dt * 0.35) * vs;
   let moving = false;
   for (const target of renderTargets) {
     let shown = displayBoxes.get(target.key);
-    if (!shown) { shown = target.box.slice(); displayBoxes.set(target.key, shown); continue; }
-    const tcx = (target.box[0] + target.box[2]) / 2, tcy = (target.box[1] + target.box[3]) / 2;
-    const tw = target.box[2] - target.box[0], th = target.box[3] - target.box[1];
+    if (!shown) { shown = target.worldBox.slice(); displayBoxes.set(target.key, shown); continue; }
+    const tcx = (target.worldBox[0] + target.worldBox[2]) / 2;
+    const tcy = (target.worldBox[1] + target.worldBox[3]) / 2;
+    const tw = target.worldBox[2] - target.worldBox[0];
+    const th = target.worldBox[3] - target.worldBox[1];
     let cx = (shown[0] + shown[2]) / 2, cy = (shown[1] + shown[3]) / 2;
     let w = shown[2] - shown[0], h = shown[3] - shown[1];
     const dx = tcx - cx, dy = tcy - cy;
-    if (Math.hypot(dx, dy) > 3.2) {
+    if (Math.hypot(dx, dy) > 3.2 * vs) {
       moving = true;
       cx += Math.max(-maxStep, Math.min(maxStep, dx * alphaPos));
       cy += Math.max(-maxStep, Math.min(maxStep, dy * alphaPos));
     }
-    if (Math.abs(tw - w) > 4) {
+    if (Math.abs(tw - w) > 4 * vs) {
       moving = true;
       w += Math.max(-maxSizeStep, Math.min(maxSizeStep, (tw - w) * alphaSize));
     }
-    if (Math.abs(th - h) > 4) {
+    if (Math.abs(th - h) > 4 * vs) {
       moving = true;
       h += Math.max(-maxSizeStep, Math.min(maxSizeStep, (th - h) * alphaSize));
     }
@@ -3143,7 +3663,7 @@ function renderStep(now) {
     shown[2] = cx + w / 2; shown[3] = cy + h / 2;
   }
   paintBoxes();
-  if (moving && running && !$("work").hidden) {
+  if ((moving || workMode === "live") && running && !$("work").hidden) {
     renderRaf = requestAnimationFrame(renderStep);
   } else {
     lastRenderAt = 0;
@@ -3166,27 +3686,219 @@ function drawDetections(dets, frameH) {
   renderFrameH = frameH;
   const targets = [], seen = new Set();
   for (const det of dets) {
-    if (!det.track) continue;
-    const isCounted = !!det.track.counted;
+    if (!det.track || seen.has(det.track)) continue;
     seen.add(det.track);
     targets.push({
-      key: det.track, track: det.track, box: det.box.slice(),
-      counted: isCounted, whole: det.whole,
-      number: isCounted ? det.track.number : 0
+      key: det.track, track: det.track,
+      box: det.box.slice(), worldBox: worldBoxOf(det.track),
+      counted: !!det.track.counted, whole: det.whole,
+      number: det.track.counted ? det.track.number : 0
     });
   }
   renderTargets = targets;
   for (const key of Array.from(displayBoxes.keys()))
     if (!seen.has(key)) displayBoxes.delete(key);
   for (const target of targets)
-    if (!displayBoxes.has(target.key)) displayBoxes.set(target.key, target.box.slice());
+    if (!displayBoxes.has(target.key)) displayBoxes.set(target.key, target.worldBox.slice());
   paintBoxes();
   scheduleRender();
 }
 
 /* ============================================================
-   حلقة المعالجة: حركة الكاميرا أولًا، ولو تُهنا نوقف الإضافة
-   بدل ما نعدّ غلط. وانت واقف ثابت بيعمل مسح دقيق لوحده.
+   التتبّع البصري بين الاستدلالات: نقاط مميزة على الرف
+   بتتتبّع بتدفق بصري على نسخة رمادية 160 بكسل، وحركة
+   الكاميرا (نقل/مقياس/دوران) بتتقدّر بملاءمة قوية بترفض
+   الشواذ. الـ view بيتصحح كمان من أماكن النقاط الثابتة في
+   العالم، فالانحراف ما بيتراكمش. الجودة الضعيفة أو الحركة
+   السريعة بتجمّد إضافة قطع جديدة بدل العدّ الغلط.
+   ============================================================ */
+const trackCanvas = document.createElement("canvas");
+const trackCtx = trackCanvas.getContext("2d", { willReadFrequently: true });
+function resetVisualTracking(keepPoints) {
+  prevTrackGray = null;
+  if (!keepPoints) tracker.points = [];
+  visualQuality = { state: "init", inliers: 0, total: 0, residual: 0, velocity: 0, motionMag: 0 };
+  updateTrackPill();
+}
+function updateTrackPill() {
+  const pill = $("trackPill");
+  if (!pill) return;
+  if (workMode !== "live" || $("work").hidden) { pill.hidden = true; return; }
+  pill.hidden = false;
+  const q = visualQuality;
+  if (q.state === "good") {
+    pill.className = "good";
+    pill.textContent = "التتبّع البصري: ثابت · " + q.inliers + " نقطة";
+  } else if (q.state === "fast") {
+    pill.className = "warn";
+    pill.textContent = "التتبّع البصري: هدّي الحركة";
+  } else if (q.state === "lost") {
+    pill.className = "lost";
+    pill.textContent = "التتبّع البصري: تُهت — ارجع ببطء";
+  } else if (q.state === "weak") {
+    pill.className = "warn";
+    pill.textContent = "التتبّع البصري: ضعيف — قرّب أو نوّر";
+  } else {
+    pill.className = "";
+    pill.textContent = "التتبّع البصري: بيبدأ…";
+  }
+}
+function visualStep() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || workMode !== "live" || paused || reviewState) return;
+  const now = performance.now();
+  const dt = lastVisualAt ? Math.min(0.5, (now - lastVisualAt) / 1000) : 0.05;
+  lastVisualAt = now;
+  visualFrameCount++;
+  const gw = 160, gh = Math.max(60, Math.round(160 * vh / vw));
+  if (trackCanvas.width !== gw || trackCanvas.height !== gh) {
+    trackCanvas.width = gw; trackCanvas.height = gh;
+    prevTrackGray = null;
+  }
+  trackCtx.drawImage(video, 0, 0, gw, gh);
+  const px = trackCtx.getImageData(0, 0, gw, gh).data;
+  const gray = new Float32Array(gw * gh);
+  for (let i = 0; i < gray.length; i++)
+    gray[i] = (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 3;
+  const frameH = FRAME_W * vh / vw;
+  const kx = FRAME_W / gw, ky = frameH / gh;
+  const toFrame = (p) => ({ x: p.x * kx, y: p.y * ky });
+
+  if (!prevTrackGray || prevTrackGray.length !== gray.length || !tracker.points.length) {
+    // بداية أو إعادة بداية: ازرع نقاط واربطها بالعالم الحالي
+    tracker.points = detectCorners(gray, gw, gh, 140, 17).map((c) => {
+      const f = toFrame(c);
+      const w = frameToWorld(tracker, f.x, f.y);
+      return { id: tracker.nextPointId++, fx: f.x, fy: f.y, wx: w.x, wy: w.y, age: 0, trusted: true };
+    });
+    prevTrackGray = gray; trackGrayW = gw; trackGrayH = gh;
+    visualQuality = { state: tracker.points.length >= 18 ? "good" : "weak",
+      inliers: tracker.points.length, total: tracker.points.length, residual: 0, velocity: 0, motionMag: 0 };
+    tracker.freezeNew = tracker.points.length < 10 && tracker.counted.length > 0;
+    updateAnchorPredictions(tracker);
+    updateTrackPill();
+    return;
+  }
+
+  const prevPts = tracker.points.map((p) => ({ x: p.fx / kx, y: p.fy / ky }));
+  const tracked = trackPointsLK(prevTrackGray, gray, gw, gh, prevPts);
+  const survivors = [], srcF = [], dstF = [], srcWorld = [];
+  tracker.points.forEach((p, i) => {
+    const t = tracked[i];
+    if (!t.ok) return;
+    const f = toFrame(t);
+    if (f.x < 2 || f.y < 2 || f.x > FRAME_W - 2 || f.y > frameH - 2) return;
+    srcF.push({ x: p.fx, y: p.fy });
+    dstF.push(f);
+    srcWorld.push({ x: p.wx, y: p.wy });
+    survivors.push({ point: p, fx: f.x, fy: f.y });
+  });
+
+  let motionMag = 0, state = "weak", inliers = 0, residual = 0;
+  if (survivors.length >= 8) {
+    const fit = robustSimilarity(srcF, dstF, 6.5, 90);
+    if (fit && fit.inliers >= 8) {
+      const motion = fit.transform;
+      const centerBefore = { x: FRAME_W / 2, y: frameH / 2 };
+      const centerAfter = applySimilarity(motion, centerBefore.x, centerBefore.y);
+      motionMag = Math.hypot(centerAfter.x - centerBefore.x, centerAfter.y - centerBefore.y)
+        + Math.abs(Math.log(Math.max(0.2, similarityScale(motion)))) * 220
+        + Math.abs(Math.atan2(motion.b, motion.a)) * 320;
+      inliers = fit.inliers; residual = fit.residual;
+      // طبّق الحركة على النقاط المتفقة بس، والشاذة بتتشال
+      const keep = new Set(fit.inlierIdx);
+      tracker.points = survivors
+        .filter((_, i) => keep.has(i))
+        .map((e) => {
+          e.point.fx = e.fx; e.point.fy = e.fy; e.point.age++;
+          return e.point;
+        });
+      applySceneMotion(tracker, motion);
+      // تصحيح انحراف مطلق: الـ view من أماكن النقاط الثابتة في العالم
+      const keptSrc = [], keptWorld = [];
+      survivors.forEach((e, i) => {
+        if (!keep.has(i)) return;
+        keptSrc.push({ x: e.fx, y: e.fy });
+        keptWorld.push({ x: e.point.wx, y: e.point.wy });
+      });
+      if (keptSrc.length >= 16) {
+        const absFit = robustSimilarity(keptSrc, keptWorld, 7, 70);
+        if (absFit && absFit.inliers >= 14 && absFit.residual < 6) {
+          const fittedScale = similarityScale(absFit.transform);
+          const curScale = viewScaleOf(tracker);
+          if (fittedScale / curScale > 0.8 && fittedScale / curScale < 1.25) {
+            tracker.view = interpolateSimilarity(tracker.view, absFit.transform, 0.32);
+            syncTrackerOffset(tracker);
+          }
+        }
+      }
+      const velocity = motionMag / Math.max(0.016, dt);
+      visualQuality.velocity = velocity;
+      if (velocity > 340 || motionMag > 92) state = "fast";
+      else if (fit.inliers >= 16 && residual < 5) state = "good";
+      else state = "weak";
+      tracker.freezeNew = state === "fast"
+        || (state === "weak" && tracker.counted.length > 0 && fit.inliers < 12);
+    } else {
+      tracker.points = survivors.map((e) => {
+        e.point.fx = e.fx; e.point.fy = e.fy; e.point.age++;
+        return e.point;
+      });
+      state = tracker.counted.length ? "lost" : "weak";
+      tracker.freezeNew = tracker.counted.length > 0;
+    }
+  } else {
+    tracker.points = survivors.map((e) => {
+      e.point.fx = e.fx; e.point.fy = e.fy; e.point.age++;
+      return e.point;
+    });
+    state = tracker.counted.length ? "lost" : "weak";
+    tracker.freezeNew = tracker.counted.length > 0;
+  }
+
+  // تجديد النقاط في الأماكن الفاضية، بس والتتبّع موثوق عشان
+  // ما نزرعش عالم غلط واحنا تايهين
+  const trustworthy = state === "good" || tracker.counted.length === 0;
+  if (trustworthy && (tracker.points.length < 105 || visualFrameCount % 5 === 0)) {
+    const corners = detectCorners(gray, gw, gh, 150, 17);
+    for (const c of corners) {
+      if (tracker.points.length >= 160) break;
+      const f = toFrame(c);
+      if (tracker.points.some((p) => Math.hypot(p.fx - f.x, p.fy - f.y) < 17)) continue;
+      const w = frameToWorld(tracker, f.x, f.y);
+      tracker.points.push({ id: tracker.nextPointId++, fx: f.x, fy: f.y, wx: w.x, wy: w.y, age: 0, trusted: true });
+    }
+  }
+  // نقاط قديمة جدًا بتتجدّد عشان ما تفضلش مربوطة بعالم انحرف
+  if (tracker.points.length > 60)
+    tracker.points = tracker.points.filter((p) => p.age < 1400);
+
+  prevTrackGray = gray; trackGrayW = gw; trackGrayH = gh;
+  visualQuality = { state, inliers, total: survivors.length, residual,
+    velocity: visualQuality.velocity || 0, motionMag };
+  updateAnchorPredictions(tracker);
+  updateTrackPill();
+  if (renderTargets.length) paintBoxes();
+}
+let visualRaf = 0, lastVisualTick = 0;
+function visualLoop(now) {
+  visualRaf = 0;
+  if (!running || $("work").hidden) return;
+  if (workMode === "live" && !paused && !reviewState && !document.hidden
+    && now - lastVisualTick >= 42) {
+    lastVisualTick = now;
+    try { visualStep(); } catch (e) { /* التتبّع ما يوقعش الجرد */ }
+  }
+  visualRaf = requestAnimationFrame(visualLoop);
+}
+function startVisualLoop() {
+  if (!visualRaf) visualRaf = requestAnimationFrame(visualLoop);
+}
+
+/* ============================================================
+   حلقة العدّ المباشر: لقطة ثابتة + الـ view وقتها، مسح
+   مبلّط أو دقيق، وبعدين هوية محافظة. التتبّع البصري شغال
+   بالتوازي بين الاستدلالات وبيحرّك المربعات مع المشهد.
    ============================================================ */
 async function processFrame() {
   const vw = video.videoWidth, vh = video.videoHeight;
@@ -3195,73 +3907,43 @@ async function processFrame() {
   lastFrameH = frameH;
   if (vw !== lastStreamW || vh !== lastStreamH) syncViewGeometry();
 
-  const sw = 96, sh = Math.max(24, Math.round(96 * vh / vw));
-  if (smallCanvas.width !== sw || smallCanvas.height !== sh) {
-    smallCanvas.width = sw; smallCanvas.height = sh;
-  }
-  smallCtx.drawImage(video, 0, 0, sw, sh);
-  const px = smallCtx.getImageData(0, 0, sw, sh).data;
-  const gray = new Float32Array(sw * sh);
-  for (let i = 0; i < gray.length; i++)
-    gray[i] = (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 3;
+  const snap = snapshotFrame();
+  if (!snap) return;
+  const viewAtSnap = Object.assign({}, tracker.view);
+  const freezeAtSnap = !!tracker.freezeNew;
+  const qualityAtSnap = visualQuality.state;
+  for (const t of tracker.counted.concat(tracker.tentative))
+    t.anchorPredSnapshot = t.anchorPred ? Object.assign({}, t.anchorPred) : null;
 
-  let motionMag = 0;
-  tracker.freezeNew = false;
-  if (prevGray && prevGray.length === gray.length) {
-    const motion = estimateMotion(gray, prevGray, sw, sh);
-    const stillError = matchError(gray, prevGray, sw, sh, 0, 0);
-    if (stillError < 14 && motion.e > stillError * 0.82) { motion.x = 0; motion.y = 0; }
-    if (motion.e > 30) {
-      clearBoxes();
-      $("inFrameNum").textContent = "0";
-      stillFrames = 0;
-      statusHoldUntil = 0;
-      setStatus("تُهت! ارجع ببطء لآخر مكان كنت فيه عشان أكمّل من غير ما أعدّ غلط", "lost");
-      speak("lost", "تُهت، ارجع ببطء لآخر مكان كنت فيه");
-      return;
-    }
-    let rawX = -motion.x * (FRAME_W / sw) + motionResidual.x;
-    let rawY = -motion.y * (frameH / sh) + motionResidual.y;
-    if (Math.hypot(rawX, rawY) > 160) { rawX = 0; rawY = 0; }
-    const appliedX = Math.abs(rawX) < 1.5 ? 0 : Math.max(-55, Math.min(55, rawX * 0.75));
-    const appliedY = Math.abs(rawY) < 1.5 ? 0 : Math.max(-55, Math.min(55, rawY * 0.75));
-    motionResidual.x = rawX - appliedX;
-    motionResidual.y = rawY - appliedY;
-    tracker.offset.x += appliedX;
-    tracker.offset.y += appliedY;
-    motionMag = Math.hypot(appliedX, appliedY);
-    if (motionMag > 34 || motion.e > 22) tracker.freezeNew = true;
-  }
-  prevGray = gray;
-  stillFrames = motionMag < 2.5 ? stillFrames + 1 : 0;
+  const velocity = visualQuality.velocity || 0;
+  stillFrames = velocity < 26 && qualityAtSnap !== "fast" ? stillFrames + 1 : 0;
 
   const now = performance.now();
   let detections, deep = false;
-  if (stillFrames >= 5 && now - lastDeepScan > 1500 && !deepScanning) {
+  if (stillFrames >= 4 && now - lastDeepScan > 2600 && !deepScanning) {
     deepScanning = true;
     $("scanTag").hidden = false;
     try {
-      tracker.coverage = null;
-      detections = await deepScan();
+      detections = await deepScanSnapshot(snap, frameH);
       deep = true;
       lastDeepScan = performance.now();
+      stillFrames = 0;
     } finally {
       deepScanning = false;
       $("scanTag").hidden = true;
     }
   } else {
-    detections = await fastScan(frameH);
+    detections = await liveScanStep(snap, frameH);
   }
 
-  const { dets, ambiguous } = updateTracker(tracker, detections, FRAME_W, frameH);
+  tracker.freezeNew = freezeAtSnap;
+  const { dets, ambiguous } = updateTracker(tracker, detections, FRAME_W, frameH, viewAtSnap);
   lastDets = dets;
 
-  // قطع اتأكدت في اللقطة دي: تتخزن فورًا بصورتها ورقمها
   for (const det of dets) {
     if (det.track && det.track.counted && !det.track.itemId)
       registerItem(det.track, det.box, false);
   }
-  // مزامنة مكان القطع المحفوظة مع آخر مكان معروف لها
   for (const track of tracker.counted) {
     if (!track.itemId) continue;
     const item = items.find((it) => it.id === track.itemId);
@@ -3273,9 +3955,11 @@ async function processFrame() {
   drawDetections(dets, frameH);
 
   const edgeUncounted = dets.some((d) =>
-    !d.whole && d.score >= 0.15 && !(d.track && d.track.counted))
-    || tracker.tentative.some((t) => t.hits >= 2 && t.missed === 3);
-  if (tracker.freezeNew && items.length) {
+    !d.whole && d.score >= 0.15 && !(d.track && d.track.counted));
+  if (qualityAtSnap === "lost" && items.length) {
+    setStatus("تُهت من مكانك! ارجع ببطء لآخر مكان كنت فيه، وموقّف إضافة قطع جديدة لحد ما أتعرف على اللي اتعدّ", "lost");
+    speak("lost", "تُهت، ارجع ببطء لآخر مكان كنت فيه");
+  } else if (freezeAtSnap && items.length) {
     setStatus("بتتحرك بسرعة، موقّف إضافة قطع جديدة لحد ما تهدى عشان ما أعدّش حاجة مرتين", "warn");
     speak("fast", "هدّي الحركة شوية عشان أكمّل العدّ صح");
   } else if (edgeUncounted) {
@@ -3283,10 +3967,11 @@ async function processFrame() {
     speak("edge", "في قطعة لسه ما اتعدتش، ارجع تاني ببطء");
   } else if (ambiguous) {
     setStatus("فيه قطعة شبه اللي اتعدّت قبل كده، بتأكد منها الأول عشان ما أعدّهاش مرتين. لو هي جديدة دوس عليها", "warn");
+    speak("ambiguous", "في قطعة مش متأكد منها، لو هي جديدة دوس عليها");
   } else if (deep) {
     setStatus("عملت مسح دقيق على المكان ده. راجع القطع من القائمة، وكمّل ببطء", "");
   } else if (items.length) {
-    setStatus("الدهبي اتعدّ واتحفظ بصورته. كمّل ببطء، ولو رجعت عليه مش هيتعدّ تاني", "");
+    setStatus("الدهبي اتعدّ واتحفظ بصورته وفضل مربوط بمكانه. كمّل ببطء، ولو رجعت عليه مش هيتعدّ تاني", "");
   } else {
     setStatus("بدوّر على منتجات… قرّب وخلّي القطعة باينة كاملة، ووقّف ثانية للمسح الدقيق", "");
   }
@@ -3335,17 +4020,17 @@ async function loop() {
     } catch (e) { setStatus("حصلت مشكلة أثناء العدّ: " + (e && e.message ? e.message : e), "lost"); }
   }
   const elapsed = performance.now() - started;
-  setTimeout(loop, Math.max(0, 66 - elapsed));
+  setTimeout(loop, Math.max(0, 50 - elapsed));
 }
 
 /* ============================================================
    تشغيل الكاميرا والموديل وبدء الجرد
    ============================================================ */
 function homeError(message) {
-  for (const id of ["startBtn", "resumeBtn"]) {
+  for (const id of ["startBtn", "startSectionsBtn", "resumeBtn"]) {
     const btn = $(id);
     btn.disabled = false;
-    btn.textContent = id === "startBtn" ? "جرّب تاني" : "كمّل الجرد اللي شغال";
+    btn.textContent = id === "resumeBtn" ? "كمّل الجرد اللي شغال" : "جرّب تاني";
   }
   const note = $("homeNote");
   note.textContent = message;
@@ -3428,10 +4113,10 @@ function showWork() {
     if (torchSupported(cameraTrack())) void setTorch(true, true);
     else setTimeout(() => holdStatus("الفلاش التلقائي مقفول: المتصفح ده مش بيدعم كشاف الكاميرا، نوّر المكان أو جرّب متصفح تاني", "warn"), 600);
   }
-  prevGray = null;
   stillFrames = 0;
   lastDeepScan = 0;
-  motionResidual = { x: 0, y: 0 };
+  liveTileIndex = 0;
+  resetVisualTracking(false);
   statusHoldUntil = 0;
   clearBoxes();
   renderItems();
@@ -3443,7 +4128,11 @@ function showWork() {
   if (grandTotal() && workMode === "sections")
     setStatus("رجعنا للجرد: الإجمالي " + grandTotal() + " من " + sections.length
       + " قسم. صوّر القسم اللي بعده", "");
+  else if (grandTotal() && workMode === "live")
+    setStatus("رجعنا للجرد المباشر: الإجمالي " + grandTotal()
+      + ". ارجع لنفس مكانك على الرف وكمّل ببطء", "");
   if (!running) { running = true; loop(); }
+  startVisualLoop();
   if (draftSection && !reviewState) {
     // قسم اتصوّر قبل ما الصفحة تتقفل: نرجع لمراجعته على طول
     openReview({
@@ -3454,20 +4143,21 @@ function showWork() {
   }
 }
 let beginBusy = false;
-async function beginInventory(fresh) {
+async function beginInventory(fresh, mode) {
   if (beginBusy) return;
   beginBusy = true;
   try {
-    await beginInventoryInner(fresh);
+    await beginInventoryInner(fresh, mode);
   } finally {
     beginBusy = false;
   }
 }
-async function beginInventoryInner(fresh) {
+async function beginInventoryInner(fresh, mode) {
   initVoice();
-  const btn = fresh ? $("startBtn") : $("resumeBtn");
-  const other = fresh ? $("resumeBtn") : $("startBtn");
-  btn.disabled = true; other.disabled = true;
+  if (mode === "live" || mode === "sections") workMode = mode;
+  const btn = fresh ? (workMode === "sections" ? $("startSectionsBtn") : $("startBtn")) : $("resumeBtn");
+  const others = [$("startBtn"), $("startSectionsBtn"), $("resumeBtn")].filter((b) => b !== btn);
+  btn.disabled = true; others.forEach((b) => { b.disabled = true; });
   $("homeNote").classList.remove("error");
   try {
     btn.textContent = "بيفتح الكاميرا…";
@@ -3487,8 +4177,10 @@ async function beginInventoryInner(fresh) {
   } catch (e) {
     return homeError("الموديل ماحمّلش. اتأكد من النت وجرّب تاني، أول مرة بس بيحتاج ينزّل حوالي 11 ميجا.");
   }
-  btn.disabled = false; other.disabled = false;
-  btn.textContent = fresh ? "ابدأ جرد بالأقسام" : "كمّل الجرد اللي شغال";
+  btn.disabled = false; others.forEach((b) => { b.disabled = false; });
+  btn.textContent = fresh
+    ? (workMode === "sections" ? "ابدأ بالأقسام (صور ثابتة)" : "ابدأ الجرد المباشر")
+    : "كمّل الجرد اللي شغال";
   // الموديل اتحمّل: لو التطبيق مثبت/مخزّن، دي لحظة الجاهزية للأوفلاين
   setTimeout(() => { void checkOfflineReady(); }, 600);
   if (fresh) {
@@ -3498,21 +4190,25 @@ async function beginInventoryInner(fresh) {
   }
   showWork();
 }
-$("resumeBtn").onclick = () => beginInventory(false);
-$("startBtn").onclick = () => {
+$("resumeBtn").onclick = () => beginInventory(false, draftSection ? "sections" : workMode);
+function startFresh(mode) {
   if (grandTotal() || draftSection) {
     askConfirm("تبدأ جرد جديد؟",
-      "عندك جرد شغال إجماليه " + grandTotal() + " قطعة في " + sections.length + " قسم. الجرد الجديد هيمسحه خالص ومش هتقدر ترجع له.",
+      "عندك جرد شغال إجماليه " + grandTotal() + " قطعة. الجرد الجديد هيمسحه خالص ومش هتقدر ترجع له.",
       "أيوه، امسح وابدأ جديد",
-      () => beginInventory(true));
+      () => beginInventory(true, mode));
   } else {
-    beginInventory(true);
+    beginInventory(true, mode);
   }
-};
+}
+$("startBtn").onclick = () => startFresh("live");
+$("startSectionsBtn").onclick = () => startFresh("sections");
 
 /* ---------- تبديل طريقة العدّ ---------- */
 function setWorkMode(mode) {
   workMode = mode;
+  prefs.workMode = mode;
+  savePrefs();
   const sectionsMode = mode === "sections";
   $("modeSectionsBtn").classList.toggle("active", sectionsMode);
   $("modeLiveBtn").classList.toggle("active", !sectionsMode);
@@ -3522,16 +4218,19 @@ function setWorkMode(mode) {
   $("pauseBtn").hidden = sectionsMode;
   $("frameGuide").hidden = !sectionsMode;
   $("inFrameLbl").textContent = sectionsMode ? "أقسام:" : "في الكادر:";
+  $("totalLbl").textContent = sectionsMode ? "الإجمالي المقفول" : "اتعدّ واتحفظ";
   $("itemsBtnLbl").textContent = sectionsMode ? "الأقسام" : "القطع المعدودة";
   $("undoBtn").querySelector("span").textContent = sectionsMode ? "شيل آخر قسم" : "تراجع";
   $("manualAddBtn").hidden = sectionsMode;
   $("manualMinusBtn").hidden = sectionsMode;
   document.querySelector(".manual-row").style.gridTemplateColumns =
     sectionsMode ? "1fr" : "1fr 1fr 1fr";
-  prevGray = null;
   prevSteadyGray = null;
   steadyCount = 0;
   autoArmed = false;
+  stillFrames = 0;
+  liveTileIndex = 0;
+  resetVisualTracking(false);
   if (sectionsMode) {
     clearBoxes();
     statusHoldUntil = 0;
@@ -3540,8 +4239,12 @@ function setWorkMode(mode) {
       : "خلّي قسم من الرف باين كله جوه الزوايا ودوس تصوير", "");
   } else {
     statusHoldUntil = 0;
-    setStatus("العدّ المباشر: امشِ ببطء، ولو رجعت على قطعة ممكن تتعدّ تاني. الأقسام أدق", "warn");
+    setStatus(items.length
+      ? "الجرد المباشر: الدهبي مربوط بمكانه على الرف، كمّل ببطء ولو رجعت عليه مش هيتعدّ تاني"
+      : "الجرد المباشر: امشِ بالكاميرا ببطء على الرف، ووقّف ثانية على الأماكن الزحمة للمسح الدقيق", "");
+    startVisualLoop();
   }
+  updateTrackPill();
   updateCounts(false);
   renderItems();
 }
@@ -3559,7 +4262,7 @@ $("pauseBtn").onclick = () => {
     statusHoldUntil = 0;
     setStatus("واقف مؤقتًا. تقدر تراجع القطع أو تصلّح بضغطة، ودوس «كمّل العدّ» وانت في نفس المكان", "");
   } else {
-    prevGray = null;
+    resetVisualTracking(false);
     void acquireWakeLock();
     if (prefs.flashDefault) void setTorch(true, true);
   }
@@ -3600,7 +4303,9 @@ $("newInventoryBtn").onclick = () => {
 let lastSaved = null;
 $("finishBtn").onclick = () => {
   if (!grandTotal()) {
-    holdStatus("لسه مفيش أقسام مقفولة عشان تنهي وتحفظ. صوّر أول قسم واعتمده", "warn");
+    holdStatus(workMode === "sections"
+      ? "لسه مفيش أقسام مقفولة عشان تنهي وتحفظ. صوّر أول قسم واعتمده"
+      : "لسه مفيش قطع اتعدّت عشان تنهي وتحفظ. امشِ بالكاميرا على الرف الأول", "warn");
     buzz([25, 40, 25]);
     return;
   }
@@ -3738,7 +4443,7 @@ $("homeBtn").onclick = () => {
    كل ده بيشتغل بهدوء وبيختفي لو البيئة مش بتدعمه (معاينة
    جوه إطار، متصفح قديم، إلخ) من غير ما يوقع الصفحة.
    ============================================================ */
-const APP_VERSION = "2.0.0";
+const APP_VERSION = "3.0.0";
 let currentScreen = "home";
 
 function setActiveTab(name) {
@@ -4016,9 +4721,9 @@ function handleLaunchAction() {
       askConfirm("تبدأ جرد جديد؟",
         "عندك جرد شغال إجماليه " + grandTotal() + " قطعة. الجرد الجديد هيمسحه خالص ومش هتقدر ترجع له.",
         "أيوه، امسح وابدأ جديد",
-        () => { void beginInventory(true); });
+        () => { void beginInventory(true, "live"); });
     } else {
-      void beginInventory(true);
+      void beginInventory(true, "live");
     }
   }
 }
@@ -4034,7 +4739,8 @@ function refreshHome() {
       + (draftSection ? "وفي قسم متصوّر مستني مراجعتك واعتماده." : "")
       + (sessionStartedAt ? " بدأ " + arabicDateTime(new Date(sessionStartedAt)) + "." : "");
   }
-  $("startBtn").textContent = "ابدأ جرد بالأقسام";
+  $("startBtn").textContent = "ابدأ الجرد المباشر";
+  $("startSectionsBtn").textContent = "ابدأ بالأقسام (صور ثابتة)";
   renderHistory();
 }
 restoreSession();
