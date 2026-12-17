@@ -39,6 +39,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 .n{position:absolute;top:12px;right:12px;font-size:46px;background:#000b;color:var(--a);border-radius:18px;padding:4px 18px}
 #list div{display:flex;justify-content:space-between;background:var(--card);padding:12px 16px;border-radius:14px;margin-top:8px;animation:up .4s both}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}
+input{width:100%;padding:14px;border-radius:14px;border:1px solid #ffffff30;background:#241a10;color:#fff;font:400 17px Tajawal,system-ui;margin-top:10px}
+input.q{width:80px;margin:0;padding:6px;text-align:center}
+a{color:var(--a)}
+#list div,#res div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);padding:12px 16px;border-radius:14px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -47,22 +51,20 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
   <p>وجّه الكاميرا، والذكاء الاصطناعي يعدّ لوحده.</p>
   <div class="orb" aria-hidden="true"><i></i><i></i><i></i><b>AI</b></div>
   <button id="go">ابدأ الجرد</button>
-  <p id="load">أول مرة بيحمّل الموديل (حجمه كبير)، استخدم واي فاي.</p>
+  <input id="key" type="password" autocomplete="off" placeholder="الصق مفتاح Gemini هنا" aria-label="مفتاح Gemini">
+  <p id="load">المفتاح بيتحفظ على موبايلك بس. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">اعمل مفتاح من هنا</a></p>
 </section>
 <section id="work" hidden>
-  <div class="view" id="view"><video id="v" playsinline muted></video><canvas id="c"></canvas><div class="n" id="n">0</div></div>
-  <p id="st">ثبّت الموبايل على الرف</p>
-  <select id="s" aria-label="بتعدّ إيه">
-    <option value="cigarette pack,tobacco box">سجاير ومعسل</option>
-    <option value="small bottle,bottle">ليكويد وزجاجات</option>
-    <option value="cigarette pack,small bottle,box,can,jar">أي حاجة على الرف</option>
-  </select>
-  <button id="save">احفظ العدد</button>
+  <div class="view" id="view"><video id="v" playsinline muted></video></div>
+  <p id="st">قرّب من الرف ودوس عدّ</p>
+  <button id="scan">عدّ</button>
+  <div id="res"></div>
+  <button id="save" hidden>احفظ العدد</button>
   <div id="list"></div>
 </section>
 <footer>dev abdo</footer>
 <script>
-const $=i=>document.getElementById(i),v=$('v'),c=$('c'),x=c.getContext('2d');
+const $=i=>document.getElementById(i),v=$('v');
 const names=[['Gardy Man','en','ltr'],['جردي مان','ar','rtl']];let ni=0,len=9,step=-1;
 (function type(){
   const h=$('type').parentNode,[t,l,dir]=names[ni];h.lang=l;h.dir=dir;
@@ -73,71 +75,58 @@ const names=[['Gardy Man','en','ltr'],['جردي مان','ar','rtl']];let ni=0,l
   else len+=step;
   setTimeout(type,wait);
 })();
-const code=`
-import{pipeline}from'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5';
-let ai;
-onmessage=async({data})=>{
-  try{
-    ai=ai||await pipeline('zero-shot-object-detection','Xenova/owlvit-base-patch32',{dtype:'q8',progress_callback:p=>{if(p.file&&p.file.endsWith('.onnx')&&p.progress)postMessage({progress:Math.round(p.progress)})}});
-    if(!data.url){postMessage({ready:1});return}
-    postMessage({out:await ai(data.url,data.labels,{threshold:0.1}),id:data.id});
-  }catch(e){postMessage({error:String(e)})}
-};`;
-let w,last=-1,id=0;
-const shot=document.createElement('canvas');
-function send(){
-  if(document.hidden){setTimeout(send,500);return}
-  const k=Math.min(1,768/Math.max(v.videoWidth,v.videoHeight));
-  shot.width=v.videoWidth*k;shot.height=v.videoHeight*k;
-  shot.getContext('2d').drawImage(v,0,0,shot.width,shot.height);
-  $('view').classList.add('busy');
-  w.postMessage({id,url:shot.toDataURL('image/jpeg',.85),labels:$('s').value.split(',')});
-}
-function overlap(a,b){
-  const i=Math.max(0,Math.min(a.xmax,b.xmax)-Math.max(a.xmin,b.xmin))*Math.max(0,Math.min(a.ymax,b.ymax)-Math.max(a.ymin,b.ymin));
-  const s=m=>(m.xmax-m.xmin)*(m.ymax-m.ymin);
-  return i/(s(a)+s(b)-i);
-}
-function show(out){
-  const keep=[];
-  out.sort((a,b)=>b.score-a.score).forEach(o=>{
-    const m=o.box,area=(m.xmax-m.xmin)*(m.ymax-m.ymin)/(shot.width*shot.height);
-    if(area<.5&&!keep.some(k=>overlap(k,m)>.4))keep.push(m);
-  });
-  c.width=shot.width;c.height=shot.height;
-  x.lineWidth=3;x.strokeStyle=x.fillStyle='#e0aa4f';x.font='800 20px "IM Fell English SC",system-ui';
-  keep.forEach((m,i)=>{x.strokeRect(m.xmin,m.ymin,m.xmax-m.xmin,m.ymax-m.ymin);x.fillText(i+1,m.xmin+5,m.ymin+22)});
-  $('n').textContent=keep.length;
-  $('st').textContent=keep.length===last?'✓ العدد ثبت، راجع المربعات':'بيتأكد… خليك ثابت';
-  last=keep.length;
-}
-function fail(){
-  $('home').hidden=false;$('work').hidden=true;$('go').disabled=false;$('go').textContent='جرّب تاني';
-  $('load').textContent='الموديل ماشتغلش. اتأكد من النت، أو الموبايل ذاكرته مش مكفية.';
-  if(w)w.terminate();w=null;
-}
+const store={get(){try{return localStorage.getItem('gk')||''}catch(e){return''}},set(k){try{localStorage.setItem('gk',k)}catch(e){}}};
+$('key').value=store.get();
 $('go').onclick=async()=>{
-  $('go').disabled=true;$('go').textContent='بيجهّز…';
+  const k=$('key').value.trim();
+  if(!k){$('load').textContent='الصق المفتاح الأول.';return}
+  store.set(k);
   try{
-    v.srcObject=v.srcObject||await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
-  }catch(e){fail();$('load').textContent='الكاميرا مقفولة. افتح رابط الموقع في Safari واسمح بالكاميرا.';return}
-  w=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})),{type:'module'});
-  w.onerror=fail;
-  w.onmessage=async({data:m})=>{
-    if(m.error)return fail();
-    if(m.progress)$('load').textContent='بيحمّل الموديل '+m.progress+'%';
-    if(m.ready){$('home').hidden=true;$('work').hidden=false;await v.play();send()}
-    if(m.out){if(m.id===id)show(m.out);$('view').classList.remove('busy');send()}
-  };
-  w.postMessage({});
+    v.srcObject=v.srcObject||await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}},audio:false});
+    $('home').hidden=true;$('work').hidden=false;await v.play();
+  }catch(e){
+    $('home').hidden=false;$('work').hidden=true;
+    $('load').textContent='الكاميرا مقفولة. افتح رابط الموقع في Safari واسمح بالكاميرا.';
+  }
 };
-function clear(){id++;last=-1;x.clearRect(0,0,c.width,c.height);$('n').textContent=0;$('st').textContent='بيشوف…'}
-$('s').onchange=clear;
-const groups=[];
+const ask='Count the retail products visible in this shop photo (cigarettes, shisha molasses, vape liquid or anything else). Group identical products, reading brand and flavour from the labels. Count only items you can actually see; never guess hidden ones. Reply with a JSON array only: [{"name":"short name, Arabic description plus brand as printed","count":number}]. Return [] if there is nothing to count.';
+$('scan').onclick=async()=>{
+  const k=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight)),o=document.createElement('canvas');
+  o.width=v.videoWidth*k;o.height=v.videoHeight*k;o.getContext('2d').drawImage(v,0,0,o.width,o.height);
+  v.pause();$('view').classList.add('busy');$('scan').disabled=true;$('res').textContent='';$('save').hidden=true;
+  $('st').textContent='بيقرا الصورة…';
+  try{
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',{
+      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':$('key').value.trim()},
+      signal:AbortSignal.timeout(60000),
+      body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:o.toDataURL('image/jpeg',.85).split(',')[1]}},{text:ask}]}],generationConfig:{responseMimeType:'application/json'}})});
+    if(!r.ok)throw r.status;
+    const j=await r.json(),text=j.candidates[0].content.parts.filter(q=>!q.thought).map(q=>q.text||'').join('');
+    const items=JSON.parse(text);
+    items.forEach(it=>row(String(it.name),+it.count||0));
+    $('st').textContent=items.length?'راجع الأعداد وعدّل لو فيه غلط':'مالقيتش حاجة، قرّب وجرّب تاني';
+    $('save').hidden=!items.length;
+  }catch(e){
+    $('st').textContent=e===429?'خلصت الطلبات المجانية دلوقتي، جرّب بعدين':e===400||e===401||e===403?'المفتاح مش مقبول، اقفل الصفحة وافتحها والصقه تاني':'حصلت مشكلة'+(typeof e==='number'?' ('+e+')':'')+'، اتأكد من النت وجرّب تاني';
+  }
+  $('view').classList.remove('busy');$('scan').disabled=false;$('scan').textContent='عدّ تاني';
+  v.play();
+};
+function row(name,n){
+  const d=document.createElement('div'),s=document.createElement('span'),i=document.createElement('input');
+  s.textContent=name;i.className='q';i.type='number';i.min=0;i.value=n;i.setAttribute('aria-label',name);
+  d.append(s,i);$('res').append(d);
+}
+const saved=new Map();
 $('save').onclick=()=>{
-  groups.push({name:$('s').selectedOptions[0].text,n:+$('n').textContent});
-  $('list').innerHTML=groups.map(g=>`<div><span>${g.name}</span><b>${g.n}</b></div>`).join('')+`<div><span>الإجمالي</span><b>${groups.reduce((a,g)=>a+g.n,0)}</b></div>`;
-  clear();
+  $('res').querySelectorAll('div').forEach(d=>{
+    const n=d.firstChild.textContent;saved.set(n,(saved.get(n)||0)+(+d.lastChild.value||0));
+  });
+  $('res').textContent='';$('save').hidden=true;$('list').textContent='';
+  let total=0;
+  const line=(a,b)=>{const d=document.createElement('div'),s=document.createElement('span'),q=document.createElement('b');s.textContent=a;q.textContent=b;d.append(s,q);$('list').append(d)};
+  saved.forEach((n,a)=>{total+=n;line(a,n)});line('الإجمالي',total);
+  $('st').textContent='اتحفظ. روح للرف اللي بعده';
 };
 </script>
 </body>
