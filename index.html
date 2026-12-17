@@ -173,21 +173,48 @@
   #clearHistory{width:auto;min-height:42px;padding:8px 18px;font-size:14px;margin-top:12px}
 
   /* ---------- شاشة الجرد ---------- */
-  #work{padding-top:18px;padding-bottom:96px}
+  #work{padding-top:14px;padding-bottom:6px}
+  /* إطار الكاميرا: عرضه وارتفاعه بيتحسبوا من نسبة أبعاد البث
+     الفعلية (--view-aspect بيظبطها الجافاسكريبت) ومن الارتفاع
+     المتاح على الشاشة، فالإطار عمره ما يزحم أزرار التحكم ولا
+     يسيب الفيديو شريط ضيق في النص. الفيديو نفسه بيتحجّم
+     بالبكسل من الجافاسكريبت (cover) بدل الاعتماد على
+     object-fit اللي سفاري على آيفون بيطبّقه على الفيديو
+     بشكل مختلف، فالمربعات تفضل لازقة في القطع بالظبط. */
+  :root{--view-aspect:.75;--work-avail:clamp(270px,calc(100dvh - 352px),680px)}
   .view{
     position:relative;border-radius:24px;overflow:hidden;background:#05070a;
-    border:1px solid var(--line2);box-shadow:var(--shadow);aspect-ratio:3/4;
+    border:1px solid var(--line2);box-shadow:var(--shadow);
+    aspect-ratio:var(--view-aspect);
+    width:min(100%,calc(var(--work-avail) * var(--view-aspect)));
+    max-height:var(--work-avail);
+    margin-inline:auto;
     touch-action:manipulation;
   }
-  video{display:block;width:100%;height:100%;object-fit:cover;background:#05070a}
-  canvas#overlay{position:absolute;inset:0;width:100%;height:100%}
+  video{position:absolute;display:block;object-fit:cover;background:#05070a}
+  canvas#overlay{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+  /* أثناء الجرد الهيدر بيصغر عشان الكاميرا تاخد مساحتها */
+  body.working{padding-top:calc(env(safe-area-inset-top,0px) + 12px)}
+  body.working header{padding-bottom:11px}
+  body.working header .mark{width:38px;height:38px;border-radius:11px}
+  @media (max-height:500px) and (orientation:landscape){
+    :root{--work-avail:clamp(200px,calc(100dvh - 196px),680px)}
+    body.working header{display:none}
+    #work{padding-top:6px}
+    .tap-hint{display:none}
+    #status{margin-top:9px;min-height:24px;font-size:15px}
+  }
+  @media (max-height:720px){
+    .tap-hint{display:none}
+    #status{margin-top:11px}
+  }
   .total-badge{
     position:absolute;top:14px;inset-inline-start:14px;pointer-events:none;
     background:rgba(8,10,13,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     border:1px solid rgba(201,164,92,.4);border-radius:17px;
-    padding:9px 18px 10px;text-align:center;min-width:92px;
+    padding:7px 15px 8px;text-align:center;min-width:82px;
   }
-  .total-badge .num{font-size:38px;font-weight:700;line-height:1.1;color:var(--gold2);font-variant-numeric:tabular-nums}
+  .total-badge .num{font-size:31px;font-weight:700;line-height:1.1;color:var(--gold2);font-variant-numeric:tabular-nums}
   .total-badge .num.pulse{animation:pulse .45s ease}
   @keyframes pulse{40%{transform:scale(1.14)}}
   .total-badge .lbl{font-size:12.5px;color:#cfd4dc}
@@ -195,15 +222,15 @@
     position:absolute;top:14px;inset-inline-end:14px;pointer-events:none;
     background:rgba(8,10,13,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     border:1px solid rgba(255,255,255,.14);color:#e8ebf0;
-    border-radius:13px;padding:10px 14px;font-size:13.5px;
+    border-radius:13px;padding:8px 12px;font-size:13px;
   }
   .inframe b{font-size:16px;font-variant-numeric:tabular-nums}
   .scan-tag{
-    position:absolute;bottom:14px;inset-inline-start:14px;pointer-events:none;
+    position:absolute;bottom:14px;inset-inline-start:14px;pointer-events:none;z-index:3;
     background:rgba(201,164,92,.92);color:var(--gold-ink);
     border-radius:999px;padding:6px 15px;font-size:13px;font-weight:700;
   }
-  .cam-tools{position:absolute;bottom:14px;inset-inline-end:14px;display:flex;gap:9px}
+  .cam-tools{position:absolute;bottom:14px;inset-inline-end:14px;display:flex;gap:9px;z-index:3}
   .cam-tools button{
     width:47px;height:47px;border-radius:50%;display:grid;place-items:center;
     background:rgba(8,10,13,.72);color:#fff;border:1px solid rgba(255,255,255,.26);
@@ -213,8 +240,8 @@
   .cam-tools button.on{background:var(--amber);border-color:var(--amber);color:#1c1206}
   .cam-tools button.on svg{fill:#1c1206}
   #status{
-    text-align:center;font-size:16px;font-weight:600;line-height:1.7;
-    margin-top:17px;min-height:28px;color:var(--ink);
+    text-align:center;font-size:15.5px;font-weight:600;line-height:1.65;
+    margin-top:14px;min-height:26px;color:var(--ink);
   }
   #status.lost{color:var(--red)}
   #status.warn{color:var(--amber)}
@@ -236,7 +263,7 @@
   }
   .bar-btn svg{width:21px;height:21px;stroke:var(--gold2)}
   .bar-btn .badge{
-    position:absolute;top:6px;inset-inline-end:8px;min-width:21px;height:21px;padding:0 5px;
+    position:absolute;top:5px;inset-inline-start:6px;min-width:20px;height:20px;padding:0 5px;
     border-radius:999px;background:var(--gold);color:var(--gold-ink);
     font-size:12px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums;
   }
@@ -301,8 +328,8 @@
   .drawer-actions{padding:12px 20px 0;flex:0 0 auto}
   .manual-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
   .manual-row button{
-    min-height:50px;border-radius:14px;border:1px solid var(--line2);
-    background:var(--surface);color:var(--ink);font-size:14.5px;font-weight:600;
+    min-height:50px;border-radius:14px;border:1px solid var(--line2);padding:6px 4px;
+    background:var(--surface);color:var(--ink);font-size:13.5px;font-weight:600;
     display:flex;align-items:center;justify-content:center;gap:7px;
   }
   .manual-row button svg{width:18px;height:18px;stroke:var(--gold2)}
@@ -317,7 +344,7 @@
     display:flex;align-items:center;gap:14px;font-size:14.5px;font-weight:600;
     opacity:0;visibility:hidden;pointer-events:none;
     transition:opacity .25s ease,transform .25s ease,visibility 0s .25s;
-    max-width:calc(100vw - 32px);white-space:nowrap;
+    max-width:min(520px,calc(100vw - 32px));text-align:center;line-height:1.6;
   }
   #toast.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0);
     transition:opacity .25s ease,transform .25s ease,visibility 0s}
@@ -485,7 +512,7 @@
 
   /* زوم الكاميرا */
   #zoomControl{
-    direction:ltr;position:absolute;bottom:70px;left:50%;transform:translateX(-50%);
+    direction:ltr;position:absolute;bottom:68px;left:50%;transform:translateX(-50%);z-index:3;
     display:flex;align-items:center;gap:9px;
     background:rgba(8,10,13,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
     border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:7px 13px;
@@ -495,7 +522,7 @@
     width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:#fff;
     font-size:19px;font-weight:700;display:grid;place-items:center;padding:0;flex:0 0 auto;
   }
-  #zoomControl input[type="range"]{width:min(150px,34vw);accent-color:var(--gold);height:32px}
+  #zoomControl input[type="range"]{width:min(128px,30vw);accent-color:var(--gold);height:32px}
   #zoomLabel{color:#fff;font-size:13px;font-weight:700;min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
 
   /* تنبيه التحديث */
@@ -654,7 +681,7 @@
     </div>
     <div class="setting-row">
       <div class="txt"><b>الإصدار</b><span>التحديثات بتوصل لوحدها وانت أونلاين، وهنسألك قبل ما نحدّث.</span></div>
-      <span class="value" id="appVersionValue">1.0.0</span>
+      <span class="value" id="appVersionValue">1.0.1</span>
     </div>
   </div>
 
@@ -693,7 +720,7 @@
 <nav id="controlBar" hidden aria-label="أدوات الجرد">
   <div class="inner">
     <button class="bar-btn" id="pauseBtn">
-      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path id="pauseIcon" d="M9 5v14M15 5v14"/></svg>
       <span id="pauseLbl">إيقاف مؤقت</span>
     </button>
     <button class="bar-btn" id="undoBtn" disabled>
@@ -894,6 +921,34 @@ function hitTestTargets(targets, x, y, pad) {
 }
 /*SESSION-END*/
 
+/*GEOMETRY-BEGIN*/
+/* ============================================================
+   هندسة العرض (منطق نقي بيتجرّب لوحده): تحويل واحد مشترك
+   بين رسم المربعات ولمس الشاشة، فالمربع دايمًا على القطعة
+   اللي شايفها والدوسة دايمًا على نفس القطعة، مهما اختلفت
+   نسبة أبعاد البث عن إطار الكاميرا (cover: البث بيملأ
+   الإطار والزيادة بتتقص من الحواف بالتساوي).
+   ============================================================ */
+function coverRect(containerW, containerH, contentW, contentH) {
+  const scale = Math.max(containerW / contentW, containerH / contentH);
+  const w = contentW * scale, h = contentH * scale;
+  return { x: (containerW - w) / 2, y: (containerH - h) / 2, w, h, scale };
+}
+/* خريطة من إحداثيات الكادر الموحّدة (frameW × frameH) لبكسل
+   العرض جوه إطار الكاميرا (viewW × viewH) */
+function frameDisplayMap(viewW, viewH, frameW, frameH) {
+  const rect = coverRect(viewW, viewH, frameW, frameH);
+  return { scale: rect.w / frameW, ox: rect.x, oy: rect.y, rect };
+}
+function boxToDisplay(box, map) {
+  return [box[0] * map.scale + map.ox, box[1] * map.scale + map.oy,
+          box[2] * map.scale + map.ox, box[3] * map.scale + map.oy];
+}
+function pointToFrame(px, py, map) {
+  return { x: (px - map.ox) / map.scale, y: (py - map.oy) / map.scale };
+}
+/*GEOMETRY-END*/
+
 /* ============================================================
    التخزين: الجرد الشغال + سجل الأعداد + الإعدادات.
    لو التخزين مقفول أو مليان، الصفحة بتكمل في الذاكرة
@@ -1010,7 +1065,7 @@ async function shareSession(row) {
   try {
     await navigator.clipboard.writeText(text);
     showToast("اتنسخت نتيجة الجلسة", false);
-  } catch (e) { showToast(text, false); }
+  } catch (e) { showToast("المشاركة والنسخ ما اشتغلوش على المتصفح ده", false); }
 }
 $("historyCurrent").addEventListener("click", (e) => {
   if (e.target.closest('[data-act="resume-current"]')) beginInventory(false);
@@ -1075,6 +1130,21 @@ let sessionStartedAt = null;
 let undoStack = [];           // {kind:"add"|"remove", item, track, index}
 let nextItemId = 1;
 
+let persistTimer = 0;
+function persistSoon() {
+  // مع 60+ قطعة، حفظ الجلسة كلها بصورها مع كل قطعة بيخنق
+  // الموبايل؛ بنجمّع الحفظ ونفلّشه فورًا عند الخروج/الإخفاء.
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => { persistTimer = 0; persistSession(); }, 450);
+}
+function flushPersist() {
+  if (!persistTimer) return;
+  clearTimeout(persistTimer);
+  persistTimer = 0;
+  persistSession();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) flushPersist(); });
+window.addEventListener("pagehide", flushPersist);
 function persistSession() {
   if (!items.length && !sessionStartedAt) { storeRemove(SESSION_KEY); return; }
   const packed = packSession(items, tracker.nextNumber, tracker.offset, sessionStartedAt);
@@ -1613,6 +1683,12 @@ async function applyZoom(value) {
   updateZoomLabel(clamped);
   try {
     await track.applyConstraints({ advanced: [{ zoom: clamped }] });
+    if (torchOn) {
+      // بعض الأجهزة بتطفي الكشاف لما قيود الكاميرا تتغيّر
+      try { await track.applyConstraints({ advanced: [{ torch: true }] }); }
+      catch (err) { torchOn = false; updateFlashBtn(); }
+    }
+    syncViewGeometry();
   } catch (e) {
     // الجهاز رفض الزوم رغم إنه معلن: نخفي التحكم بدل ما يبقى شكلي
     zoomCaps = null;
@@ -1768,8 +1844,12 @@ function itemCellHtml(it, deletable) {
     '<div class="time">' + (it.manual ? "يدوي · " : "") + arabicTime(it.time) + "</div></div>";
 }
 function renderItems() {
-  $("itemsGrid").innerHTML = items.map((it) => itemCellHtml(it, true)).join("");
-  $("itemsEmpty").hidden = items.length > 0;
+  // القائمة بتترسم بس وهي مفتوحة: إعادة بنائها بصور 100+ قطعة
+  // مع كل قطعة جديدة كانت بتبطّأ العدّ على الرفوف الزحمة.
+  if ($("drawer").classList.contains("open") || !$("drawer").hidden) {
+    $("itemsGrid").innerHTML = items.map((it) => itemCellHtml(it, true)).join("");
+    $("itemsEmpty").hidden = items.length > 0;
+  }
   updateCounts(false);
 }
 $("itemsGrid").addEventListener("click", (e) => {
@@ -1861,7 +1941,7 @@ function registerItem(track, box, manual) {
   items.push(item);
   buzz(12, 140);
   if (!sessionStartedAt) sessionStartedAt = item.time;
-  persistSession();
+  persistSoon();
   renderItems();
   updateCounts(true);
   return item;
@@ -1912,7 +1992,7 @@ $("undoBtn").onclick = undoLast;
 
 /* إضافة يدوية: من زرار الدرج (نص الكادر) أو دوسة على قطعة فاتت */
 function manualAddAt(x, y) {
-  const size = 104;
+  const size = Math.min(104, Math.max(48, (lastFrameH || FRAME_W) * 0.24));
   const box = [x - size / 2, y - size / 2, x + size / 2, y + size / 2];
   const track = {
     wx: x + tracker.offset.x, wy: y + tracker.offset.y,
@@ -1936,10 +2016,14 @@ overlay.addEventListener("pointerdown", (e) => {
   if ($("work").hidden || $("drawer").classList.contains("open")) return;
   if ($("modalBackdrop").classList.contains("open")) return;
   const rect = overlay.getBoundingClientRect();
-  if (!rect.width || !lastFrameH) return;
-  const x = (e.clientX - rect.left) / rect.width * FRAME_W;
-  const y = (e.clientY - rect.top) / rect.height * lastFrameH;
-  const hit = hitTestTargets(renderTargets, x, y, 12);
+  if (!rect.width || !rect.height || !lastFrameH) return;
+  // نفس خريطة الرسم بالعكس: الدوسة على بكسل باين ترجع لنفس
+  // نقطة الكادر اللي المربع اترسم منها، حتى مع قصّ الـ cover.
+  const map = frameDisplayMap(rect.width, rect.height, FRAME_W, lastFrameH);
+  const point = pointToFrame(e.clientX - rect.left, e.clientY - rect.top, map);
+  const x = point.x, y = point.y;
+  if (x < 0 || y < 0 || x > FRAME_W || y > lastFrameH) return;
+  const hit = hitTestTargets(renderTargets, x, y, 14 / map.scale);
   if (hit && hit.track && hit.track.counted) {
     const item = items.find((it) => it.id === hit.track.itemId);
     if (item) { removeItem(item, true); return; }
@@ -2191,13 +2275,13 @@ function roundedPath(x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
-function drawNumberBadge(number, x, y) {
-  ctx.font = "700 17px 'IBM Plex Sans Arabic', sans-serif";
+function drawNumberBadge(number, x, y, viewW) {
+  ctx.font = "700 11.5px 'IBM Plex Sans Arabic', sans-serif";
   const label = String(number);
-  const tw = Math.max(27, ctx.measureText(label).width + 15), th = 25;
-  const bx = Math.min(Math.max(x, 2), FRAME_W - tw - 2);
-  const by = y - th / 2 < 2 ? y + 6 : y - th / 2;
-  ctx.fillStyle = "rgba(201,164,92,.96)";
+  const tw = Math.max(21, ctx.measureText(label).width + 11), th = 19;
+  const bx = Math.min(Math.max(x, 2), Math.max(2, viewW - tw - 2));
+  const by = y - th / 2 < 2 ? y + 5 : y - th / 2;
+  ctx.fillStyle = "rgba(201,164,92,.95)";
   roundedPath(bx, by, tw, th, th / 2);
   ctx.fill();
   ctx.fillStyle = "#1a1305";
@@ -2205,34 +2289,88 @@ function drawNumberBadge(number, x, y) {
   ctx.textBaseline = "middle";
   ctx.fillText(label, bx + tw / 2, by + th / 2 + 0.5);
 }
-function paintBoxes() {
-  if (!renderFrameH) return;
-  if (overlay.width !== FRAME_W || overlay.height !== Math.round(renderFrameH)) {
-    overlay.width = FRAME_W; overlay.height = Math.round(renderFrameH);
+/* تحجيم الفيديو والإطار على مقاس البث الفعلي: الفيديو بياخد
+   مقاس cover بالبكسل (مش object-fit)، والإطار بياخد نسبة
+   أبعاد قريبة من البث ومتسقفة بالارتفاع المتاح، فمفيش شريط
+   ضيق ولا مربعات مرسومة بره الصورة. */
+let lastStreamW = 0, lastStreamH = 0;
+function syncViewGeometry() {
+  const view = $("view");
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (vw && vh && (vw !== lastStreamW || vh !== lastStreamH)) {
+    lastStreamW = vw; lastStreamH = vh;
+    lastFrameH = FRAME_W * vh / vw;
+    // نسبة الإطار: نسبة البث نفسها، بس مش أطول من 0.68 عشان
+    // بث 9:16 ما يبقاش شريط ضيق (الزيادة بتتقص cover من فوق وتحت)
+    const aspect = Math.max(0.68, Math.min(2.2, vw / vh));
+    view.style.setProperty("--view-aspect", String(aspect));
   }
-  ctx.clearRect(0, 0, FRAME_W, renderFrameH);
+  const cw = view.clientWidth, ch = view.clientHeight;
+  if (!cw || !ch || !vw || !vh) return;
+  const rect = coverRect(cw, ch, vw, vh);
+  video.style.width = rect.w + "px";
+  video.style.height = rect.h + "px";
+  video.style.left = rect.x + "px";
+  video.style.top = rect.y + "px";
+  paintBoxes();
+}
+video.addEventListener("loadedmetadata", syncViewGeometry);
+video.addEventListener("resize", syncViewGeometry);
+window.addEventListener("resize", syncViewGeometry);
+window.addEventListener("orientationchange", () => setTimeout(syncViewGeometry, 120));
+if (window.ResizeObserver) new ResizeObserver(() => syncViewGeometry()).observe($("view"));
+
+function paintBoxes() {
+  const view = $("view");
+  const cw = view.clientWidth, ch = view.clientHeight;
+  if (!cw || !ch || !renderFrameH) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
+  if (overlay.width !== pw || overlay.height !== ph) {
+    overlay.width = pw; overlay.height = ph;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  const map = frameDisplayMap(cw, ch, FRAME_W, renderFrameH);
+  // قصّ على مستطيل الفيديو الباين فعلًا: مفيش مربع بره الصورة
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(Math.max(0, map.rect.x), Math.max(0, map.rect.y),
+    Math.min(cw, map.rect.w), Math.min(ch, map.rect.h));
+  ctx.clip();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  for (const target of renderTargets) {
+  const dense = renderTargets.length > 45;
+  // اللي لسه بيتأكد الأول، والدهبي المرقّم فوقه
+  const ordered = renderTargets.filter((t) => !t.counted)
+    .concat(renderTargets.filter((t) => t.counted));
+  for (const target of ordered) {
     const box = displayBoxes.get(target.key) || target.box;
-    const x1 = box[0], y1 = box[1], w = box[2] - box[0], h = box[3] - box[1];
+    const d = boxToDisplay(box, map);
+    const x1 = d[0], y1 = d[1], w = d[2] - d[0], h = d[3] - d[1];
     if (!(w > 2 && h > 2)) continue;
-    const radius = Math.max(4, Math.min(15, w * 0.18, h * 0.18));
-    ctx.setLineDash(target.whole ? [] : [8, 7]);
-    ctx.fillStyle = target.counted ? "rgba(201,164,92,.10)" : "rgba(245,182,76,.06)";
+    if (x1 + w < 0 || y1 + h < 0 || x1 > cw || y1 > ch) continue;
+    const radius = Math.max(3, Math.min(10, w * 0.16, h * 0.16));
+    ctx.setLineDash(target.whole ? [] : [6, 5]);
+    // حشو خفيف جدًا: المنتج يفضل باين جوه المربع
+    ctx.fillStyle = target.counted ? "rgba(201,164,92,.05)" : "rgba(245,182,76,.035)";
     roundedPath(x1, y1, w, h, radius);
     ctx.fill();
-    ctx.strokeStyle = "rgba(5,7,10,.35)";
-    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = "rgba(5,7,10,.28)";
+    ctx.lineWidth = 3.4;
     roundedPath(x1, y1, w, h, radius);
     ctx.stroke();
-    ctx.strokeStyle = target.counted ? "rgba(230,201,138,.97)" : "rgba(245,182,76,.92)";
-    ctx.lineWidth = target.counted ? 2.6 : 2.2;
+    ctx.strokeStyle = target.counted ? "rgba(230,201,138,.95)" : "rgba(245,182,76,.9)";
+    ctx.lineWidth = target.counted ? 2 : 1.6;
     roundedPath(x1, y1, w, h, radius);
     ctx.stroke();
     ctx.setLineDash([]);
-    if (target.counted) drawNumberBadge(target.number, x1, y1);
+    // الرقم بيختفي على المربعات الصغيرة/الزحمة بدل حائط شارات،
+    // ويفضل موجود في قائمة القطع بصورته
+    if (target.counted && w >= (dense ? 46 : 36) && h >= 30)
+      drawNumberBadge(target.number, x1, y1, cw);
   }
+  ctx.restore();
 }
 function renderStep(now) {
   renderRaf = 0;
@@ -2284,6 +2422,7 @@ function clearBoxes() {
   lastRenderAt = 0;
   if (renderRaf) cancelAnimationFrame(renderRaf);
   renderRaf = 0;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, overlay.width, overlay.height);
 }
 function drawDetections(dets, frameH) {
@@ -2317,9 +2456,7 @@ async function processFrame() {
   if (!vw) return;
   const frameH = FRAME_W * vh / vw;
   lastFrameH = frameH;
-  const view = $("view");
-  const ratio = vw + " / " + vh;
-  if (view.style.aspectRatio !== ratio) view.style.aspectRatio = ratio;
+  if (vw !== lastStreamW || vh !== lastStreamH) syncViewGeometry();
 
   const sw = 96, sh = Math.max(24, Math.round(96 * vh / vw));
   if (smallCanvas.width !== sw || smallCanvas.height !== sh) {
@@ -2447,12 +2584,24 @@ async function openCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
     throw new Error("المتصفح ده مش بيدعم الكاميرا هنا. افتح الصفحة من رابط HTTPS في متصفح حديث.");
   if (!video.srcObject) {
-    video.srcObject = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "environment", width: { ideal: 960 }, height: { ideal: 540 } },
-      audio: false
-    });
+    // نطلب بث بنفس اتجاه الشاشة وبنسبة 3:4 على الموبايل، فالإطار
+    // يتملي من غير قصّ كبير؛ ولو الجهاز رفض القيود بنرجع لأبسط طلب.
+    const portrait = window.innerHeight >= window.innerWidth;
+    const wanted = portrait
+      ? { facingMode: "environment", width: { ideal: 960 }, height: { ideal: 1280 }, aspectRatio: { ideal: 0.75 } }
+      : { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } };
+    try {
+      video.srcObject = await navigator.mediaDevices.getUserMedia({ video: wanted, audio: false });
+    } catch (e) {
+      if (e && (e.name === "OverconstrainedError" || e.name === "NotFoundError"))
+        video.srcObject = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" }, audio: false
+        });
+      else throw e;
+    }
   }
   await video.play();
+  syncViewGeometry();
 }
 async function fetchModel(onProgress) {
   const res = await fetch(MODEL_URL);
@@ -2495,13 +2644,18 @@ function showWork() {
   $("settingsScreen").hidden = true;
   $("result").hidden = true;
   $("work").hidden = false;
+  document.body.classList.add("working");
   $("controlBar").hidden = false;
   $("tabBar").hidden = true;
   currentScreen = "work";
   setActiveTab("work");
   setupZoom();
+  syncViewGeometry();
   void acquireWakeLock();
-  if (prefs.flashDefault) void setTorch(true, true);
+  if (prefs.flashDefault) {
+    if (torchSupported(cameraTrack())) void setTorch(true, true);
+    else setTimeout(() => holdStatus("الفلاش التلقائي مقفول: المتصفح ده مش بيدعم كشاف الكاميرا، نوّر المكان أو جرّب متصفح تاني", "warn"), 600);
+  }
   prevGray = null;
   stillFrames = 0;
   lastDeepScan = 0;
@@ -2512,6 +2666,7 @@ function showWork() {
   updateFlashBtn();
   paused = false;
   $("pauseLbl").textContent = "إيقاف مؤقت";
+  $("pauseIcon").setAttribute("d", "M9 5v14M15 5v14");
   setStatus(items.length
     ? "رجعنا للجرد: " + items.length + " قطعة محفوظة. وجّه الكاميرا على الرف وكمّل ببطء"
     : "وجّه الكاميرا على أول الرف وامشِ ببطء", "");
@@ -2578,6 +2733,7 @@ $("startBtn").onclick = () => {
 $("pauseBtn").onclick = () => {
   paused = !paused;
   $("pauseLbl").textContent = paused ? "كمّل العدّ" : "إيقاف مؤقت";
+  $("pauseIcon").setAttribute("d", paused ? "M8 5v14l11-7z" : "M9 5v14M15 5v14");
   if (paused) {
     void setTorch(false, true);
     releaseWakeLock();
@@ -2597,6 +2753,7 @@ $("exitWorkBtn").onclick = () => {
   closeDrawer();
   clearBoxes();
   stopCamera();
+  flushPersist();
   persistSession();
   refreshHome();
   showScreen("home");
@@ -2623,6 +2780,12 @@ $("newInventoryBtn").onclick = () => {
 /* ---------- إنهاء وحفظ وتصدير ---------- */
 let lastSaved = null;
 $("finishBtn").onclick = () => {
+  if (!items.length) {
+    holdStatus("لسه مفيش قطع اتعدّت عشان تنهي وتحفظ. وجّه الكاميرا على الرف الأول", "warn");
+    buzz([25, 40, 25]);
+    return;
+  }
+  flushPersist();
   const now = new Date();
   lastSaved = {
     count: items.length, when: arabicDateTime(now), at: now.toISOString(),
@@ -2645,6 +2808,7 @@ $("finishBtn").onclick = () => {
   clearSession();
   stopCamera();
   $("work").hidden = true;
+  document.body.classList.remove("working");
   $("controlBar").hidden = true;
   $("tabBar").hidden = false;
   currentScreen = "result";
@@ -2673,7 +2837,7 @@ async function copyText(text, btn, doneLabel) {
     let ok = false;
     try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
     ta.remove();
-    btn.textContent = ok ? doneLabel : text;
+    btn.textContent = ok ? doneLabel : "النسخ ما اشتغلش، جرّب تاني";
     return ok;
   }
 }
@@ -2737,7 +2901,7 @@ $("homeBtn").onclick = () => {
    كل ده بيشتغل بهدوء وبيختفي لو البيئة مش بتدعمه (معاينة
    جوه إطار، متصفح قديم، إلخ) من غير ما يوقع الصفحة.
    ============================================================ */
-const APP_VERSION = "1.0.0";
+const APP_VERSION = "1.0.1";
 let currentScreen = "home";
 
 function setActiveTab(name) {
@@ -2756,6 +2920,7 @@ function showScreen(name) {
   $("settingsScreen").hidden = name !== "settings";
   $("result").hidden = name !== "result";
   $("work").hidden = true;
+  document.body.classList.remove("working");
   $("controlBar").hidden = true;
   $("tabBar").hidden = false;
   setActiveTab(name === "result" ? "home" : name);
