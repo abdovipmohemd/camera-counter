@@ -4,155 +4,216 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="Gardy Man">
-<meta name="theme-color" content="#15100b">
+<meta name="theme-color" content="#f4f5f7">
 <link rel="icon" href="data:,">
 <title>Gardy Man — جردي مان</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Aref+Ruqaa:wght@400;700&family=IM+Fell+English+SC&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    color-scheme:dark;
-    --bg:#15100b; --gold:#e0aa4f; --gold-soft:#fff3c4; --gold-deep:#9c5f22;
-    --card:rgba(255,255,255,.07); --line:rgba(224,170,79,.28);
-    --mute:#c9b48f; --green:#4ade80; --red:#f87171;
+    color-scheme:light;
+    --bg:#f4f5f7; --surface:#ffffff; --ink:#171a1f; --mute:#5f6672;
+    --line:#e2e5ea; --accent:#0f766e; --accent-dark:#0b5e57;
+    --accent-soft:#e6f2f0; --green:#16a34a; --red:#dc2626; --amber:#b45309;
+    --shadow:0 1px 2px rgba(16,24,40,.05),0 4px 16px rgba(16,24,40,.05);
+    --radius:16px;
   }
   *{box-sizing:border-box;margin:0}
   [hidden]{display:none!important}
+  html{-webkit-text-size-adjust:100%}
   body{
-    background:var(--bg);color:#fff;font-family:Tajawal,system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);
+    font-family:Tajawal,system-ui,-apple-system,"Segoe UI",sans-serif;
     min-height:100dvh;max-width:560px;margin:auto;overflow-x:hidden;
-    padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px);
+    padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 22px);
+    -webkit-font-smoothing:antialiased;
   }
-  /* توهّج دهبي خفيف في الخلفية */
-  body::before,body::after{
-    content:"";position:fixed;width:320px;height:320px;border-radius:50%;
-    background:#6b3f16;filter:blur(110px);opacity:.5;top:-90px;right:-110px;z-index:-1;
-    animation:float 9s ease-in-out infinite alternate;
-  }
-  body::after{background:#3d2410;top:auto;bottom:-130px;left:-120px;animation-delay:-4s}
-  @keyframes float{to{transform:translate(-50px,80px) scale(1.2)}}
-  @keyframes up{from{opacity:0;transform:translateY(18px)}}
-  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-  /* ---------- الشاشة الرئيسية ---------- */
-  #home{text-align:center;animation:up .6s both}
-  h1{font:400 clamp(50px,16vw,78px)/1.55 UnifrakturMaguntia,serif;min-height:1.55em;white-space:nowrap}
-  h1[lang="ar"]{font-family:"Aref Ruqaa",serif;font-weight:700}
-  h1 span{
-    display:inline-block;padding:0 6px;
-    background:linear-gradient(180deg,var(--gold-soft),var(--gold) 55%,var(--gold-deep));
-    -webkit-background-clip:text;background-clip:text;color:transparent;
+  /* ---------- شاشة الافتتاح ---------- */
+  #splash{
+    position:fixed;inset:0;z-index:50;background:var(--surface);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    cursor:pointer;transition:opacity .45s ease;
   }
-  .tagline{color:var(--mute);font-size:18px;line-height:1.65}
-  .orb{width:200px;height:200px;margin:26px auto 8px;border-radius:50%;position:relative;display:grid;place-items:center}
-  .orb i{position:absolute;inset:0;border-radius:50%;
-    background:conic-gradient(var(--gold-deep),var(--gold-soft),var(--gold),var(--gold-deep) 50%,var(--gold-soft),var(--gold-deep));
-    -webkit-mask:radial-gradient(closest-side,transparent 91%,#000 92%);mask:radial-gradient(closest-side,transparent 91%,#000 92%);
-    animation:spin 8s linear infinite}
-  .orb i:nth-child(2){inset:17px;background:repeating-conic-gradient(var(--gold) 0 1.5deg,transparent 1.5deg 12deg);
-    -webkit-mask:radial-gradient(closest-side,transparent 85%,#000 86%);mask:radial-gradient(closest-side,transparent 85%,#000 86%);
-    animation:spin 22s linear infinite reverse}
-  .orb i:nth-child(3){inset:38px;background:conic-gradient(transparent 40%,var(--gold),transparent 90%);animation-duration:3s}
-  .orb b{font:400 60px "IM Fell English SC",serif;color:var(--gold-soft)}
-  @keyframes spin{to{transform:rotate(1turn)}}
+  #splash.gone{opacity:0;pointer-events:none}
+  #splash .mark{
+    width:56px;height:56px;border-radius:14px;background:var(--accent);
+    display:grid;place-items:center;animation:rise .7s cubic-bezier(.2,.8,.25,1) both;
+  }
+  #splash .mark svg{width:30px;height:30px}
+  #splash .word{
+    direction:ltr;font-size:38px;font-weight:800;letter-spacing:.01em;color:var(--ink);
+    animation:rise .7s .12s cubic-bezier(.2,.8,.25,1) both;
+  }
+  #splash .rule{
+    width:0;height:3px;border-radius:2px;background:var(--accent);
+    animation:draw .7s .45s cubic-bezier(.2,.8,.25,1) both;
+  }
+  #splash .sub{color:var(--mute);font-size:16px;animation:rise .7s .55s cubic-bezier(.2,.8,.25,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes draw{to{width:120px}}
 
-  .steps{display:grid;gap:8px;margin:20px 0 4px;text-align:right;padding:0}
-  .steps li{
-    list-style:none;display:flex;gap:12px;align-items:center;background:var(--card);
-    border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:16px;line-height:1.55;
+  /* ---------- الهيدر ---------- */
+  header{display:flex;align-items:center;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+  header .mark{
+    width:42px;height:42px;border-radius:11px;background:var(--accent);flex:0 0 auto;
+    display:grid;place-items:center;
   }
-  .steps b{
-    flex:0 0 34px;height:34px;display:grid;place-items:center;border-radius:50%;
-    background:linear-gradient(180deg,#f7d98c,#b9782f);color:#24160a;font-size:17px;
+  header .mark svg{width:23px;height:23px}
+  header .name{direction:ltr;text-align:left;font-size:20px;font-weight:800;line-height:1.2}
+  header .name small{display:block;direction:rtl;text-align:right;font-size:13.5px;font-weight:500;color:var(--mute)}
+
+  /* ---------- الرئيسية ---------- */
+  #home{padding-top:22px}
+  #home h1{font-size:27px;font-weight:800;line-height:1.45}
+  .tagline{color:var(--mute);font-size:16.5px;line-height:1.75;margin-top:8px}
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:6px 18px;margin-top:20px;
   }
+  .steps{list-style:none;padding:0}
+  .steps li{display:flex;gap:14px;align-items:flex-start;padding:15px 0}
+  .steps li + li{border-top:1px solid var(--line)}
+  .steps .ic{
+    flex:0 0 38px;height:38px;border-radius:10px;background:var(--accent-soft);
+    display:grid;place-items:center;
+  }
+  .steps .ic svg{width:20px;height:20px;stroke:var(--accent)}
+  .steps b{display:block;font-size:16px;margin-bottom:2px}
+  .steps span{color:var(--mute);font-size:14.5px;line-height:1.65}
 
   button{
-    width:100%;min-height:56px;padding:15px 16px;border:0;border-radius:18px;cursor:pointer;
-    background:linear-gradient(180deg,#f7d98c,#b9782f);color:#24160a;
-    font:800 19px Tajawal,system-ui,sans-serif;margin-top:12px;
+    width:100%;min-height:54px;padding:14px 16px;border:0;border-radius:14px;cursor:pointer;
+    background:var(--accent);color:#fff;font:700 17.5px Tajawal,system-ui,sans-serif;
+    margin-top:18px;transition:background .15s ease;
   }
-  button:active{transform:scale(.985)}
+  button:hover{background:var(--accent-dark)}
+  button:active{transform:scale(.99)}
   button:disabled{opacity:.55;cursor:wait}
-  button.ghost{background:transparent;color:var(--gold);border:1px solid var(--line);font-weight:700}
-  button.finish{background:linear-gradient(180deg,#86efac,#22c55e);color:#052e12}
-  .note{color:var(--mute);font-size:15.5px;line-height:1.65;text-align:center;margin-top:12px}
+  button.secondary{
+    background:var(--surface);color:var(--ink);border:1px solid var(--line);
+    font-weight:700;box-shadow:var(--shadow);
+  }
+  button.secondary:hover{background:#fafbfc}
+  .note{color:var(--mute);font-size:14px;line-height:1.75;text-align:center;margin-top:14px}
   .note.error{color:var(--red);font-weight:700}
 
-  /* سجل الأعداد المحفوظة */
-  #history{margin-top:26px;text-align:right}
-  #history h2{font-size:19px;color:var(--gold-soft);margin-bottom:4px}
+  /* سجل الأعداد */
+  #history{margin-top:28px}
+  #history h2{font-size:17px;font-weight:800}
   .hist-row{
     display:flex;justify-content:space-between;align-items:center;gap:12px;
-    background:var(--card);border:1px solid var(--line);border-radius:14px;
-    padding:12px 16px;margin-top:8px;animation:up .4s both;
+    background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow);padding:13px 16px;margin-top:10px;
   }
-  .hist-row .count{font:400 30px "IM Fell English SC",serif;color:var(--gold)}
-  .hist-row .when{color:var(--mute);font-size:14.5px}
-  #clearHistory{width:auto;min-height:42px;padding:8px 16px;font-size:15px;margin-top:12px}
+  .hist-row .count{font-size:24px;font-weight:800;color:var(--accent);min-width:52px}
+  .hist-row .count small{font-size:13px;font-weight:500;color:var(--mute)}
+  .hist-row .when{color:var(--mute);font-size:14px;text-align:left}
+  #clearHistory{width:auto;min-height:42px;padding:8px 16px;font-size:14.5px;margin-top:12px}
 
   /* ---------- شاشة الجرد ---------- */
-  .view{position:relative;border-radius:24px;overflow:hidden;background:#000;border:1px solid var(--line);aspect-ratio:3/4}
-  video{display:block;width:100%;height:100%;object-fit:cover;background:#000}
+  #work{padding-top:16px}
+  .view{
+    position:relative;border-radius:var(--radius);overflow:hidden;background:#0b0d10;
+    border:1px solid #d6dae0;box-shadow:var(--shadow);aspect-ratio:3/4;
+  }
+  video{display:block;width:100%;height:100%;object-fit:cover;background:#0b0d10}
   canvas{position:absolute;inset:0;width:100%;height:100%}
   .total-badge{
-    position:absolute;top:12px;right:12px;background:rgba(0,0,0,.72);color:var(--gold);
-    border:1px solid var(--line);border-radius:18px;padding:2px 18px 6px;text-align:center;pointer-events:none;
+    position:absolute;top:12px;inset-inline-start:12px;background:rgba(11,13,16,.82);color:#fff;
+    border-radius:14px;padding:8px 16px 9px;text-align:center;pointer-events:none;min-width:84px;
   }
-  .total-badge .num{font:400 48px/1.1 "IM Fell English SC",serif}
-  .total-badge .lbl{font-size:13px;color:var(--gold-soft)}
+  .total-badge .num{font-size:34px;font-weight:800;line-height:1.1}
+  .total-badge .lbl{font-size:12.5px;color:#c8ced8}
   .inframe{
-    position:absolute;top:12px;left:12px;background:rgba(0,0,0,.72);color:#fff;
-    border-radius:14px;padding:8px 14px;font-size:15px;pointer-events:none;
+    position:absolute;top:12px;inset-inline-end:12px;background:rgba(11,13,16,.82);color:#fff;
+    border-radius:12px;padding:9px 13px;font-size:14px;pointer-events:none;
   }
-  .inframe b{color:var(--gold-soft);font-size:19px}
-  #status{text-align:center;font-size:18px;font-weight:700;color:var(--gold-soft);margin-top:14px;min-height:28px;line-height:1.5}
+  .inframe b{font-size:17px}
+  .scan-tag{
+    position:absolute;bottom:12px;inset-inline-start:12px;background:var(--accent);color:#fff;
+    border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:700;pointer-events:none;
+  }
+  #status{
+    text-align:center;font-size:16.5px;font-weight:700;line-height:1.65;
+    margin-top:16px;min-height:27px;color:var(--ink);
+  }
   #status.lost{color:var(--red)}
-  .slider-box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:10px}
-  .slider-box label{display:flex;justify-content:space-between;align-items:center;font-size:16px;gap:10px}
-  .slider-box output{color:var(--gold);font-weight:800;font-size:18px;min-width:52px;text-align:left}
-  .slider-box small{display:block;color:var(--mute);margin-top:4px;font-size:14px;line-height:1.55}
-  input[type="range"]{width:100%;height:44px;accent-color:var(--gold);cursor:pointer}
+  #status.warn{color:var(--amber)}
+  .voice-row{display:flex;justify-content:center;margin-top:6px}
+  #voiceBtn{
+    width:auto;min-height:42px;padding:8px 18px;margin-top:0;font-size:14.5px;
+    display:inline-flex;align-items:center;gap:8px;
+  }
+  #voiceBtn svg{width:18px;height:18px;stroke:var(--accent)}
   .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .btn-row button{margin-top:10px}
+  #finishBtn{background:var(--green)}
+  #finishBtn:hover{background:#12813c}
 
   /* ---------- شاشة النتيجة ---------- */
-  #result{text-align:center;animation:up .5s both;padding-top:8vh}
-  #result .done{font-size:20px;color:var(--mute)}
-  #finalCount{
-    font:400 clamp(110px,34vw,170px)/1.15 "IM Fell English SC",serif;color:var(--gold);
-    text-shadow:0 0 44px rgba(224,170,79,.35);
-  }
-  #result .unit{font-size:24px;font-weight:800;color:var(--gold-soft)}
-  #savedWhen{color:var(--mute);margin-top:10px;font-size:16px}
+  #result{text-align:center;padding-top:7vh}
+  #result .done{font-size:17px;color:var(--mute);font-weight:500}
+  #finalCount{font-size:clamp(96px,30vw,150px);font-weight:800;line-height:1.15;color:var(--accent)}
+  #result .unit{font-size:21px;font-weight:800}
+  #savedWhen{color:var(--mute);margin-top:10px;font-size:15px;line-height:1.7}
 
   footer{
-    direction:ltr;text-align:center;margin-top:30px;
-    font:400 21px "IM Fell English SC",serif;letter-spacing:.16em;color:var(--gold);
+    direction:ltr;text-align:center;margin-top:34px;padding-top:16px;
+    border-top:1px solid var(--line);font-size:13.5px;letter-spacing:.14em;color:var(--mute);
   }
 </style>
 </head>
 <body>
 
+<!-- شاشة الافتتاح: بتختفي لوحدها، والدوس عليها بيعدّيها -->
+<div id="splash" role="presentation" aria-hidden="true">
+  <div class="mark">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M8 12h8M12 8v8"/></svg>
+  </div>
+  <div class="word">Gardy Man</div>
+  <div class="rule"></div>
+  <div class="sub">جردي مان — عدّ وجرد بالكاميرا</div>
+</div>
+
+<header>
+  <div class="mark" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M8 12h8M12 8v8"/></svg>
+  </div>
+  <div class="name">Gardy Man<small>جردي مان</small></div>
+</header>
+
 <!-- الشاشة الرئيسية -->
 <section id="home">
-  <h1 lang="en" dir="ltr" aria-label="Gardy Man"><span id="type">Gardy Man</span></h1>
-  <p class="tagline">وجّه الكاميرا على الرف، والذكاء الاصطناعي يعدّ القطع لوحده.<br>اللي اتعدّت مرة ما تتحسبش تاني، حتى لو رجعت عليها بالكاميرا.</p>
-  <div class="orb" aria-hidden="true"><i></i><i></i><i></i><b>AI</b></div>
+  <h1>عدّ قطع الرف بالكاميرا، من غير عدّ يدوي</h1>
+  <p class="tagline">وجّه الكاميرا على الرف وامشِ بيها ببطء. كل قطعة بتتعدّ مرة واحدة بس وبتفضل متعلّمة، حتى لو رجعت عليها من زاوية تانية.</p>
 
-  <ol class="steps">
-    <li><b>١</b><span>ابدأ الجرد واسمح للكاميرا، ووجّهها على أول الرف.</span></li>
-    <li><b>٢</b><span>امشِ بالكاميرا ببطء على الرف في نفس المسافة. المربع الأخضر برقم يعني القطعة اتعدّت واتحفظ مكانها.</span></li>
-    <li><b>٣</b><span>لما تخلّص، دوس «إنهاء وحفظ العدد» وهتلاقي العدد محفوظ هنا بتاريخه.</span></li>
-  </ol>
+  <div class="card">
+    <ol class="steps">
+      <li>
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+        <div><b>ابدأ الجرد</b><span>اسمح للكاميرا ووجّهها على أول الرف من مسافة قريبة.</span></div>
+      </li>
+      <li>
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg></span>
+        <div><b>امشِ ببطء على الرف</b><span>المربع الأخضر برقم يعني القطعة اتعدّت واتحفظ شكلها ومكانها. وقّف ثانية على الأماكن الزحمة وهيعمل مسح دقيق لوحده.</span></div>
+      </li>
+      <li>
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></span>
+        <div><b>إنهاء وحفظ</b><span>لما تخلّص، دوس «إنهاء وحفظ العدد» وهتلاقي العدد محفوظ هنا بتاريخه.</span></div>
+      </li>
+    </ol>
+  </div>
 
   <button id="startBtn">ابدأ الجرد</button>
-  <p class="note" id="homeNote">بيعدّ الحاجات المعروفة (ازايز، علب، موبايلات، كتب…) ومبيعدّش الأشخاص. الموديل بيشتغل على جهازك نفسه: من غير مفتاح API ومن غير رفع أي صورة.</p>
+  <p class="note" id="homeNote">بيعدّ الحاجات المعروفة (ازايز، علب، موبايلات، كتب…) ومبيعدّش الأشخاص. العلب والعطور الغريبة ممكن يفوّت منها، فقرّب ووقّف عليها ثانية للمسح الدقيق. كل حاجة بتشتغل على جهازك: من غير مفتاح API ومن غير رفع أي صورة.</p>
 
   <div id="history" hidden>
     <h2>آخر أعداد محفوظة</h2>
     <div id="historyList"></div>
-    <button id="clearHistory" class="ghost">مسح السجل</button>
+    <button id="clearHistory" class="secondary">مسح السجل</button>
   </div>
 </section>
 
@@ -162,21 +223,22 @@
     <video id="video" playsinline muted autoplay></video>
     <canvas id="overlay"></canvas>
     <div class="total-badge"><div class="num" id="totalNum">0</div><div class="lbl">اتعدّت</div></div>
-    <div class="inframe">في الكادر دلوقتي: <b id="inFrameNum">0</b></div>
+    <div class="inframe">في الكادر: <b id="inFrameNum">0</b></div>
+    <div class="scan-tag" id="scanTag" hidden>مسح دقيق…</div>
   </div>
 
   <p id="status">وجّه الكاميرا على أول الرف وامشِ ببطء</p>
-
-  <div class="slider-box">
-    <label for="conf">حساسية العدّ <output id="confVal">30%</output></label>
-    <input id="conf" type="range" min="15" max="65" step="1" value="30" dir="ltr">
-    <small>لو بيفوّت قطع قلّل الرقم، ولو بيعدّ حاجات مش موجودة زوّده.</small>
+  <div class="voice-row">
+    <button id="voiceBtn" class="secondary" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>
+      <span id="voiceLbl">الإرشاد الصوتي: شغال</span>
+    </button>
   </div>
 
-  <button id="finishBtn" class="finish">إنهاء وحفظ العدد</button>
+  <button id="finishBtn">إنهاء وحفظ العدد</button>
   <div class="btn-row">
-    <button id="pauseBtn" class="ghost">إيقاف مؤقت</button>
-    <button id="resetBtn" class="ghost">جرد جديد</button>
+    <button id="pauseBtn" class="secondary">إيقاف مؤقت</button>
+    <button id="resetBtn" class="secondary">جرد جديد</button>
   </div>
 </section>
 
@@ -187,8 +249,10 @@
   <p class="unit">قطعة</p>
   <p id="savedWhen"></p>
   <button id="copyBtn">نسخ النتيجة</button>
-  <button id="againBtn">جرد جديد</button>
-  <button id="homeBtn" class="ghost">الرجوع للرئيسية</button>
+  <div class="btn-row">
+    <button id="againBtn" class="secondary">جرد جديد</button>
+    <button id="homeBtn" class="secondary">الرجوع للرئيسية</button>
+  </div>
 </section>
 
 <footer>dev abdo</footer>
@@ -199,29 +263,29 @@
 "use strict";
 /* ============================================================
    Gardy Man — جردي مان
-   بيفتح الكاميرا ويعدّ أي قطع قدامها بموديل YOLO11n شغال على
-   الجهاز نفسه، والموديل بيتنزّل مرة واحدة من رابط ثابت، وبيفتكر مكان
-   كل قطعة على الرف عشان ما يعدّهاش مرتين حتى لو رجعت عليها.
+   بيفتح الكاميرا ويعدّ القطع قدامها بموديل YOLO11n شغال على
+   الجهاز نفسه، وبيفتكر مكان وشكل كل قطعة عشان ما يعدّهاش
+   مرتين حتى لو رجعت عليها من زاوية أو مسافة تانية.
    من غير مفتاح API ومن غير رفع صور.
    ============================================================ */
 
 const $ = (id) => document.getElementById(id);
 const video = $("video"), overlay = $("overlay"), ctx = overlay.getContext("2d");
 
-/* ---------- عنوان بيتبدّل بين الإنجليزي والعربي ---------- */
-(function typeTitle() {
-  const names = [["Gardy Man", "en", "ltr"], ["جردي مان", "ar", "rtl"]];
-  let ni = 0, len = names[0][0].length, step = -1;
-  (function tick() {
-    const h1 = $("type").parentNode, [text, lang, dir] = names[ni];
-    h1.lang = lang; h1.dir = dir;
-    $("type").textContent = text.slice(0, len);
-    let wait = step > 0 ? 170 : 85;
-    if (len === text.length && step > 0) { step = -1; wait = 1900; }
-    else if (len === 0 && step < 0) { ni = 1 - ni; step = 1; wait = 320; }
-    else len += step;
-    setTimeout(tick, wait);
-  })();
+/* ---------- شاشة الافتتاح: مرة واحدة، وبتتشال بأكتر من طريقة ---------- */
+(function splash() {
+  const el = $("splash");
+  let removed = false;
+  function remove() {
+    if (removed) return;
+    removed = true;
+    el.classList.add("gone");
+    setTimeout(() => el.remove(), 500);
+  }
+  el.addEventListener("pointerdown", remove);
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(remove, reduced ? 500 : 1600);
+  setTimeout(() => { if (el.parentNode) el.remove(); }, 4000); // أمان أخير: عمرها ما تعلّق
 })();
 
 /* ============================================================
@@ -258,68 +322,353 @@ function renderHistory() {
   const list = loadHistory();
   $("history").hidden = list.length === 0;
   $("historyList").innerHTML = list.slice(0, 5).map((row) =>
-    '<div class="hist-row"><span class="count">' + row.count + '</span>' +
+    '<div class="hist-row"><span class="count">' + row.count + ' <small>قطعة</small></span>' +
     '<span class="when">' + row.when + "</span></div>"
   ).join("");
 }
 $("clearHistory").onclick = () => { saveHistory([]); renderHistory(); };
 renderHistory();
 
+/*TRACKING-BEGIN*/
+/* ============================================================
+   التتبّع ومنع التكرار (منطق نقي من غير DOM عشان يتجرّب لوحده)
+   - الإحداثيات موحّدة: عرض الكادر دايمًا 640 وحدة مهما كان
+     مقاس تشغيل الموديل، فالأحجام قابلة للمقارنة بين المسح
+     السريع والمسح الدقيق.
+   - كل قطعة ليها مكان في «العالم» (الرف كله) وبصمة لون،
+     وبتفضل محفوظة طول الجرد.
+   ============================================================ */
+function createTracker() {
+  return { counted: [], tentative: [], offset: { x: 0, y: 0 }, nextNumber: 1 };
+}
+
+/* عدد اللقطات الكاملة المطلوبة للتأكيد حسب ثقة الموديل:
+   الثقة العالية تتأكد بسرعة، والضعيفة لازم تثبت نفسها. */
+function hitsNeeded(score) {
+  if (score >= 0.40) return 2;
+  if (score >= 0.25) return 3;
+  if (score >= 0.18) return 4;
+  return 5;
+}
+
+/* بُعد بصمة اللون: 0 = نفس الشكل، 1 = مختلف تمامًا */
+function signatureDistance(a, b) {
+  if (!a || !b) return 0.5;
+  let inter = 0;
+  for (let i = 0; i < a.length; i++) inter += Math.min(a[i], b[i]);
+  return 1 - inter;
+}
+function blendSignature(track, sig, weight) {
+  if (!sig) return;
+  if (!track.sig) { track.sig = sig.slice(); return; }
+  for (let i = 0; i < track.sig.length; i++)
+    track.sig[i] = track.sig[i] * (1 - weight) + sig[i] * weight;
+}
+
+function medianOf(values) {
+  const s = values.slice().sort((a, b) => a - b);
+  return s[s.length >> 1];
+}
+
+/* متجه أقرب جار: بيوصف ترتيب القطع جنب بعض، فالقطع المتشابهة
+   المتجاورة ما تتلخبطش ولا تتدمج في واحدة. */
+function nearestNeighborVector(points, index) {
+  let best = null, bestDist = Infinity;
+  for (let i = 0; i < points.length; i++) {
+    if (i === index) continue;
+    const dx = points[i].x - points[index].x, dy = points[i].y - points[index].y;
+    const d = dx * dx + dy * dy;
+    if (d < bestDist) { bestDist = d; best = { x: dx, y: dy }; }
+  }
+  return best;
+}
+
+/* مطابقة جشعة بأقل تكلفة: مكان + حجم + بصمة لون + ترتيب الجيران.
+   بتسمح بتغيّر كبير في الحجم (قرب/بعد/زاوية) طالما الشكل والمكان
+   بيقولوا إنها نفس القطعة. */
+function matchDetections(dets, tracks, countedPoints) {
+  const detPoints = dets.map((d) => ({ x: d.wx, y: d.wy }));
+  const trackPoints = tracks.map((t) => ({ x: t.wx, y: t.wy }));
+  const pairs = [];
+  dets.forEach((det, di) => {
+    const detNeighbor = dets.length > 1 ? nearestNeighborVector(detPoints, di) : null;
+    tracks.forEach((track, ti) => {
+      const dist = Math.hypot(track.wx - det.wx, track.wy - det.wy);
+      const minDim = Math.min(track.bw, track.bh, det.bw, det.bh);
+      const radius = Math.max(track.counted ? 44 : 32, (track.counted ? 1.15 : 0.85) * minDim);
+      if (dist > radius) return;
+      const sizeDiff = Math.abs(Math.log(det.bw / track.bw)) + Math.abs(Math.log(det.bh / track.bh));
+      if (sizeDiff > 1.7) return;
+      const appDist = signatureDistance(track.sig, det.sig);
+      if (appDist > 0.88 && dist > radius * 0.35) return; // شكل مختلف ومكان مش قريب قوي
+      let layoutPenalty = 0;
+      if (track.counted && detNeighbor && countedPoints && countedPoints.length > 1) {
+        const trackNeighbor = nearestNeighborVector(countedPoints, track.countedIndex);
+        if (trackNeighbor) {
+          const diff = Math.hypot(trackNeighbor.x - detNeighbor.x, trackNeighbor.y - detNeighbor.y);
+          layoutPenalty = Math.min(0.4, diff / Math.max(90, Math.hypot(trackNeighbor.x, trackNeighbor.y)) * 0.4);
+        }
+      }
+      const cost = 0.9 * (dist / radius) + 0.22 * sizeDiff + 0.85 * appDist + layoutPenalty;
+      pairs.push({ di, ti, cost, dist, radius, appDist });
+    });
+  });
+  pairs.sort((a, b) => a.cost - b.cost);
+  const usedDet = new Set(), usedTrack = new Set(), matches = [];
+  for (const p of pairs) {
+    if (usedDet.has(p.di) || usedTrack.has(p.ti)) continue;
+    usedDet.add(p.di); usedTrack.add(p.ti);
+    matches.push(p);
+  }
+  return { matches, pairs };
+}
+
+function confirmTrack(state, track) {
+  track.counted = true;
+  track.number = state.nextNumber++;
+  state.tentative = state.tentative.filter((t) => t !== track);
+  state.counted.push(track);
+}
+
+/* تحديث التتبّع بلقطة مكتشفات واحدة.
+   dets: [{box:[x1,y1,x2,y2], score, sig}] بإحداثيات الكادر الموحّدة.
+   بيرجع المكتشفات مربوطة بقطعها، وهل فيه حالة غامضة ولا لأ. */
+function updateTracker(state, dets, frameW, frameH) {
+  const toWorld = (list) => list.map((d) => {
+    const [x1, y1, x2, y2] = d.box;
+    return {
+      box: d.box, score: d.score, sig: d.sig,
+      bw: x2 - x1, bh: y2 - y1,
+      wx: (x1 + x2) / 2 + state.offset.x,
+      wy: (y1 + y2) / 2 + state.offset.y,
+      whole: x1 > 5 && y1 > 5 && x2 < frameW - 5 && y2 < frameH - 5,
+      track: null
+    };
+  });
+  let world = toWorld(dets);
+
+  /* تصحيح انحراف الخريطة وتغيّر المسافة: لو قطع متعدّدة ظهرت
+     مزاحة أو مكبّرة كلها بنفس المقدار، يبقى الكاميرا هي اللي
+     اتحركت، فنصلّح الخريطة بدل ما نعدّ القطع من جديد. */
+  state.counted.forEach((t, i) => { t.countedIndex = i; });
+  const countedPoints = state.counted.map((t) => ({ x: t.wx, y: t.wy }));
+  if (state.counted.length >= 2 && world.length >= 2) {
+    const first = matchDetections(world, state.counted, countedPoints).matches;
+    if (first.length >= 2) {
+      const ex = medianOf(first.map((m) => state.counted[m.ti].wx - world[m.di].wx));
+      const ey = medianOf(first.map((m) => state.counted[m.ti].wy - world[m.di].wy));
+      const ratio = medianOf(first.map((m) => {
+        const t = state.counted[m.ti], d = world[m.di];
+        return Math.sqrt((d.bw * d.bh) / Math.max(1, t.bw * t.bh));
+      }));
+      let changed = false;
+      if (ratio > 0.62 && ratio < 1.6 && Math.abs(Math.log(ratio)) > 0.09) {
+        // الكاميرا قرّبت أو بعدت: نكبّر/نصغّر الخريطة حوالين مركز الكادر
+        const cx = frameW / 2 + state.offset.x, cy = frameH / 2 + state.offset.y;
+        for (const t of state.counted.concat(state.tentative)) {
+          t.wx = cx + (t.wx - cx) * ratio;
+          t.wy = cy + (t.wy - cy) * ratio;
+          t.bw *= ratio; t.bh *= ratio;
+        }
+        changed = true;
+      }
+      if ((Math.abs(ex) > 1.5 || Math.abs(ey) > 1.5) && Math.abs(ex) < 80 && Math.abs(ey) < 80) {
+        state.offset.x += ex; state.offset.y += ey;
+        for (const t of state.tentative) { t.wx += ex; t.wy += ey; }
+        changed = true;
+      }
+      if (changed) {
+        world = toWorld(dets);
+        state.counted.forEach((t, i) => { t.countedIndex = i; });
+      }
+    }
+  }
+
+  const all = state.counted.concat(state.tentative);
+  const pointsNow = state.counted.map((t) => ({ x: t.wx, y: t.wy }));
+  const { matches, pairs } = matchDetections(world, all, pointsNow);
+  const matchedTracks = new Set();
+  let ambiguous = false;
+
+  for (const m of matches) {
+    const det = world[m.di], track = all[m.ti];
+    det.track = track;
+    matchedTracks.add(track);
+    track.missed = 0;
+    track.bestScore = Math.max(track.bestScore || 0, det.score);
+    if (!track.counted) {
+      track.wx = track.wx * 0.45 + det.wx * 0.55;
+      track.wy = track.wy * 0.45 + det.wy * 0.55;
+      track.bw = track.bw * 0.5 + det.bw * 0.5;
+      track.bh = track.bh * 0.5 + det.bh * 0.5;
+      blendSignature(track, det.sig, 0.35);
+      if (det.whole) track.hits++;
+      const need = hitsNeeded(track.bestScore) + (track.everAmbiguous ? 3 : 0);
+      if (det.whole && track.hits >= need) confirmTrack(state, track);
+    } else {
+      // القطعة المتعدّدة: نحدّث بصمتها وحجمها ببطء عشان تفضل
+      // متعرّفة عليها من زوايا ومسافات مختلفة، من غير ما تتعدّ تاني
+      if (det.whole) {
+        blendSignature(track, det.sig, 0.12);
+        track.bw = track.bw * 0.85 + det.bw * 0.15;
+        track.bh = track.bh * 0.85 + det.bh * 0.15;
+      }
+    }
+  }
+
+  /* قطع جديدة: لو مكتشف ممكن يكون قطعة متعدّدة أصلًا (قريب منها
+     أو شبهها) ما يتأكدش بسرعة؛ لازم يثبت إنه قطعة مستقلة فعلًا
+     على كذا لقطة، وإلا نقول إننا مش متأكدين بدل ما نعدّ غلط. */
+  for (const det of world) {
+    if (det.track || !det.whole) continue;
+    let risky = false;
+    for (const p of pairs) {
+      if (p.di !== world.indexOf(det)) continue;
+      if (all[p.ti] && all[p.ti].counted && (p.dist < p.radius * 1.7 || p.appDist < 0.3)) risky = true;
+    }
+    if (!risky) {
+      for (const t of state.counted) {
+        const dist = Math.hypot(t.wx - det.wx, t.wy - det.wy);
+        const near = Math.max(70, 1.5 * Math.min(t.bw, t.bh, det.bw, det.bh));
+        if (dist < near && signatureDistance(t.sig, det.sig) < 0.45) { risky = true; break; }
+      }
+    }
+    const track = {
+      wx: det.wx, wy: det.wy, bw: det.bw, bh: det.bh,
+      sig: det.sig ? det.sig.slice() : null,
+      hits: 1, missed: 0, counted: false, number: 0,
+      bestScore: det.score, everAmbiguous: risky
+    };
+    if (risky) ambiguous = true;
+    state.tentative.push(track);
+    det.track = track;
+    matchedTracks.add(track);
+  }
+  if (state.tentative.some((t) => t.everAmbiguous && t.hits < hitsNeeded(t.bestScore) + 3 && t.missed === 0))
+    ambiguous = true;
+
+  // اللي اختفى: المؤقت بيتنسي بعد حوالي 12 لقطة، والمتعدّد عمره ما بيتنسي
+  state.tentative = state.tentative.filter((t) => {
+    if (!matchedTracks.has(t)) t.missed++;
+    return t.missed <= 12;
+  });
+
+  return { dets: world, ambiguous };
+}
+/*TRACKING-END*/
+
 /* ============================================================
    حالة الجرد
-   - counted: قطع اتأكدت واتعدّت، مكانها محفوظ بإحداثيات
-     "العالم" (الرف كله) ومبتتمسحش غير بجرد جديد، فلو رجعت
-     عليها الكاميرا بتتعرف عليها بدل ما تعدّها تاني.
-   - tentative: قطع لسه بتتأكد، لازم تبان كاملة 3 لقطات.
-   - offset: مكان الكادر الحالي جوه إحداثيات العالم.
    ============================================================ */
-let counted = [], tentative = [], offset = { x: 0, y: 0 };
+const FRAME_W = 640;                 // عرض الإحداثيات الموحّدة
+const FAST_LONG = 640;               // المسح السريع: أطول ضلع (مستطيل على قد الكادر)
+const DEEP_LONG = 736;               // المسح الدقيق وقت الثبات
+const FAST_MIN_SCORE = 0.15;         // حد ثابت مضبوط بالتجربة، من غير سلايدر
+const DEEP_MIN_SCORE = 0.12;
+const MODEL_URL = "https://huggingface.co/unileon-robotics/YOLO11-ONNX/resolve/main/dynamic/yolo11n.onnx";
+
+let tracker = createTracker();
 let prevGray = null, paused = false, running = false, session = null;
-let inputW = 640, inputH = 640, inputName = "images", outputName = "output0";
+let inputName = "images", outputName = "output0";
+let stillFrames = 0, lastDeepScan = 0, deepScanning = false;
 
 function resetCount() {
-  counted = []; tentative = []; offset = { x: 0, y: 0 }; prevGray = null;
+  tracker = createTracker();
+  prevGray = null; stillFrames = 0; lastDeepScan = 0;
   $("totalNum").textContent = "0";
   $("inFrameNum").textContent = "0";
   ctx.clearRect(0, 0, overlay.width, overlay.height);
-  setStatus("وجّه الكاميرا على أول الرف وامشِ ببطء", false);
+  setStatus("وجّه الكاميرا على أول الرف وامشِ ببطء", "");
 }
-function setStatus(text, lost) {
+function setStatus(text, kind) {
   const el = $("status");
   el.textContent = text;
-  el.classList.toggle("lost", !!lost);
+  el.className = kind || "";
 }
 
 /* ============================================================
-   تقدير حركة الكاميرا بمطابقة كتل (block matching) على نسخة
-   صغيرة رمادية من اللقطة: بحث خشن ثم تنعيم حوالين الأحسن.
-   بيرجع إزاحة المشهد (dx, dy) ومتوسط الخطأ e.
+   الإرشاد الصوتي بالعربي: بينبّه لو فيه قطعة لسه ما اتعدّتش
+   أو لو تُهنا. بيشتغل بس بعد ما تدوس «ابدأ الجرد»، وبحد أقصى
+   تنبيه كل 6 ثواني عشان ما يبقاش إزعاج، وليه زرار كتم.
+   لو مفيش صوت عربي على الجهاز، بيطلع تنبيه قصير بدل الكلام.
+   ============================================================ */
+let voiceOn = true, audioCtx = null;
+const lastSpokeAt = {};
+function initVoice() {
+  try {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext))
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  } catch (e) { /* الصوت اختياري */ }
+  if ("speechSynthesis" in window) speechSynthesis.getVoices();
+}
+function beep() {
+  if (!audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.25);
+  } catch (e) { /* تجاهل */ }
+}
+function speak(kind, text) {
+  if (!voiceOn) return;
+  const now = performance.now();
+  if (lastSpokeAt[kind] && now - lastSpokeAt[kind] < 6000) return;
+  lastSpokeAt[kind] = now;
+  if ("speechSynthesis" in window) {
+    const voices = speechSynthesis.getVoices();
+    const arabic = voices.find((v) => /^ar[-_]/i.test(v.lang) && /EG/i.test(v.lang))
+      || voices.find((v) => /^ar[-_]/i.test(v.lang));
+    if (arabic) {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.voice = arabic;
+      utter.lang = arabic.lang;
+      utter.rate = 1.02;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utter);
+      return;
+    }
+  }
+  beep(); // مفيش صوت عربي: تنبيه قصير والرسالة باينة على الشاشة
+}
+$("voiceBtn").onclick = () => {
+  voiceOn = !voiceOn;
+  $("voiceBtn").setAttribute("aria-pressed", String(voiceOn));
+  $("voiceLbl").textContent = voiceOn ? "الإرشاد الصوتي: شغال" : "الإرشاد الصوتي: مقفول";
+  if (!voiceOn && "speechSynthesis" in window) speechSynthesis.cancel();
+};
+
+/* ============================================================
+   تقدير حركة الكاميرا بمطابقة كتل على نسخة رمادية صغيرة
+   (96 بكسل عرض) — بحث خشن ثم تنعيم، وخطوات واسعة للسرعة.
    ============================================================ */
 function matchError(cur, prev, w, h, dx, dy) {
   let sum = 0, n = 0;
   const y0 = Math.max(0, dy), y1 = Math.min(h, h + dy);
   const x0 = Math.max(0, dx), x1 = Math.min(w, w + dx);
-  for (let y = y0; y < y1; y += 3) {
+  for (let y = y0; y < y1; y += 2) {
     const rowCur = y * w, rowPrev = (y - dy) * w - dx;
-    for (let x = x0; x < x1; x += 3) {
+    for (let x = x0; x < x1; x += 2) {
       sum += Math.abs(cur[rowCur + x] - prev[rowPrev + x]);
       n++;
     }
   }
-  return n > 120 ? sum / n : Infinity;
+  return n > 200 ? sum / n : Infinity;
 }
 function estimateMotion(cur, prev, w, h) {
   let best = { e: Infinity, x: 0, y: 0 };
-  // بحث خشن بخطوة 4
-  for (let dy = -32; dy <= 32; dy += 4)
-    for (let dx = -44; dx <= 44; dx += 4) {
+  const rangeX = Math.round(w * 0.30), rangeY = Math.round(h * 0.22);
+  for (let dy = -rangeY; dy <= rangeY; dy += 3)
+    for (let dx = -rangeX; dx <= rangeX; dx += 3) {
       const e = matchError(cur, prev, w, h, dx, dy);
       if (e < best.e) best = { e, x: dx, y: dy };
     }
-  // تنعيم بخطوة 1 حوالين الأحسن
   const cx = best.x, cy = best.y;
-  for (let dy = cy - 3; dy <= cy + 3; dy++)
-    for (let dx = cx - 3; dx <= cx + 3; dx++) {
+  for (let dy = cy - 2; dy <= cy + 2; dy++)
+    for (let dx = cx - 2; dx <= cx + 2; dx++) {
       const e = matchError(cur, prev, w, h, dx, dy);
       if (e < best.e) best = { e, x: dx, y: dy };
     }
@@ -327,59 +676,69 @@ function estimateMotion(cur, prev, w, h) {
 }
 
 /* ============================================================
-   تجهيز اللقطة للموديل: letterbox في النص بحشو رمادي 114،
-   من غير ما نمطّ الصورة، وبنعرف نرجّع المربعات لمكانها.
+   تجهيز اللقطة للموديل وتشغيله
+   مدخل مستطيل على قد نسبة أبعاد الكادر (أسرع من المربع
+   وبيضيّع بكسلات أقل في الحشو)، وكل المقاسات مضاعفات 32.
    ============================================================ */
 const inputCanvas = document.createElement("canvas");
 const inputCtx = inputCanvas.getContext("2d", { willReadFrequently: true });
 const smallCanvas = document.createElement("canvas");
 const smallCtx = smallCanvas.getContext("2d", { willReadFrequently: true });
+let tensorBuffer = null;
 
-function prepareFrame() {
-  const vw = video.videoWidth, vh = video.videoHeight;
-  // صندوق العرض بنفس نسبة أبعاد الكاميرا عشان المربعات تظبط عليها
-  const view = $("view");
-  const ratio = vw + " / " + vh;
-  if (view.style.aspectRatio !== ratio) view.style.aspectRatio = ratio;
-
-  const scale = Math.min(inputW / vw, inputH / vh);
-  const w = Math.round(vw * scale), h = Math.round(vh * scale);
-  const padX = Math.round((inputW - w) / 2), padY = Math.round((inputH - h) / 2);
-
-  inputCanvas.width = inputW; inputCanvas.height = inputH;
-  inputCtx.fillStyle = "rgb(114,114,114)";
-  inputCtx.fillRect(0, 0, inputW, inputH);
-  inputCtx.drawImage(video, padX, padY, w, h);
-
-  // نسخة صغيرة رمادية لتقدير حركة الكاميرا (ربع الحجم)
-  const sw = Math.max(8, Math.round(w / 4)), sh = Math.max(8, Math.round(h / 4));
-  smallCanvas.width = sw; smallCanvas.height = sh;
-  smallCtx.drawImage(inputCanvas, padX, padY, w, h, 0, 0, sw, sh);
-  const px = smallCtx.getImageData(0, 0, sw, sh).data;
-  const gray = new Float32Array(sw * sh);
-  for (let i = 0; i < gray.length; i++)
-    gray[i] = (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 3;
-
-  return { w, h, padX, padY, sw, sh, gray };
+function inputSizeFor(srcW, srcH, longSide) {
+  const scale = longSide / Math.max(srcW, srcH);
+  const round32 = (v) => Math.max(32, Math.round(v / 32) * 32);
+  return { iw: round32(srcW * scale), ih: round32(srcH * scale) };
 }
 
-function frameToTensor() {
-  const data = inputCtx.getImageData(0, 0, inputW, inputH).data;
-  const n = inputW * inputH, tensor = new Float32Array(3 * n);
-  for (let i = 0; i < n; i++) {
-    tensor[i] = data[i * 4] / 255;
-    tensor[n + i] = data[i * 4 + 1] / 255;
-    tensor[2 * n + i] = data[i * 4 + 2] / 255;
+/* رسم جزء من الكاميرا (أو الكادر كله) في مدخل الموديل */
+function prepareInput(sx, sy, sw, sh, iw, ih) {
+  if (inputCanvas.width !== iw || inputCanvas.height !== ih) {
+    inputCanvas.width = iw; inputCanvas.height = ih;
   }
-  return new ort.Tensor("float32", tensor, [1, 3, inputH, inputW]);
+  const scale = Math.min(iw / sw, ih / sh);
+  const w = Math.round(sw * scale), h = Math.round(sh * scale);
+  const padX = Math.round((iw - w) / 2), padY = Math.round((ih - h) / 2);
+  inputCtx.fillStyle = "rgb(114,114,114)";
+  inputCtx.fillRect(0, 0, iw, ih);
+  inputCtx.drawImage(video, sx, sy, sw, sh, padX, padY, w, h);
+  const imageData = inputCtx.getImageData(0, 0, iw, ih);
+  return { iw, ih, scale, padX, padY, sx, sy, pixels: imageData.data };
 }
 
-/* ============================================================
-   قراءة خرج YOLO: بيقبل [1, channels, N] أو [1, N, channels]
-   و channels = 4 + عدد الأصناف. أي حاجة مكتشفة = قطعة،
-   ما عدا الأشخاص (صنف person رقم 0 في COCO) مبيتعدّوش.
-   وبنعمل NMS بـ IoU = 0.45.
-   ============================================================ */
+function frameToTensor(prep) {
+  const { iw, ih, pixels } = prep;
+  const n = iw * ih;
+  if (!tensorBuffer || tensorBuffer.length < 3 * n) tensorBuffer = new Float32Array(3 * n);
+  const tensor = tensorBuffer.subarray(0, 3 * n);
+  for (let i = 0; i < n; i++) {
+    tensor[i] = pixels[i * 4] / 255;
+    tensor[n + i] = pixels[i * 4 + 1] / 255;
+    tensor[2 * n + i] = pixels[i * 4 + 2] / 255;
+  }
+  return new ort.Tensor("float32", tensor, [1, 3, ih, iw]);
+}
+
+/* بصمة لون القطعة: هيستوجرام 4×4×4 من عيّنة جوه المربع */
+function colorSignature(prep, x1, y1, x2, y2) {
+  const { iw, ih, pixels } = prep;
+  const hist = new Array(64).fill(0);
+  const steps = 9;
+  let total = 0;
+  for (let gy = 0; gy < steps; gy++) {
+    const y = Math.min(ih - 1, Math.max(0, Math.round(y1 + (y2 - y1) * (gy + 0.5) / steps)));
+    for (let gx = 0; gx < steps; gx++) {
+      const x = Math.min(iw - 1, Math.max(0, Math.round(x1 + (x2 - x1) * (gx + 0.5) / steps)));
+      const p = (y * iw + x) * 4;
+      hist[((pixels[p] >> 6) << 4) | ((pixels[p + 1] >> 6) << 2) | (pixels[p + 2] >> 6)]++;
+      total++;
+    }
+  }
+  for (let i = 0; i < 64; i++) hist[i] /= total;
+  return hist;
+}
+
 function iou(a, b) {
   const iw = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]));
   const ih = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
@@ -387,11 +746,21 @@ function iou(a, b) {
   const union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter;
   return union > 0 ? inter / union : 0;
 }
+function suppressDuplicates(found) {
+  found.sort((a, b) => b.score - a.score);
+  const kept = [];
+  for (const f of found) {
+    if (kept.length >= 300) break;
+    if (kept.every((q) => iou(q.box, f.box) < 0.45)) kept.push(f);
+  }
+  return kept;
+}
 
-function parseDetections(output, frame) {
+/* قراءة خرج YOLO وتحويله لإحداثيات الكادر الموحّدة (عرض 640).
+   أي حاجة مكتشفة = قطعة، ما عدا الأشخاص. */
+function parseDetections(output, prep, minScore) {
   const dims = output.dims, data = output.data;
   if (!dims || dims.length !== 3) return [];
-  // تحديد الاتجاه: البعد الأصغر هو القنوات
   const channelsFirst = dims[1] <= dims[2];
   const channels = channelsFirst ? dims[1] : dims[2];
   const count = channelsFirst ? dims[2] : dims[1];
@@ -401,12 +770,11 @@ function parseDetections(output, frame) {
     ? (i, k) => data[k * count + i]
     : (i, k) => data[i * channels + k];
 
-  // لو الإحداثيات متطبّعة (0..1) نحوّلها لبكسل
   let maxCx = 0;
   for (let i = 0; i < count; i += 7) maxCx = Math.max(maxCx, Math.abs(at(i, 0)));
-  const normX = maxCx <= 2 ? inputW : 1, normY = maxCx <= 2 ? inputH : 1;
+  const normX = maxCx <= 2 ? prep.iw : 1, normY = maxCx <= 2 ? prep.ih : 1;
+  const toFrame = FRAME_W / video.videoWidth;
 
-  const minScore = Number($("conf").value) / 100;
   const found = [];
   for (let i = 0; i < count; i++) {
     let score = 0, bestClass = -1;
@@ -418,211 +786,191 @@ function parseDetections(output, frame) {
     if (classes > 1 && bestClass === 0) continue; // شخص: ما يتعدّش
     const cx = at(i, 0) * normX, cy = at(i, 1) * normY;
     const bw = at(i, 2) * normX, bh = at(i, 3) * normY;
-    if (!(bw > 2 && bh > 2)) continue;
-    // من إحداثيات الموديل لإحداثيات محتوى الكادر (شيل الحشو)
-    const box = [
-      cx - bw / 2 - frame.padX, cy - bh / 2 - frame.padY,
-      cx + bw / 2 - frame.padX, cy + bh / 2 - frame.padY
-    ];
-    found.push({ box, score });
-  }
-  found.sort((a, b) => b.score - a.score);
-  const kept = [];
-  for (const f of found) {
-    if (kept.length >= 300) break;
-    if (kept.every((q) => iou(q.box, f.box) < 0.45)) kept.push(f);
-  }
-  return kept;
-}
-
-/* ============================================================
-   مطابقة القطع المكتشفة بالذاكرة (إحداثيات العالم) ومنع التكرار
-   ============================================================ */
-function toWorldDetections(detections, frame) {
-  return detections.map((d) => {
-    const [x1, y1, x2, y2] = d.box;
-    const bw = x2 - x1, bh = y2 - y1;
-    return {
-      box: d.box, bw, bh,
-      wx: (x1 + x2) / 2 + offset.x,
-      wy: (y1 + y2) / 2 + offset.y,
-      // كاملة = مش مقصوصة على حرف الكادر
-      whole: x1 > 4 && y1 > 4 && x2 < frame.w - 4 && y2 < frame.h - 4,
-      track: null
-    };
-  });
-}
-
-/* مطابقة جشعة (greedy) بأقرب مسافة متطبّعة، مع شرط تشابه الحجم */
-function matchTracks(dets, tracks) {
-  const pairs = [];
-  dets.forEach((d, di) => {
-    tracks.forEach((t, ti) => {
-      const dist = Math.hypot(t.wx - d.wx, t.wy - d.wy);
-      const radius = Math.max(26, 0.75 * Math.max(Math.min(t.bw, t.bh), Math.min(d.bw, d.bh)));
-      if (dist > radius) return;
-      const sizeDiff = Math.abs(Math.log(d.bw / t.bw)) + Math.abs(Math.log(d.bh / t.bh));
-      if (sizeDiff > 1.1) return; // حجم مختلف قوي: غالبًا قطعة تانية
-      pairs.push({ di, ti, cost: dist / radius + 0.3 * sizeDiff });
+    if (!(bw > 3 && bh > 3)) continue;
+    // من إحداثيات الموديل لإحداثيات الكاميرا ثم للإحداثيات الموحّدة
+    const vx1 = (cx - bw / 2 - prep.padX) / prep.scale + prep.sx;
+    const vy1 = (cy - bh / 2 - prep.padY) / prep.scale + prep.sy;
+    const vx2 = (cx + bw / 2 - prep.padX) / prep.scale + prep.sx;
+    const vy2 = (cy + bh / 2 - prep.padY) / prep.scale + prep.sy;
+    found.push({
+      box: [vx1 * toFrame, vy1 * toFrame, vx2 * toFrame, vy2 * toFrame],
+      score,
+      sig: colorSignature(prep, cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2)
     });
-  });
-  pairs.sort((a, b) => a.cost - b.cost);
-  const usedDet = new Set(), usedTrack = new Set(), matches = [];
-  for (const p of pairs) {
-    if (usedDet.has(p.di) || usedTrack.has(p.ti)) continue;
-    usedDet.add(p.di); usedTrack.add(p.ti);
-    matches.push(p);
   }
-  return matches;
+  return found;
 }
 
-function median(values) {
-  const sorted = values.slice().sort((a, b) => a - b);
-  return sorted[sorted.length >> 1];
+async function detectRegion(sx, sy, sw, sh, longSide, minScore) {
+  const { iw, ih } = inputSizeFor(sw, sh, longSide);
+  const prep = prepareInput(sx, sy, sw, sh, iw, ih);
+  const feeds = {};
+  feeds[inputName] = frameToTensor(prep);
+  const results = await session.run(feeds);
+  return parseDetections(results[outputName], prep, minScore);
 }
 
-function updateTracks(detections, frame) {
-  let dets = toWorldDetections(detections, frame);
-
-  /* تصحيح انحراف الخريطة: لو قطع متعدّدة قبل كده ظهرت مزاحة
-     كلها بنفس المقدار، يبقى تقدير الحركة غلط شوية فنصلّحه
-     بوسيط الإزاحة، وبعدين نعيد المطابقة من الأول. */
-  const firstMatches = matchTracks(dets, counted);
-  if (firstMatches.length >= 2) {
-    const ex = median(firstMatches.map((m) => counted[m.ti].wx - dets[m.di].wx));
-    const ey = median(firstMatches.map((m) => counted[m.ti].wy - dets[m.di].wy));
-    if ((Math.abs(ex) > 1 || Math.abs(ey) > 1) && Math.abs(ex) < 70 && Math.abs(ey) < 70) {
-      offset.x += ex; offset.y += ey;
-      tentative.forEach((t) => { t.wx += ex; t.wy += ey; });
-      dets = toWorldDetections(detections, frame);
-    }
+/* المسح الدقيق وقت الثبات: الكادر كله بمقاس أكبر + 3 شرايح
+   متداخلة على المحور الطويل، فالقطع الصغيرة والزحمة تبان.
+   النتائج بتندمج في نفس خريطة التتبّع فمفيش عدّ مكرر. */
+async function deepScan() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  let all = await detectRegion(0, 0, vw, vh, DEEP_LONG, DEEP_MIN_SCORE);
+  const portrait = vh >= vw;
+  const longLen = portrait ? vh : vw;
+  const tileLen = Math.round(longLen * 0.5);
+  for (const start of [0, Math.round(longLen * 0.25), longLen - tileLen]) {
+    const region = portrait ? [0, start, vw, tileLen] : [start, 0, tileLen, vh];
+    const part = await detectRegion(region[0], region[1], region[2], region[3], 640, DEEP_MIN_SCORE);
+    all = all.concat(part);
   }
-
-  const all = counted.concat(tentative);
-  const matches = matchTracks(dets, all);
-  const matchedTracks = new Set();
-
-  for (const m of matches) {
-    const det = dets[m.di], track = all[m.ti];
-    det.track = track;
-    matchedTracks.add(track);
-    track.missed = 0;
-    if (!track.counted) {
-      // تحديث مكان وحجم القطعة اللي لسه بتتأكد
-      track.wx = track.wx * 0.5 + det.wx * 0.5;
-      track.wy = track.wy * 0.5 + det.wy * 0.5;
-      track.bw = track.bw * 0.5 + det.bw * 0.5;
-      track.bh = track.bh * 0.5 + det.bh * 0.5;
-      if (det.whole) track.hits++;
-      if (track.hits >= 3 && det.whole) confirmTrack(track);
-    }
-  }
-
-  // قطع جديدة: تبدأ التأكيد بس لو باينة كاملة
-  for (const det of dets) {
-    if (det.track || !det.whole) continue;
-    const track = {
-      wx: det.wx, wy: det.wy, bw: det.bw, bh: det.bh,
-      hits: 1, missed: 0, counted: false, number: 0
-    };
-    tentative.push(track);
-    det.track = track;
-    matchedTracks.add(track);
-  }
-
-  // اللي اختفى: المؤقت بيتنسي بعد حوالي 10 لقطات، والمتعدّد لأ
-  tentative = tentative.filter((t) => {
-    if (!matchedTracks.has(t)) t.missed++;
-    return t.missed <= 10;
-  });
-
-  return dets;
+  return suppressDuplicates(all);
 }
 
-function confirmTrack(track) {
-  track.counted = true;
-  track.number = counted.length + 1;
-  tentative = tentative.filter((t) => t !== track);
-  counted.push(track);
-  $("totalNum").textContent = String(counted.length);
-  if (navigator.vibrate) navigator.vibrate(25);
-}
-
-/* رسم المربعات: أخضر برقم للمتعدّدة، دهبي للي لسه بتتأكد */
-function drawDetections(dets, frame) {
-  if (overlay.width !== frame.w || overlay.height !== frame.h) {
-    overlay.width = frame.w; overlay.height = frame.h;
+/* رسم المربعات: أخضر برقم للمتعدّدة، وبرتقالي للي لسه بتتأكد.
+   القطعة المتعدّدة اللي مش باينة في اللقطة دي بس مكانها جوه
+   الكادر بتترسم بخط متقطع في مكانها المحفوظ، فالمربع يفضل
+   لازق عليها وما يختفيش. */
+function drawDetections(dets, frameH) {
+  if (overlay.width !== FRAME_W || overlay.height !== Math.round(frameH)) {
+    overlay.width = FRAME_W; overlay.height = Math.round(frameH);
   }
-  ctx.clearRect(0, 0, frame.w, frame.h);
-  ctx.lineWidth = Math.max(3, frame.w / 200);
-  ctx.font = "800 " + Math.max(18, frame.w / 26) + "px Tajawal, sans-serif";
+  ctx.clearRect(0, 0, FRAME_W, frameH);
+  ctx.lineWidth = 3.5;
+  ctx.font = "800 22px Tajawal, sans-serif";
   ctx.textBaseline = "middle";
 
+  const drawn = new Set();
   for (const det of dets) {
     const [x1, y1, x2, y2] = det.box;
     const isCounted = det.track && det.track.counted;
-    ctx.strokeStyle = isCounted ? "#4ade80" : "#e0aa4f";
-    ctx.setLineDash(det.whole ? [] : [8, 6]);
+    if (isCounted) drawn.add(det.track);
+    ctx.strokeStyle = isCounted ? "#16a34a" : "#d97706";
+    ctx.setLineDash(det.whole ? [] : [9, 7]);
     ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
     ctx.setLineDash([]);
-    if (isCounted) {
-      const label = String(det.track.number);
-      const tw = ctx.measureText(label).width + 16, th = Math.max(26, frame.w / 20);
-      const bx = Math.min(Math.max(x1, 0), frame.w - tw), by = Math.max(0, y1 - th);
-      ctx.fillStyle = "#22c55e";
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(bx, by, tw, th, 8); else ctx.rect(bx, by, tw, th);
-      ctx.fill();
-      ctx.fillStyle = "#052e12";
-      ctx.textAlign = "center";
-      ctx.fillText(label, bx + tw / 2, by + th / 2 + 1);
-    }
+    if (isCounted) drawNumberBadge(det.track.number, x1, y1);
   }
+
+  for (const track of tracker.counted) {
+    if (drawn.has(track)) continue;
+    const cx = track.wx - tracker.offset.x, cy = track.wy - tracker.offset.y;
+    if (cx < -track.bw / 2 || cy < -track.bh / 2 || cx > FRAME_W + track.bw / 2 || cy > frameH + track.bh / 2) continue;
+    ctx.strokeStyle = "rgba(22,163,74,.75)";
+    ctx.setLineDash([7, 6]);
+    ctx.strokeRect(cx - track.bw / 2, cy - track.bh / 2, track.bw, track.bh);
+    ctx.setLineDash([]);
+    drawNumberBadge(track.number, cx - track.bw / 2, cy - track.bh / 2);
+  }
+}
+function drawNumberBadge(number, x, y) {
+  const label = String(number);
+  const tw = ctx.measureText(label).width + 16, th = 30;
+  const bx = Math.min(Math.max(x, 0), FRAME_W - tw), by = Math.max(0, y - th);
+  ctx.fillStyle = "#16a34a";
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(bx, by, tw, th, 8); else ctx.rect(bx, by, tw, th);
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  ctx.fillText(label, bx + tw / 2, by + th / 2 + 1);
 }
 
 /* ============================================================
    حلقة المعالجة: حركة الكاميرا أولًا، ولو تُهنا نوقف الإضافة
-   بدل ما نعدّ غلط، وبعدين تشغيل الموديل والتحديث والرسم.
+   بدل ما نعدّ غلط. وانت واقف ثابت بيعمل مسح دقيق لوحده.
    ============================================================ */
 async function processFrame() {
-  if (!video.videoWidth) return;
-  const frame = prepareFrame();
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw) return;
+  const frameH = FRAME_W * vh / vw;
+  const view = $("view");
+  const ratio = vw + " / " + vh;
+  if (view.style.aspectRatio !== ratio) view.style.aspectRatio = ratio;
 
-  if (prevGray && prevGray.length === frame.gray.length) {
-    const motion = estimateMotion(frame.gray, prevGray, frame.sw, frame.sh);
-    if (motion.e > 28) {
+  // نسخة رمادية صغيرة لتقدير الحركة
+  const sw = 96, sh = Math.max(24, Math.round(96 * vh / vw));
+  if (smallCanvas.width !== sw || smallCanvas.height !== sh) {
+    smallCanvas.width = sw; smallCanvas.height = sh;
+  }
+  smallCtx.drawImage(video, 0, 0, sw, sh);
+  const px = smallCtx.getImageData(0, 0, sw, sh).data;
+  const gray = new Float32Array(sw * sh);
+  for (let i = 0; i < gray.length; i++)
+    gray[i] = (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 3;
+
+  let motionMag = 0;
+  if (prevGray && prevGray.length === gray.length) {
+    const motion = estimateMotion(gray, prevGray, sw, sh);
+    if (motion.e > 30) {
       // المشهد اتغيّر قوي: مانضيفش حاجة ومانحدّثش اللقطة المرجعية
       // عشان الرجوع لآخر مكان يرجّعنا للخريطة.
       ctx.clearRect(0, 0, overlay.width, overlay.height);
       $("inFrameNum").textContent = "0";
-      setStatus("تُهت! ارجع ببطء لآخر مكان كنت فيه", true);
+      stillFrames = 0;
+      setStatus("تُهت! ارجع ببطء لآخر مكان كنت فيه عشان أكمّل من غير ما أعدّ غلط", "lost");
+      speak("lost", "تُهت، ارجع ببطء لآخر مكان كنت فيه");
       return;
     }
-    offset.x -= motion.x * (frame.w / frame.sw);
-    offset.y -= motion.y * (frame.h / frame.sh);
+    tracker.offset.x -= motion.x * (FRAME_W / sw);
+    tracker.offset.y -= motion.y * (frameH / sh);
+    motionMag = Math.hypot(motion.x * (FRAME_W / sw), motion.y * (frameH / sh));
   }
-  prevGray = frame.gray;
+  prevGray = gray;
+  stillFrames = motionMag < 2.5 ? stillFrames + 1 : 0;
 
-  const feeds = {};
-  feeds[inputName] = frameToTensor();
-  const results = await session.run(feeds);
-  const detections = parseDetections(results[outputName], frame);
-  const dets = updateTracks(detections, frame);
+  // واقف ثابت؟ مسح دقيق بالشرايح كل ثانية ونص بالكتير
+  const now = performance.now();
+  let detections, deep = false;
+  if (stillFrames >= 5 && now - lastDeepScan > 1500 && !deepScanning) {
+    deepScanning = true;
+    $("scanTag").hidden = false;
+    try {
+      detections = await deepScan();
+      deep = true;
+      lastDeepScan = performance.now();
+    } finally {
+      deepScanning = false;
+      $("scanTag").hidden = true;
+    }
+  } else {
+    detections = suppressDuplicates(await detectRegion(0, 0, vw, vh, FAST_LONG, FAST_MIN_SCORE));
+  }
 
+  const { dets, ambiguous } = updateTracker(tracker, detections, FRAME_W, frameH);
+  $("totalNum").textContent = String(tracker.counted.length);
   $("inFrameNum").textContent = String(dets.length);
-  drawDetections(dets, frame);
-  setStatus(counted.length
-    ? "الأخضر اتعدّ واتحفظ مكانه. كمّل ببطء، ولو رجعت عليه مش هيتعدّ تاني"
-    : "بدوّر على قطع… قرّب وخلّي القطعة باينة كاملة", false);
+  drawDetections(dets, frameH);
+
+  // قطعة لسه ما اتعدّتش وبتخرج من الكادر أو مقصوصة على حرفه
+  const edgeUncounted = dets.some((d) =>
+    !d.whole && d.score >= 0.18 && !(d.track && d.track.counted))
+    || tracker.tentative.some((t) => t.hits >= 2 && t.missed === 3);
+  if (edgeUncounted) {
+    setStatus("في قطعة لسه ما اتعدتش على حرف الكادر، ارجع تاني ببطء وخلّيها باينة كاملة", "warn");
+    speak("edge", "في قطعة لسه ما اتعدتش، ارجع تاني ببطء");
+  } else if (ambiguous) {
+    setStatus("فيه قطعة شبه اللي اتعدّت قبل كده، بتأكد منها الأول عشان ما أعدّهاش مرتين", "warn");
+  } else if (deep) {
+    setStatus("عملت مسح دقيق على المكان ده. كمّل ببطء أو وقّف على الزحمة", "");
+  } else if (tracker.counted.length) {
+    setStatus("الأخضر اتعدّ واتحفظ شكله ومكانه. كمّل ببطء، ولو رجعت عليه مش هيتعدّ تاني", "");
+  } else {
+    setStatus("بدوّر على قطع… قرّب وخلّي القطعة باينة كاملة، ووقّف ثانية للمسح الدقيق", "");
+  }
 }
 
 async function loop() {
   if (!running) return;
+  const started = performance.now();
   if (!paused && !document.hidden && session) {
     try { await processFrame(); }
-    catch (e) { setStatus("حصلت مشكلة أثناء العدّ: " + (e && e.message ? e.message : e), true); }
+    catch (e) { setStatus("حصلت مشكلة أثناء العدّ: " + (e && e.message ? e.message : e), "lost"); }
   }
-  setTimeout(loop, 30);
+  // إيقاع متكيّف: اللقطة اللي بعدها تبدأ بعد ما اللي قبلها تخلص،
+  // فالمعالجة عمرها ما تتراكم ولا تتأخر عن الكاميرا.
+  const elapsed = performance.now() - started;
+  setTimeout(loop, Math.max(0, 50 - elapsed));
 }
 
 /* ============================================================
@@ -641,18 +989,17 @@ async function openCamera() {
     throw new Error("المتصفح ده مش بيدعم الكاميرا هنا. افتح الصفحة من رابط HTTPS في متصفح حديث.");
   if (!video.srcObject) {
     video.srcObject = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { facingMode: "environment", width: { ideal: 960 }, height: { ideal: 540 } },
       audio: false
     });
   }
   await video.play();
 }
 
-/* تنزيل موديل YOLO11n من رابطه الثابت مع نسبة التقدم */
-const MODEL_URL = "https://huggingface.co/unileon-robotics/YOLO11-ONNX/resolve/main/dynamic/yolo11n.onnx";
+/* تنزيل الموديل مع نسبة التقدم */
 async function fetchModel(onProgress) {
   const res = await fetch(MODEL_URL);
-  if (!res.ok) throw new Error("الموديل ماتنزّلش. اتأكد من النت وجرّب تاني.");
+  if (!res.ok) throw new Error("الموديل مش متاح دلوقتي");
   const total = Number(res.headers.get("content-length")) || 0;
   if (!res.body || !res.body.getReader) return new Uint8Array(await res.arrayBuffer());
   const reader = res.body.getReader(), chunks = [];
@@ -674,7 +1021,6 @@ async function loadModel(onProgress) {
   if (typeof ort === "undefined")
     throw new Error("مكتبة الذكاء الاصطناعي ماحمّلتش. اتأكد من النت وجرّب تاني.");
   if (session) return;
-  // GitHub Pages مفيهوش COOP/COEP، فبنشتغل بخيط واحد في WASM
   ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
   ort.env.wasm.numThreads = 1;
   const bytes = await fetchModel(onProgress);
@@ -686,17 +1032,10 @@ async function loadModel(onProgress) {
   }
   inputName = session.inputNames[0] || inputName;
   outputName = session.outputNames[0] || outputName;
-  // مقاس الدخل من بيانات الموديل لو ثابت، وإلا 640 (أنسب للقطع الصغيرة)
-  try {
-    const meta = session.inputMetadata && session.inputMetadata[0];
-    const dims = meta && (meta.dimensions || meta.shape);
-    if (dims && dims.length === 4 && dims[2] > 0 && dims[3] > 0) {
-      inputH = dims[2]; inputW = dims[3];
-    }
-  } catch (e) { /* نكمل بـ 640 */ }
 }
 
 $("startBtn").onclick = async () => {
+  initVoice(); // الصوت بيبدأ من دوسة المستخدم بس
   const btn = $("startBtn"), note = $("homeNote");
   btn.disabled = true;
   note.classList.remove("error");
@@ -716,7 +1055,7 @@ $("startBtn").onclick = async () => {
     btn.textContent = "بيحمّل الموديل…";
     await loadModel((pct) => { btn.textContent = "بيحمّل الموديل… " + pct + "%"; });
   } catch (e) {
-    return homeError("الموديل ماحمّلش. اتأكد من النت وجرّب تاني.");
+    return homeError("الموديل ماحمّلش. اتأكد من النت وجرّب تاني، أول مرة بس بيحتاج ينزّل.");
   }
   $("home").hidden = true;
   $("result").hidden = true;
@@ -728,11 +1067,11 @@ $("startBtn").onclick = async () => {
 };
 
 /* ---------- أزرار شاشة الجرد ---------- */
-$("conf").oninput = () => { $("confVal").textContent = $("conf").value + "%"; };
 $("pauseBtn").onclick = () => {
   paused = !paused;
   $("pauseBtn").textContent = paused ? "كمّل العدّ" : "إيقاف مؤقت";
-  if (paused) setStatus("واقف مؤقتًا. دوس «كمّل العدّ» وانت في نفس المكان", false);
+  if (paused) setStatus("واقف مؤقتًا. دوس «كمّل العدّ» وانت في نفس المكان", "");
+  else prevGray = null; // ما نحسبش حركة وهمية من فترة الوقوف
 };
 $("resetBtn").onclick = () => { resetCount(); };
 
@@ -740,7 +1079,7 @@ $("resetBtn").onclick = () => { resetCount(); };
 let lastSaved = null;
 $("finishBtn").onclick = () => {
   const now = new Date();
-  lastSaved = { count: counted.length, when: arabicDateTime(now), at: now.toISOString() };
+  lastSaved = { count: tracker.counted.length, when: arabicDateTime(now), at: now.toISOString() };
   const list = loadHistory();
   list.unshift(lastSaved);
   saveHistory(list.slice(0, 30));
@@ -752,6 +1091,7 @@ $("finishBtn").onclick = () => {
   $("finalCount").textContent = String(lastSaved.count);
   $("savedWhen").textContent = "اتحفظ: " + lastSaved.when;
   $("copyBtn").textContent = "نسخ النتيجة";
+  speak("finish", "العدد النهائي " + lastSaved.count + " قطعة، واتحفظ");
 };
 
 $("copyBtn").onclick = async () => {
