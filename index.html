@@ -4,180 +4,330 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="Gardy Man">
-<meta name="theme-color" content="#f4f5f7">
+<meta name="theme-color" content="#0b0d10">
 <link rel="icon" href="data:,">
 <title>Gardy Man — جردي مان</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    color-scheme:light;
-    --bg:#f4f5f7; --surface:#ffffff; --ink:#171a1f; --mute:#5f6672;
-    --line:#e2e5ea; --accent:#0f766e; --accent-dark:#0b5e57;
-    --accent-soft:#e6f2f0; --green:#16a34a; --red:#dc2626; --amber:#b45309;
-    --shadow:0 1px 2px rgba(16,24,40,.05),0 4px 16px rgba(16,24,40,.05);
-    --radius:16px;
+    color-scheme:dark;
+    --bg:#0b0d10; --bg2:#10131a; --surface:#151922; --surface2:#1b2029;
+    --ink:#f3eee3; --mute:#a7adb8; --faint:#6e7682;
+    --line:#262c37; --line2:#333b48;
+    --gold:#c9a45c; --gold2:#e6c98a; --gold-ink:#1a1305;
+    --green:#3ecf7a; --red:#f26d6d; --amber:#f5b64c;
+    --shadow:0 18px 44px rgba(0,0,0,.45);
+    --radius:20px;
   }
   *{box-sizing:border-box;margin:0}
   [hidden]{display:none!important}
   html{-webkit-text-size-adjust:100%}
   body{
-    background:var(--bg);color:var(--ink);
-    font-family:Tajawal,system-ui,-apple-system,"Segoe UI",sans-serif;
-    min-height:100dvh;max-width:560px;margin:auto;overflow-x:hidden;
-    padding:calc(env(safe-area-inset-top,0px) + 18px) 18px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 22px);
+    background:linear-gradient(180deg,#0e1117 0%,var(--bg) 320px);
+    color:var(--ink);
+    font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;
+    min-height:100dvh;max-width:580px;margin:auto;overflow-x:hidden;
+    padding:calc(env(safe-area-inset-top,0px) + 20px) 18px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 26px);
     -webkit-font-smoothing:antialiased;
   }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  button{font-family:inherit;cursor:pointer}
+  button:active{transform:scale(.985)}
 
   /* ---------- شاشة الافتتاح ---------- */
   #splash{
-    position:fixed;inset:0;z-index:50;background:var(--surface);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-    cursor:pointer;transition:opacity .45s ease;
+    position:fixed;inset:0;z-index:90;background:#0b0d10;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+    cursor:pointer;transition:opacity .5s ease;
   }
   #splash.gone{opacity:0;pointer-events:none}
   #splash .mark{
-    width:56px;height:56px;border-radius:14px;background:var(--accent);
-    display:grid;place-items:center;animation:rise .7s cubic-bezier(.2,.8,.25,1) both;
+    width:64px;height:64px;border-radius:18px;border:1px solid var(--line2);
+    background:var(--surface);display:grid;place-items:center;
+    animation:rise .8s cubic-bezier(.2,.8,.25,1) both;
   }
-  #splash .mark svg{width:30px;height:30px}
+  #splash .mark svg{width:32px;height:32px;stroke:var(--gold)}
   #splash .word{
-    direction:ltr;font-size:38px;font-weight:800;letter-spacing:.01em;color:var(--ink);
-    animation:rise .7s .12s cubic-bezier(.2,.8,.25,1) both;
+    direction:ltr;font-family:Marcellus,serif;font-size:44px;letter-spacing:.06em;color:var(--ink);
+    animation:rise .8s .14s cubic-bezier(.2,.8,.25,1) both;
   }
-  #splash .rule{
-    width:0;height:3px;border-radius:2px;background:var(--accent);
-    animation:draw .7s .45s cubic-bezier(.2,.8,.25,1) both;
-  }
-  #splash .sub{color:var(--mute);font-size:16px;animation:rise .7s .55s cubic-bezier(.2,.8,.25,1) both}
-  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-  @keyframes draw{to{width:120px}}
+  #splash .word b{color:var(--gold2);font-weight:400}
+  #splash .rule{width:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);
+    animation:draw .9s .5s cubic-bezier(.2,.8,.25,1) both}
+  #splash .sub{color:var(--mute);font-size:15.5px;letter-spacing:.02em;animation:rise .8s .62s cubic-bezier(.2,.8,.25,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  @keyframes draw{to{width:190px}}
 
   /* ---------- الهيدر ---------- */
-  header{display:flex;align-items:center;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+  header{display:flex;align-items:center;gap:13px;padding-bottom:18px;border-bottom:1px solid var(--line)}
   header .mark{
-    width:42px;height:42px;border-radius:11px;background:var(--accent);flex:0 0 auto;
-    display:grid;place-items:center;
+    width:46px;height:46px;border-radius:13px;flex:0 0 auto;
+    border:1px solid var(--line2);background:var(--surface);display:grid;place-items:center;
   }
-  header .mark svg{width:23px;height:23px}
-  header .name{direction:ltr;text-align:left;font-size:20px;font-weight:800;line-height:1.2}
-  header .name small{display:block;direction:rtl;text-align:right;font-size:13.5px;font-weight:500;color:var(--mute)}
+  header .mark svg{width:24px;height:24px;stroke:var(--gold)}
+  header .name{direction:ltr;text-align:left;font-family:Marcellus,serif;font-size:22px;letter-spacing:.05em;line-height:1.15}
+  header .name small{display:block;direction:rtl;text-align:right;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:13px;color:var(--mute);letter-spacing:0}
+  header .spacer{flex:1}
+  .icon-btn{
+    width:44px;height:44px;border-radius:13px;border:1px solid var(--line2);
+    background:var(--surface);color:var(--mute);display:grid;place-items:center;flex:0 0 auto;
+  }
+  .icon-btn svg{width:21px;height:21px}
+  .icon-btn.on{color:var(--gold2);border-color:rgba(201,164,92,.55)}
 
   /* ---------- الرئيسية ---------- */
-  #home{padding-top:22px}
-  #home h1{font-size:27px;font-weight:800;line-height:1.45}
-  .tagline{color:var(--mute);font-size:16.5px;line-height:1.75;margin-top:8px}
+  #home{padding-top:26px}
+  #home h1{font-size:30px;font-weight:700;line-height:1.5}
+  #home h1 .gold{color:var(--gold2)}
+  .tagline{color:var(--mute);font-size:16px;line-height:1.85;margin-top:10px}
   .card{
     background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
-    box-shadow:var(--shadow);padding:6px 18px;margin-top:20px;
+    padding:8px 20px;margin-top:22px;
   }
   .steps{list-style:none;padding:0}
-  .steps li{display:flex;gap:14px;align-items:flex-start;padding:15px 0}
+  .steps li{display:flex;gap:15px;align-items:flex-start;padding:16px 0}
   .steps li + li{border-top:1px solid var(--line)}
   .steps .ic{
-    flex:0 0 38px;height:38px;border-radius:10px;background:var(--accent-soft);
-    display:grid;place-items:center;
+    flex:0 0 42px;height:42px;border-radius:12px;background:var(--surface2);
+    border:1px solid var(--line);display:grid;place-items:center;
   }
-  .steps .ic svg{width:20px;height:20px;stroke:var(--accent)}
-  .steps b{display:block;font-size:16px;margin-bottom:2px}
-  .steps span{color:var(--mute);font-size:14.5px;line-height:1.65}
+  .steps .ic svg{width:21px;height:21px;stroke:var(--gold)}
+  .steps b{display:block;font-size:16px;font-weight:600;margin-bottom:3px}
+  .steps span{color:var(--mute);font-size:14.5px;line-height:1.7}
 
-  button{
-    width:100%;min-height:54px;padding:14px 16px;border:0;border-radius:14px;cursor:pointer;
-    background:var(--accent);color:#fff;font:700 17.5px Tajawal,system-ui,sans-serif;
-    margin-top:18px;transition:background .15s ease;
+  .btn{
+    width:100%;min-height:56px;padding:14px 18px;border:0;border-radius:16px;
+    background:linear-gradient(180deg,var(--gold2),var(--gold));color:var(--gold-ink);
+    font-size:17.5px;font-weight:700;margin-top:20px;
+    box-shadow:0 10px 26px rgba(201,164,92,.22);
+    transition:filter .15s ease,transform .1s ease;
   }
-  button:hover{background:var(--accent-dark)}
-  button:active{transform:scale(.99)}
-  button:disabled{opacity:.55;cursor:wait}
-  button.secondary{
-    background:var(--surface);color:var(--ink);border:1px solid var(--line);
-    font-weight:700;box-shadow:var(--shadow);
+  .btn:hover{filter:brightness(1.05)}
+  .btn:disabled{opacity:.55;cursor:wait}
+  .btn.secondary{
+    background:var(--surface);color:var(--ink);border:1px solid var(--line2);
+    box-shadow:none;font-weight:600;
   }
-  button.secondary:hover{background:#fafbfc}
-  .note{color:var(--mute);font-size:14px;line-height:1.75;text-align:center;margin-top:14px}
-  .note.error{color:var(--red);font-weight:700}
+  .btn.secondary:hover{background:var(--surface2);filter:none}
+  .btn.green{background:linear-gradient(180deg,#4ade80,#22b45e);color:#06150b;box-shadow:0 10px 26px rgba(34,180,94,.2)}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  .btn-row .btn{margin-top:11px}
+  .note{color:var(--faint);font-size:13.5px;line-height:1.85;text-align:center;margin-top:16px}
+  .note.error{color:var(--red);font-weight:600}
+
+  /* كارت الاستئناف */
+  #resumeCard{
+    margin-top:22px;border:1px solid rgba(201,164,92,.45);border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(201,164,92,.1),rgba(201,164,92,.03));
+    padding:18px 20px;
+  }
+  #resumeCard .big{font-size:19px;font-weight:700}
+  #resumeCard .big b{color:var(--gold2);font-size:26px}
+  #resumeCard p{color:var(--mute);font-size:14.5px;line-height:1.75;margin-top:4px}
+  #resumeCard .btn{margin-top:14px}
 
   /* سجل الأعداد */
-  #history{margin-top:28px}
-  #history h2{font-size:17px;font-weight:800}
+  #history{margin-top:30px}
+  #history h2{font-size:17px;font-weight:700}
   .hist-row{
     display:flex;justify-content:space-between;align-items:center;gap:12px;
-    background:var(--surface);border:1px solid var(--line);border-radius:14px;
-    box-shadow:var(--shadow);padding:13px 16px;margin-top:10px;
+    background:var(--surface);border:1px solid var(--line);border-radius:15px;
+    padding:13px 17px;margin-top:10px;
   }
-  .hist-row .count{font-size:24px;font-weight:800;color:var(--accent);min-width:52px}
+  .hist-row .count{font-size:23px;font-weight:700;color:var(--gold2);min-width:64px}
   .hist-row .count small{font-size:13px;font-weight:500;color:var(--mute)}
-  .hist-row .when{color:var(--mute);font-size:14px;text-align:left}
-  #clearHistory{width:auto;min-height:42px;padding:8px 16px;font-size:14.5px;margin-top:12px}
+  .hist-row .when{color:var(--mute);font-size:13.5px;text-align:left;line-height:1.6}
+  #clearHistory{width:auto;min-height:42px;padding:8px 18px;font-size:14px;margin-top:12px}
 
   /* ---------- شاشة الجرد ---------- */
-  #work{padding-top:16px}
+  #work{padding-top:18px;padding-bottom:96px}
   .view{
-    position:relative;border-radius:var(--radius);overflow:hidden;background:#0b0d10;
-    border:1px solid #d6dae0;box-shadow:var(--shadow);aspect-ratio:3/4;
+    position:relative;border-radius:24px;overflow:hidden;background:#05070a;
+    border:1px solid var(--line2);box-shadow:var(--shadow);aspect-ratio:3/4;
+    touch-action:manipulation;
   }
-  video{display:block;width:100%;height:100%;object-fit:cover;background:#0b0d10}
-  canvas{position:absolute;inset:0;width:100%;height:100%}
+  video{display:block;width:100%;height:100%;object-fit:cover;background:#05070a}
+  canvas#overlay{position:absolute;inset:0;width:100%;height:100%}
   .total-badge{
-    position:absolute;top:12px;inset-inline-start:12px;background:rgba(11,13,16,.82);color:#fff;
-    border-radius:14px;padding:8px 16px 9px;text-align:center;pointer-events:none;min-width:84px;
+    position:absolute;top:14px;inset-inline-start:14px;pointer-events:none;
+    background:rgba(8,10,13,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border:1px solid rgba(201,164,92,.4);border-radius:17px;
+    padding:9px 18px 10px;text-align:center;min-width:92px;
   }
-  .total-badge .num{font-size:34px;font-weight:800;line-height:1.1}
-  .total-badge .lbl{font-size:12.5px;color:#c8ced8}
+  .total-badge .num{font-size:38px;font-weight:700;line-height:1.1;color:var(--gold2);font-variant-numeric:tabular-nums}
+  .total-badge .num.pulse{animation:pulse .45s ease}
+  @keyframes pulse{40%{transform:scale(1.14)}}
+  .total-badge .lbl{font-size:12.5px;color:#cfd4dc}
   .inframe{
-    position:absolute;top:12px;inset-inline-end:12px;background:rgba(11,13,16,.82);color:#fff;
-    border-radius:12px;padding:9px 13px;font-size:14px;pointer-events:none;
+    position:absolute;top:14px;inset-inline-end:14px;pointer-events:none;
+    background:rgba(8,10,13,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,.14);color:#e8ebf0;
+    border-radius:13px;padding:10px 14px;font-size:13.5px;
   }
-  .inframe b{font-size:17px}
+  .inframe b{font-size:16px;font-variant-numeric:tabular-nums}
   .scan-tag{
-    position:absolute;bottom:12px;inset-inline-start:12px;background:var(--accent);color:#fff;
-    border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:700;pointer-events:none;
+    position:absolute;bottom:14px;inset-inline-start:14px;pointer-events:none;
+    background:rgba(201,164,92,.92);color:var(--gold-ink);
+    border-radius:999px;padding:6px 15px;font-size:13px;font-weight:700;
   }
-  /* زرار الفلاش: فوق الكاميرا نفسها زي تطبيقات الكاميرا */
-  #flashBtn{
-    position:absolute;bottom:12px;inset-inline-end:12px;width:auto;min-height:44px;
-    margin:0;padding:9px 15px;border-radius:999px;cursor:pointer;
-    display:inline-flex;align-items:center;gap:7px;
-    background:rgba(11,13,16,.72);color:#fff;border:1px solid rgba(255,255,255,.28);
-    font-size:14.5px;font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-    transition:background .15s ease,color .15s ease,border-color .15s ease;
+  .cam-tools{position:absolute;bottom:14px;inset-inline-end:14px;display:flex;gap:9px}
+  .cam-tools button{
+    width:47px;height:47px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(8,10,13,.72);color:#fff;border:1px solid rgba(255,255,255,.26);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   }
-  #flashBtn:hover{background:rgba(11,13,16,.86)}
-  #flashBtn:active{transform:scale(.97)}
-  #flashBtn svg{width:18px;height:18px;flex:0 0 auto}
-  #flashBtn.on{background:#f59e0b;border-color:#f59e0b;color:#1c1206}
-  #flashBtn.on:hover{background:#d97706}
-  #flashBtn.on svg{fill:#1c1206}
+  .cam-tools button svg{width:21px;height:21px}
+  .cam-tools button.on{background:var(--amber);border-color:var(--amber);color:#1c1206}
+  .cam-tools button.on svg{fill:#1c1206}
   #status{
-    text-align:center;font-size:16.5px;font-weight:700;line-height:1.65;
-    margin-top:16px;min-height:27px;color:var(--ink);
+    text-align:center;font-size:16px;font-weight:600;line-height:1.7;
+    margin-top:17px;min-height:28px;color:var(--ink);
   }
   #status.lost{color:var(--red)}
   #status.warn{color:var(--amber)}
-  .voice-row{display:flex;justify-content:center;margin-top:6px}
-  #voiceBtn{
-    width:auto;min-height:42px;padding:8px 18px;margin-top:0;font-size:14.5px;
-    display:inline-flex;align-items:center;gap:8px;
+  .tap-hint{text-align:center;color:var(--faint);font-size:13px;line-height:1.7;margin-top:2px}
+
+  /* شريط التحكم السفلي */
+  #controlBar{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;
+    background:rgba(13,16,21,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+    padding:11px 14px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 11px);
   }
-  #voiceBtn svg{width:18px;height:18px;stroke:var(--accent)}
-  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .btn-row button{margin-top:10px}
-  #finishBtn{background:var(--green)}
-  #finishBtn:hover{background:#12813c}
+  #controlBar .inner{max-width:580px;margin:auto;display:flex;gap:9px;align-items:stretch}
+  .bar-btn{
+    flex:1;min-height:54px;border-radius:15px;border:1px solid var(--line2);
+    background:var(--surface);color:var(--ink);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-size:12.5px;font-weight:600;padding:6px 4px;position:relative;
+  }
+  .bar-btn svg{width:21px;height:21px;stroke:var(--gold2)}
+  .bar-btn .badge{
+    position:absolute;top:6px;inset-inline-end:8px;min-width:21px;height:21px;padding:0 5px;
+    border-radius:999px;background:var(--gold);color:var(--gold-ink);
+    font-size:12px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums;
+  }
+  .bar-btn:disabled{opacity:.4}
+  #finishBtn{
+    flex:1.35;border:0;background:linear-gradient(180deg,#4ade80,#22b45e);color:#06150b;
+    font-size:15.5px;font-weight:700;
+  }
+  #finishBtn svg{stroke:#06150b}
+
+  /* ---------- درج القطع المعدودة ---------- */
+  #drawerBackdrop{
+    position:fixed;inset:0;z-index:50;background:rgba(4,6,8,.62);
+    opacity:0;pointer-events:none;transition:opacity .3s ease;
+  }
+  #drawerBackdrop.open{opacity:1;pointer-events:auto}
+  #drawer{
+    position:fixed;left:0;right:0;bottom:0;z-index:51;max-height:82dvh;
+    background:var(--bg2);border-top:1px solid var(--line2);
+    border-radius:26px 26px 0 0;box-shadow:var(--shadow);
+    transform:translateY(105%);visibility:hidden;
+    transition:transform .38s cubic-bezier(.25,.9,.3,1),visibility 0s .38s;
+    display:flex;flex-direction:column;
+    padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 16px);
+  }
+  #drawer.open{transform:none;visibility:visible;transition:transform .38s cubic-bezier(.25,.9,.3,1),visibility 0s}
+  #drawer .grip{width:44px;height:4px;border-radius:2px;background:var(--line2);margin:12px auto 4px;flex:0 0 auto}
+  #drawer .head{
+    display:flex;align-items:center;gap:10px;padding:10px 20px 6px;flex:0 0 auto;
+  }
+  #drawer .head h2{font-size:19px;font-weight:700}
+  #drawer .head h2 b{color:var(--gold2);font-variant-numeric:tabular-nums}
+  #drawer .head .spacer{flex:1}
+  #drawer .scroll{overflow-y:auto;padding:8px 20px 4px;-webkit-overflow-scrolling:touch}
+  .items-grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:11px;
+  }
+  .item-cell{position:relative}
+  .item-cell .thumb{
+    width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block;
+    border:1px solid var(--line2);background:var(--surface2);
+  }
+  .item-cell .no-thumb{
+    width:100%;aspect-ratio:1;border-radius:14px;border:1px solid var(--line2);
+    background:var(--surface2);display:grid;place-items:center;color:var(--gold2);
+    font-size:22px;font-weight:700;
+  }
+  .item-cell .num{
+    position:absolute;top:6px;inset-inline-start:6px;min-width:24px;height:24px;padding:0 6px;
+    border-radius:999px;background:rgba(8,10,13,.82);color:var(--gold2);
+    border:1px solid rgba(201,164,92,.5);
+    font-size:13px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums;
+  }
+  .item-cell .del{
+    position:absolute;top:5px;inset-inline-end:5px;width:27px;height:27px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.25);background:rgba(8,10,13,.8);color:#fff;
+    display:grid;place-items:center;padding:0;
+  }
+  .item-cell .del svg{width:14px;height:14px}
+  .item-cell .time{color:var(--faint);font-size:11.5px;text-align:center;margin-top:5px;font-variant-numeric:tabular-nums}
+  .empty-items{color:var(--mute);text-align:center;line-height:1.85;padding:30px 10px;font-size:15px}
+  .drawer-actions{padding:12px 20px 0;flex:0 0 auto}
+  .manual-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .manual-row button{
+    min-height:50px;border-radius:14px;border:1px solid var(--line2);
+    background:var(--surface);color:var(--ink);font-size:14.5px;font-weight:600;
+    display:flex;align-items:center;justify-content:center;gap:7px;
+  }
+  .manual-row button svg{width:18px;height:18px;stroke:var(--gold2)}
+  .manual-row button:disabled{opacity:.4}
+
+  /* ---------- تنبيه التراجع ---------- */
+  #toast{
+    position:fixed;left:50%;transform:translate(-50%,16px);z-index:60;
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 92px);
+    background:#1e242f;border:1px solid var(--line2);color:var(--ink);
+    border-radius:15px;padding:11px 12px 11px 18px;box-shadow:var(--shadow);
+    display:flex;align-items:center;gap:14px;font-size:14.5px;font-weight:600;
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .25s ease,transform .25s ease,visibility 0s .25s;
+    max-width:calc(100vw - 32px);white-space:nowrap;
+  }
+  #toast.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0);
+    transition:opacity .25s ease,transform .25s ease,visibility 0s}
+  #toast button{
+    border:0;border-radius:10px;background:var(--gold);color:var(--gold-ink);
+    font-weight:700;font-size:14px;padding:8px 16px;
+  }
+
+  /* ---------- نافذة التأكيد ---------- */
+  #modalBackdrop{
+    position:fixed;inset:0;z-index:70;background:rgba(4,6,8,.66);
+    display:grid;place-items:center;padding:22px;
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .25s ease,visibility 0s .25s;
+  }
+  #modalBackdrop.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .25s ease,visibility 0s}
+  #modal{
+    width:100%;max-width:400px;background:var(--surface);border:1px solid var(--line2);
+    border-radius:22px;padding:24px 22px;box-shadow:var(--shadow);text-align:center;
+  }
+  #modal h3{font-size:19px;font-weight:700}
+  #modal p{color:var(--mute);line-height:1.8;font-size:15px;margin-top:9px}
+  #modal .btn{margin-top:18px;min-height:52px}
+  #modal .btn.danger{background:linear-gradient(180deg,#f87171,#dc2626);color:#fff;box-shadow:none}
 
   /* ---------- شاشة النتيجة ---------- */
-  #result{text-align:center;padding-top:7vh}
-  #result .done{font-size:17px;color:var(--mute);font-weight:500}
-  #finalCount{font-size:clamp(96px,30vw,150px);font-weight:800;line-height:1.15;color:var(--accent)}
-  #result .unit{font-size:21px;font-weight:800}
-  #savedWhen{color:var(--mute);margin-top:10px;font-size:15px;line-height:1.7}
+  #result{padding-top:5vh}
+  #result .done{text-align:center;font-size:16px;color:var(--mute);font-weight:600}
+  #finalCount{
+    text-align:center;font-size:clamp(100px,32vw,156px);font-weight:700;line-height:1.12;
+    color:var(--gold2);font-variant-numeric:tabular-nums;
+  }
+  #result .unit{text-align:center;font-size:21px;font-weight:700}
+  #savedWhen{text-align:center;color:var(--mute);margin-top:11px;font-size:14.5px;line-height:1.75}
+  #resultGrid{margin-top:24px}
+  #result .export-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:11px}
+  #result .export-row .btn{margin-top:0;min-height:52px;font-size:15px;padding:10px 6px}
 
   footer{
-    direction:ltr;text-align:center;margin-top:34px;padding-top:16px;
-    border-top:1px solid var(--line);font-size:13.5px;letter-spacing:.14em;color:var(--mute);
+    direction:ltr;text-align:center;margin-top:36px;padding-top:17px;
+    border-top:1px solid var(--line);font-size:13px;letter-spacing:.16em;color:var(--faint);
   }
 </style>
 </head>
@@ -186,49 +336,59 @@
 <!-- شاشة الافتتاح: بتختفي لوحدها، والدوس عليها بيعدّيها -->
 <div id="splash" role="presentation" aria-hidden="true">
   <div class="mark">
-    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M8 12h8M12 8v8"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M8 12h8M12 8v8"/></svg>
   </div>
-  <div class="word">Gardy Man</div>
+  <div class="word">Gardy <b>Man</b></div>
   <div class="rule"></div>
   <div class="sub">جردي مان — عدّ وجرد بالكاميرا</div>
 </div>
 
 <header>
   <div class="mark" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M8 12h8M12 8v8"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M8 12h8M12 8v8"/></svg>
   </div>
   <div class="name">Gardy Man<small>جردي مان</small></div>
+  <div class="spacer"></div>
+  <button class="icon-btn" id="voiceBtn" aria-pressed="true" aria-label="الإرشاد الصوتي">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>
+  </button>
 </header>
 
 <!-- الشاشة الرئيسية -->
 <section id="home">
-  <h1>عدّ قطع الرف بالكاميرا، من غير عدّ يدوي</h1>
-  <p class="tagline">وجّه الكاميرا على الرف وامشِ بيها ببطء. كل قطعة بتتعدّ مرة واحدة بس وبتفضل متعلّمة، حتى لو رجعت عليها من زاوية تانية.</p>
+  <h1>عدّ قطع الرف بالكاميرا،<br>وكل قطعة <span class="gold">محفوظة بصورتها</span></h1>
+  <p class="tagline">وجّه الكاميرا على الرف وامشِ بيها ببطء. الموديل متدرب على منتجات الأرفف، وكل قطعة بتتعدّ بتتخزن برقمها وصورتها، فتقدر تراجعها وتصلّح أي غلطة بضغطة.</p>
+
+  <div id="resumeCard" hidden>
+    <div class="big">عندك جرد شغال: <b id="resumeCount">0</b> قطعة</div>
+    <p id="resumeWhen"></p>
+    <button class="btn" id="resumeBtn">كمّل الجرد اللي شغال</button>
+  </div>
 
   <div class="card">
     <ol class="steps">
       <li>
-        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
-        <div><b>ابدأ الجرد</b><span>اسمح للكاميرا ووجّهها على أول الرف من مسافة قريبة.</span></div>
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+        <div><b>ابدأ وامشِ ببطء</b><span>المربع الدهبي برقم يعني القطعة اتعدّت واتحفظت بصورتها. وقّف ثانية على الأماكن الزحمة وهيعمل مسح دقيق لوحده.</span></div>
       </li>
       <li>
-        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg></span>
-        <div><b>امشِ ببطء على الرف</b><span>المربع الأخضر برقم يعني القطعة اتعدّت واتحفظ شكلها ومكانها. وقّف ثانية على الأماكن الزحمة وهيعمل مسح دقيق لوحده.</span></div>
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5a5.5 5.5 0 1 1 6.4 5.3L21 21"/><path d="M9 8v3.5L12 14"/></svg></span>
+        <div><b>راجع وصلّح بضغطة</b><span>عدّ حاجة غلط؟ دوس على مربعها تتشال. فوّت قطعة؟ دوس عليها تتضاف. وقائمة القطع فيها صورة كل قطعة اتعدّت.</span></div>
       </li>
       <li>
-        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></span>
-        <div><b>إنهاء وحفظ</b><span>لما تخلّص، دوس «إنهاء وحفظ العدد» وهتلاقي العدد محفوظ هنا بتاريخه.</span></div>
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></span>
+        <div><b>إنهاء وحفظ وتصدير</b><span>العدد النهائي بيتحفظ بتاريخه، وتقدر تنسخه أو تنزّله ملف. ولو قفلت الصفحة ورجعت، الجرد بيكمل من مكانه.</span></div>
       </li>
     </ol>
   </div>
 
-  <button id="startBtn">ابدأ الجرد</button>
-  <p class="note" id="homeNote">بيعدّ الحاجات المعروفة (ازايز، علب، موبايلات، كتب…) ومبيعدّش الأشخاص. الحاجات الغريبة الشكل ممكن يفوّت منها، فقرّب ووقّف عليها ثانية للمسح الدقيق. كل حاجة بتشتغل على جهازك: من غير مفتاح API ومن غير رفع أي صورة.</p>
+  <button class="btn" id="startBtn">ابدأ جرد جديد</button>
+  <p class="note" id="homeNote">بصراحة: مفيش عدّ تلقائي مضمون 100%، خصوصًا في الزحمة الشديدة، عشان كده التصحيح باللمس وقائمة الصور جزء أساسي من الشغل. أول مرة بس الموديل بينزّل حوالي 11 ميجا، وبعدها كل حاجة بتشتغل على جهازك من غير رفع أي صورة.</p>
 
   <div id="history" hidden>
     <h2>آخر أعداد محفوظة</h2>
     <div id="historyList"></div>
-    <button id="clearHistory" class="secondary">مسح السجل</button>
+    <button id="clearHistory" class="btn secondary">مسح السجل</button>
   </div>
 </section>
 
@@ -237,29 +397,88 @@
   <div class="view" id="view">
     <video id="video" playsinline muted autoplay></video>
     <canvas id="overlay"></canvas>
-    <div class="total-badge"><div class="num" id="totalNum">0</div><div class="lbl">اتعدّت</div></div>
+    <div class="total-badge"><div class="num" id="totalNum">0</div><div class="lbl">اتعدّت واتحفظت</div></div>
     <div class="inframe">في الكادر: <b id="inFrameNum">0</b></div>
     <div class="scan-tag" id="scanTag" hidden>مسح دقيق…</div>
-    <button id="flashBtn" type="button" aria-pressed="false" aria-label="تشغيل الفلاش">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>
-      <span id="flashLbl">الفلاش: مقفول</span>
-    </button>
+    <div class="cam-tools">
+      <button id="flashBtn" type="button" aria-pressed="false" aria-label="تشغيل الفلاش">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>
+      </button>
+    </div>
   </div>
 
   <p id="status">وجّه الكاميرا على أول الرف وامشِ ببطء</p>
-  <div class="voice-row">
-    <button id="voiceBtn" class="secondary" aria-pressed="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>
-      <span id="voiceLbl">الإرشاد الصوتي: شغال</span>
+  <p class="tap-hint">دوس على مربع دهبي عشان تشيل قطعة غلط، ودوس على قطعة ما اتعدّتش عشان تضيفها</p>
+</section>
+
+<!-- شريط التحكم -->
+<nav id="controlBar" hidden aria-label="أدوات الجرد">
+  <div class="inner">
+    <button class="bar-btn" id="pauseBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>
+      <span id="pauseLbl">إيقاف مؤقت</span>
+    </button>
+    <button class="bar-btn" id="undoBtn" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+      <span>تراجع</span>
+    </button>
+    <button class="bar-btn" id="itemsBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>القطع المعدودة</span>
+      <span class="badge" id="itemsBadge">0</span>
+    </button>
+    <button class="bar-btn" id="finishBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      <span>إنهاء وحفظ</span>
     </button>
   </div>
+</nav>
 
-  <button id="finishBtn">إنهاء وحفظ العدد</button>
-  <div class="btn-row">
-    <button id="pauseBtn" class="secondary">إيقاف مؤقت</button>
-    <button id="resetBtn" class="secondary">جرد جديد</button>
+<!-- درج القطع المعدودة -->
+<div id="drawerBackdrop" hidden></div>
+<section id="drawer" aria-label="القطع المعدودة" hidden>
+  <div class="grip"></div>
+  <div class="head">
+    <h2>القطع المعدودة: <b id="drawerCount">0</b></h2>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="drawerClose" aria-label="قفل القائمة">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="scroll">
+    <div class="items-grid" id="itemsGrid"></div>
+    <p class="empty-items" id="itemsEmpty">لسه مفيش قطع اتعدّت.<br>وجّه الكاميرا على الرف وامشِ ببطء، وكل قطعة هتظهر هنا بصورتها.</p>
+  </div>
+  <div class="drawer-actions">
+    <div class="manual-row">
+      <button id="manualAddBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        إضافة يدوية
+      </button>
+      <button id="manualMinusBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+        شيل آخر قطعة
+      </button>
+      <button id="newInventoryBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+        جرد جديد
+      </button>
+    </div>
   </div>
 </section>
+
+<!-- تنبيه مع تراجع -->
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="toastUndo">تراجع</button></div>
+
+<!-- نافذة تأكيد -->
+<div id="modalBackdrop" hidden>
+  <div id="modal" role="alertdialog" aria-labelledby="modalTitle">
+    <h3 id="modalTitle">متأكد؟</h3>
+    <p id="modalText"></p>
+    <button class="btn danger" id="modalYes">أيوه، امسح وابدأ جديد</button>
+    <button class="btn secondary" id="modalNo">لأ، كمّل زي ما أنا</button>
+  </div>
+</div>
 
 <!-- شاشة النتيجة -->
 <section id="result" hidden>
@@ -267,10 +486,16 @@
   <div id="finalCount">0</div>
   <p class="unit">قطعة</p>
   <p id="savedWhen"></p>
-  <button id="copyBtn">نسخ النتيجة</button>
+  <div class="items-grid" id="resultGrid"></div>
+  <button class="btn" id="copyBtn">نسخ النتيجة</button>
+  <div class="export-row">
+    <button class="btn secondary" id="csvBtn">تنزيل CSV</button>
+    <button class="btn secondary" id="jsonBtn">تنزيل JSON</button>
+    <button class="btn secondary" id="shareBtn">مشاركة</button>
+  </div>
   <div class="btn-row">
-    <button id="againBtn" class="secondary">جرد جديد</button>
-    <button id="homeBtn" class="secondary">الرجوع للرئيسية</button>
+    <button id="againBtn" class="btn secondary">جرد جديد</button>
+    <button id="homeBtn" class="btn secondary">الرجوع للرئيسية</button>
   </div>
 </section>
 
@@ -282,16 +507,17 @@
 "use strict";
 /* ============================================================
    Gardy Man — جردي مان
-   بيفتح الكاميرا ويعدّ القطع قدامها بموديل YOLO11n شغال على
-   الجهاز نفسه، وبيفتكر مكان وشكل كل قطعة عشان ما يعدّهاش
-   مرتين حتى لو رجعت عليها من زاوية أو مسافة تانية.
+   موديل منتجات أرفف (YOLO11n متدرب على SKU-110K، فئة واحدة
+   «قطعة») شغال على الجهاز نفسه + ذاكرة حقيقية: كل قطعة
+   بتتخزن برقمها وصورتها المصغرة وبصمة شكلها، وبتفضل محفوظة
+   لو قفلت الصفحة وفتحتها، مع تصحيح باللمس وتراجع وتصدير.
    من غير مفتاح API ومن غير رفع صور.
    ============================================================ */
 
 const $ = (id) => document.getElementById(id);
 const video = $("video"), overlay = $("overlay"), ctx = overlay.getContext("2d");
 
-/* ---------- شاشة الافتتاح: مرة واحدة، وبتتشال بأكتر من طريقة ---------- */
+/* ---------- شاشة الافتتاح ---------- */
 (function splash() {
   const el = $("splash");
   let removed = false;
@@ -299,43 +525,103 @@ const video = $("video"), overlay = $("overlay"), ctx = overlay.getContext("2d")
     if (removed) return;
     removed = true;
     el.classList.add("gone");
-    setTimeout(() => el.remove(), 500);
+    setTimeout(() => el.remove(), 550);
   }
   el.addEventListener("pointerdown", remove);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  setTimeout(remove, reduced ? 500 : 1600);
-  setTimeout(() => { if (el.parentNode) el.remove(); }, 4000); // أمان أخير: عمرها ما تعلّق
+  setTimeout(remove, reduced ? 500 : 1700);
+  setTimeout(() => { if (el.parentNode) el.remove(); }, 4000);
 })();
 
+/*SESSION-BEGIN*/
 /* ============================================================
-   حفظ الأعداد النهائية (localStorage مع بديل في الذاكرة
-   لو التخزين مش متاح، عشان الصفحة ما تقعش)
+   حزم وفك جلسة الجرد (منطق نقي بيتجرّب لوحده):
+   القطع المعدودة + ترقيمها + خريطة الأماكن، عشان الجرد
+   يفضل محفوظ لو الصفحة اتقفلت واتفتحت.
    ============================================================ */
-const STORE_KEY = "gardy-man-counts";
-let memoryFallback = null;
+function packSession(items, nextNumber, offset, startedAt) {
+  return JSON.stringify({
+    v: 2, startedAt: startedAt || null,
+    nextNumber: nextNumber || 1,
+    offset: offset || { x: 0, y: 0 },
+    items: (items || []).map((it) => ({
+      id: it.id, number: it.number, thumb: it.thumb || null,
+      time: it.time, manual: !!it.manual,
+      wx: Math.round(it.wx), wy: Math.round(it.wy),
+      bw: Math.round(it.bw), bh: Math.round(it.bh),
+      sig: it.sig ? it.sig.map((v) => Math.round(v * 1000) / 1000) : null
+    }))
+  });
+}
+function unpackSession(raw) {
+  try {
+    const data = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!data || data.v !== 2 || !Array.isArray(data.items)) return null;
+    const items = data.items.filter((it) =>
+      it && typeof it.number === "number" && typeof it.wx === "number");
+    return {
+      items,
+      nextNumber: Math.max(data.nextNumber || 1,
+        items.reduce((m, it) => Math.max(m, it.number + 1), 1)),
+      offset: data.offset && typeof data.offset.x === "number" ? data.offset : { x: 0, y: 0 },
+      startedAt: data.startedAt || null
+    };
+  } catch (e) { return null; }
+}
+/* أنهي مربع اتداس عليه: أصغر مربع بيحتوي نقطة اللمس */
+function hitTestTargets(targets, x, y, pad) {
+  pad = pad || 0;
+  let best = null, bestArea = Infinity;
+  for (const t of targets) {
+    const b = t.box;
+    if (x >= b[0] - pad && x <= b[2] + pad && y >= b[1] - pad && y <= b[3] + pad) {
+      const area = (b[2] - b[0]) * (b[3] - b[1]);
+      if (area < bestArea) { bestArea = area; best = t; }
+    }
+  }
+  return best;
+}
+/*SESSION-END*/
 
+/* ============================================================
+   التخزين: الجرد الشغال + سجل الأعداد + الإعدادات.
+   لو التخزين مقفول أو مليان، الصفحة بتكمل في الذاكرة
+   وبتقول كده بصراحة بدل ما تقع.
+   ============================================================ */
+const SESSION_KEY = "gardy-man-session-v2";
+const STORE_KEY = "gardy-man-counts";
+const PREFS_KEY = "gardy-man-prefs";
+let storageWarned = false;
+
+function storeGet(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function storeSet(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch (e) { return false; }
+}
+function storeRemove(key) {
+  try { localStorage.removeItem(key); } catch (e) { /* تجاهل */ }
+}
 function loadHistory() {
   try {
-    const raw = localStorage.getItem(STORE_KEY);
-    const list = raw ? JSON.parse(raw) : [];
+    const list = JSON.parse(storeGet(STORE_KEY) || "[]");
     return Array.isArray(list) ? list : [];
-  } catch (e) {
-    return memoryFallback ? memoryFallback.slice() : [];
-  }
+  } catch (e) { return []; }
 }
-function saveHistory(list) {
-  memoryFallback = list.slice();
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); } catch (e) { /* التخزين مقفول: نكمل في الذاكرة */ }
-}
+function saveHistory(list) { storeSet(STORE_KEY, JSON.stringify(list)); }
 function arabicDateTime(date) {
   try {
     return new Intl.DateTimeFormat("ar-EG", {
       weekday: "long", day: "numeric", month: "long", year: "numeric",
       hour: "numeric", minute: "2-digit"
     }).format(date);
-  } catch (e) {
-    return date.toLocaleString();
-  }
+  } catch (e) { return date.toLocaleString(); }
+}
+function arabicTime(iso) {
+  try {
+    return new Intl.DateTimeFormat("ar-EG", { hour: "numeric", minute: "2-digit", second: "2-digit" })
+      .format(new Date(iso));
+  } catch (e) { return ""; }
 }
 function renderHistory() {
   const list = loadHistory();
@@ -346,7 +632,59 @@ function renderHistory() {
   ).join("");
 }
 $("clearHistory").onclick = () => { saveHistory([]); renderHistory(); };
-renderHistory();
+
+/* ============================================================
+   حالة الجرد: القطع المعدودة هي مصدر الحقيقة للعدد والقائمة.
+   كل قطعة: رقم + صورة مصغرة + وقت + بصمة شكل + مكان في الخريطة.
+   ============================================================ */
+let items = [];               // القطع المعدودة فعلًا
+let sessionStartedAt = null;
+let undoStack = [];           // {kind:"add"|"remove", item, track, index}
+let nextItemId = 1;
+
+function persistSession() {
+  if (!items.length && !sessionStartedAt) { storeRemove(SESSION_KEY); return; }
+  const packed = packSession(items, tracker.nextNumber, tracker.offset, sessionStartedAt);
+  if (storeSet(SESSION_KEY, packed)) return;
+  // التخزين مليان (صور كتير): نحفظ من غير صور القطع القديمة
+  // ونحتفظ بالعدد والأرقام والأماكن، وننبّه مرة واحدة.
+  const trimmed = items.map((it, i) =>
+    i < items.length - 25 ? Object.assign({}, it, { thumb: null }) : it);
+  const ok = storeSet(SESSION_KEY,
+    packSession(trimmed, tracker.nextNumber, tracker.offset, sessionStartedAt));
+  if (!storageWarned) {
+    storageWarned = true;
+    showToast(ok
+      ? "مساحة الحفظ قربت تخلص، صور القطع القديمة مش هتتحفظ بس العدد محفوظ"
+      : "الحفظ على الجهاز مش شغال، الجرد ده هيضيع لو قفلت الصفحة", false);
+  }
+}
+function restoreSession() {
+  const data = unpackSession(storeGet(SESSION_KEY));
+  if (!data || !data.items.length) return false;
+  items = data.items;
+  sessionStartedAt = data.startedAt;
+  nextItemId = items.reduce((m, it) => Math.max(m, (it.id || 0) + 1), 1);
+  tracker = createTracker();
+  tracker.nextNumber = data.nextNumber;
+  tracker.offset = data.offset;
+  for (const it of items) {
+    tracker.counted.push({
+      wx: it.wx, wy: it.wy, bw: it.bw, bh: it.bh,
+      sig: it.sig ? it.sig.slice() : null,
+      hits: 99, stableHits: 99, missed: 0, counted: true,
+      number: it.number, bestScore: 1, everAmbiguous: false, itemId: it.id
+    });
+  }
+  return true;
+}
+function clearSession() {
+  items = [];
+  sessionStartedAt = null;
+  undoStack = [];
+  tracker = createTracker();
+  storeRemove(SESSION_KEY);
+}
 
 /*TRACKING-BEGIN*/
 /* ============================================================
@@ -358,17 +696,17 @@ renderHistory();
      وبتفضل محفوظة طول الجرد.
    ============================================================ */
 function createTracker() {
-  return { counted: [], tentative: [], offset: { x: 0, y: 0 }, nextNumber: 1 };
+  return { counted: [], tentative: [], offset: { x: 0, y: 0 }, nextNumber: 1, coverage: null, freezeNew: false };
 }
 
 /* عدد اللقطات المستقرة المطلوبة للتأكيد حسب ثقة الموديل:
    الثقة العالية تتأكد بسرعة، والضعيفة لازم تثبت نفسها في نفس
    المكان والحجم والشكل على لقطات كتير، مش مجرد ظهور متكرر. */
 function hitsNeeded(score) {
-  if (score >= 0.45) return 3;
+  if (score >= 0.42) return 3;
   if (score >= 0.30) return 4;
   if (score >= 0.22) return 5;
-  return 6;
+  return 7;
 }
 
 /* رفض المربعات غير المعقولة: دي كانت مصدر العدّ الوهمي والمربعات
@@ -641,10 +979,17 @@ function updateTracker(state, dets, frameW, frameH) {
   // اللي اختفى: المؤقت بيتنسي بعد حوالي 12 لقطة، والمتعدّد عمره ما بيتنسي
   state.tentative = state.tentative.filter((t) => {
     if (!matchedTracks.has(t)) {
-      t.missed++;
-      // الغياب بياكل من رصيد الاستقرار: قطعة بتظهر وتختفي
-      // بالتناوب عمرها ما بتتأكد، والثابتة فعلًا بتكمل عادي.
-      t.stableHits = Math.max(1, (t.stableHits || 1) - 1);
+      // المسح السريع بيغطي شريحة واحدة كل لقطة: اللي بره
+      // الشريحة مش غايب، هو بس مش في منطقة المسح دلوقتي.
+      const cx = t.wx - state.offset.x, cy = t.wy - state.offset.y;
+      const cov = state.coverage;
+      const covered = !cov || (cx >= cov[0] && cx <= cov[2] && cy >= cov[1] && cy <= cov[3]);
+      if (covered) {
+        t.missed++;
+        // الغياب بياكل من رصيد الاستقرار: قطعة بتظهر وتختفي
+        // بالتناوب عمرها ما بتتأكد، والثابتة فعلًا بتكمل عادي.
+        t.stableHits = Math.max(1, (t.stableHits || 1) - 1);
+      }
     }
     return t.missed <= 12;
   });
@@ -654,52 +999,13 @@ function updateTracker(state, dets, frameW, frameH) {
 /*TRACKING-END*/
 
 /* ============================================================
-   حالة الجرد
-   ============================================================ */
-const FRAME_W = 640;                 // عرض الإحداثيات الموحّدة
-const FAST_LONG = 640;               // المسح السريع: أطول ضلع (مستطيل على قد الكادر)
-const DEEP_LONG = 736;               // المسح الدقيق وقت الثبات
-const FAST_MIN_SCORE = 0.20;         // حد عام ثابت لأي رف وأي قطع، من غير سلايدر ومن غير ضبط على مشهد معيّن
-const DEEP_MIN_SCORE = 0.18;         // العتبات الضعيفة القديمة (0.15/0.12) كانت بتعدّ ضجيج
-const MODEL_URL = "https://huggingface.co/unileon-robotics/YOLO11-ONNX/resolve/main/dynamic/yolo11n.onnx";
-
-let tracker = createTracker();
-let prevGray = null, paused = false, running = false, session = null;
-let inputName = "images", outputName = "output0";
-let stillFrames = 0, lastDeepScan = 0, deepScanning = false;
-let motionResidual = { x: 0, y: 0 }; // باقي إزاحة الكاميرا المرحّل بين اللقطات
-
-function resetCount() {
-  tracker = createTracker();
-  prevGray = null; stillFrames = 0; lastDeepScan = 0;
-  motionResidual = { x: 0, y: 0 };
-  $("totalNum").textContent = "0";
-  $("inFrameNum").textContent = "0";
-  clearBoxes();
-  statusHoldUntil = 0;
-  setStatus("وجّه الكاميرا على أول الرف وامشِ ببطء", "");
-}
-let statusHoldUntil = 0; // رسالة مهمة تفضل باينة شوية وما تتغطاش برسائل العدّ
-function setStatus(text, kind) {
-  if (Date.now() < statusHoldUntil) return;
-  const el = $("status");
-  el.textContent = text;
-  el.className = kind || "";
-}
-function holdStatus(text, kind) {
-  statusHoldUntil = Date.now() + 4500;
-  const el = $("status");
-  el.textContent = text;
-  el.className = kind || "";
-}
-
-/* ============================================================
-   الإرشاد الصوتي بالعربي: بينبّه لو فيه قطعة لسه ما اتعدّتش
-   أو لو تُهنا. بيشتغل بس بعد ما تدوس «ابدأ الجرد»، وبحد أقصى
-   تنبيه كل 6 ثواني عشان ما يبقاش إزعاج، وليه زرار كتم.
-   لو مفيش صوت عربي على الجهاز، بيطلع تنبيه قصير بدل الكلام.
+   الإرشاد الصوتي بالعربي + زرار الكتم (محفوظ كإعداد)
    ============================================================ */
 let voiceOn = true, audioCtx = null;
+try {
+  const prefs = JSON.parse(storeGet(PREFS_KEY) || "{}");
+  if (typeof prefs.voiceOn === "boolean") voiceOn = prefs.voiceOn;
+} catch (e) { /* إعدادات تالفة: نبدأ بالصوت شغال */ }
 const lastSpokeAt = {};
 function initVoice() {
   try {
@@ -739,20 +1045,27 @@ function speak(kind, text) {
       return;
     }
   }
-  beep(); // مفيش صوت عربي: تنبيه قصير والرسالة باينة على الشاشة
+  beep();
+}
+function updateVoiceBtn() {
+  const btn = $("voiceBtn");
+  btn.classList.toggle("on", voiceOn);
+  btn.setAttribute("aria-pressed", String(voiceOn));
+  btn.setAttribute("aria-label", voiceOn ? "كتم الإرشاد الصوتي" : "تشغيل الإرشاد الصوتي");
+  btn.style.opacity = voiceOn ? "1" : ".45";
 }
 $("voiceBtn").onclick = () => {
   voiceOn = !voiceOn;
-  $("voiceBtn").setAttribute("aria-pressed", String(voiceOn));
-  $("voiceLbl").textContent = voiceOn ? "الإرشاد الصوتي: شغال" : "الإرشاد الصوتي: مقفول";
+  storeSet(PREFS_KEY, JSON.stringify({ voiceOn }));
+  updateVoiceBtn();
   if (!voiceOn && "speechSynthesis" in window) speechSynthesis.cancel();
+  showToast(voiceOn ? "الإرشاد الصوتي شغال" : "الإرشاد الصوتي مقفول", false);
 };
+updateVoiceBtn();
 
 /* ============================================================
    الفلاش (كشاف الكاميرا): بيشتغل بس لو المتصفح والجهاز
-   بيدعموه فعلًا. متصفحات كتير، خصوصًا على آيفون، ما بتسمحش
-   للصفحة تشغّل الكشاف، وساعتها بنقول كده بصراحة بدل ما
-   الزرار يبان شغال وهو مش منوّر حاجة.
+   بيدعموه فعلًا، وإلا بنقول كده بصراحة.
    ============================================================ */
 let torchOn = false, torchBusy = false;
 function cameraTrack() {
@@ -770,7 +1083,6 @@ function updateFlashBtn() {
   btn.classList.toggle("on", torchOn);
   btn.setAttribute("aria-pressed", String(torchOn));
   btn.setAttribute("aria-label", torchOn ? "قفل الفلاش" : "تشغيل الفلاش");
-  $("flashLbl").textContent = torchOn ? "الفلاش: شغال" : "الفلاش: مقفول";
 }
 async function setTorch(on, silent) {
   if (torchBusy || on === torchOn) { updateFlashBtn(); return torchOn; }
@@ -795,14 +1107,304 @@ async function setTorch(on, silent) {
   }
   return torchOn;
 }
-$("flashBtn").onclick = () => { void setTorch(!torchOn, false); };
+$("flashBtn").onclick = (e) => { e.stopPropagation(); void setTorch(!torchOn, false); };
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) void setTorch(false, true); // سيبت الصفحة: الفلاش يقفل
+  if (document.hidden) void setTorch(false, true);
+});
+
+/* ============================================================
+   ثوابت الموديل والمسح
+   الموديل: YOLO11n متدرب على SKU-110K (منتجات أرفف مزدحمة)،
+   فئة واحدة «قطعة»، مدخل ثابت 640×640. العتبات ثابتة ومتظبطة
+   تلقائيًا من تجربة الموديل على صور أرفف حقيقية، من غير سلايدر.
+   ============================================================ */
+const FRAME_W = 640;                 // عرض الإحداثيات الموحّدة
+const MODEL_SIZE = 640;              // مدخل الموديل الثابت
+const FAST_MIN_SCORE = 0.16;
+const DEEP_MIN_SCORE = 0.13;
+const MODEL_URL = "https://huggingface.co/chistopat/sku110k-yolo11-object-detector/resolve/main/weights/sku110k-yolo11-n640.onnx";
+
+let tracker = createTracker();
+let prevGray = null, paused = false, running = false, session = null;
+let inputName = "images", outputName = "output0";
+let stillFrames = 0, lastDeepScan = 0, deepScanning = false;
+let motionResidual = { x: 0, y: 0 };
+let fastTileFlip = false;
+let lastDets = [], lastFrameH = 0;
+
+let statusHoldUntil = 0;
+function setStatus(text, kind) {
+  if (Date.now() < statusHoldUntil) return;
+  const el = $("status");
+  el.textContent = text;
+  el.className = kind || "";
+}
+function holdStatus(text, kind) {
+  statusHoldUntil = Date.now() + 4500;
+  const el = $("status");
+  el.textContent = text;
+  el.className = kind || "";
+}
+
+/* ---------- تنبيه صغير مع تراجع ---------- */
+let toastTimer = 0, toastHideTimer = 0;
+function hideToast() {
+  $("toast").classList.remove("show");
+  clearTimeout(toastHideTimer);
+  toastHideTimer = setTimeout(() => { $("toast").hidden = true; }, 280);
+}
+function showToast(text, withUndo) {
+  $("toastText").textContent = text;
+  $("toastUndo").hidden = !withUndo;
+  clearTimeout(toastHideTimer);
+  $("toast").hidden = false;
+  requestAnimationFrame(() => $("toast").classList.add("show"));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, withUndo ? 5200 : 3200);
+}
+$("toastUndo").onclick = () => { hideToast(); undoLast(); };
+
+/* ---------- نافذة تأكيد ---------- */
+let modalAction = null, modalHideTimer = 0;
+function askConfirm(title, text, yesLabel, action) {
+  $("modalTitle").textContent = title;
+  $("modalText").textContent = text;
+  $("modalYes").textContent = yesLabel;
+  modalAction = action;
+  clearTimeout(modalHideTimer);
+  $("modalBackdrop").hidden = false;
+  requestAnimationFrame(() => $("modalBackdrop").classList.add("open"));
+}
+function closeModal() {
+  $("modalBackdrop").classList.remove("open");
+  modalHideTimer = setTimeout(() => { $("modalBackdrop").hidden = true; }, 280);
+  modalAction = null;
+}
+$("modalNo").onclick = closeModal;
+$("modalBackdrop").addEventListener("pointerdown", (e) => {
+  if (e.target === $("modalBackdrop")) closeModal();
+});
+$("modalYes").onclick = () => {
+  const action = modalAction;
+  closeModal();
+  if (action) action();
+};
+
+/* ============================================================
+   واجهة القطع: العدد والقائمة دايمًا من نفس مصدر الحقيقة
+   ============================================================ */
+function updateCounts(pulse) {
+  $("totalNum").textContent = String(items.length);
+  $("itemsBadge").textContent = String(items.length);
+  $("drawerCount").textContent = String(items.length);
+  $("undoBtn").disabled = undoStack.length === 0;
+  $("manualMinusBtn").disabled = items.length === 0;
+  if (pulse) {
+    const num = $("totalNum");
+    num.classList.remove("pulse");
+    void num.offsetWidth;
+    num.classList.add("pulse");
+  }
+}
+function itemCellHtml(it, deletable) {
+  const thumb = it.thumb
+    ? '<img class="thumb" alt="القطعة رقم ' + it.number + '" src="' + it.thumb + '">'
+    : '<div class="no-thumb">' + it.number + "</div>";
+  const del = deletable
+    ? '<button class="del" data-del="' + it.id + '" aria-label="شيل القطعة رقم ' + it.number + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>'
+    : "";
+  return '<div class="item-cell">' + thumb +
+    '<span class="num">' + it.number + "</span>" + del +
+    '<div class="time">' + (it.manual ? "يدوي · " : "") + arabicTime(it.time) + "</div></div>";
+}
+function renderItems() {
+  $("itemsGrid").innerHTML = items.map((it) => itemCellHtml(it, true)).join("");
+  $("itemsEmpty").hidden = items.length > 0;
+  updateCounts(false);
+}
+$("itemsGrid").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-del]");
+  if (!btn) return;
+  const item = items.find((it) => it.id === Number(btn.getAttribute("data-del")));
+  if (item) removeItem(item, true);
+});
+
+/* ---------- درج القطع ---------- */
+let drawerHideTimer = 0;
+function openDrawer() {
+  renderItems();
+  clearTimeout(drawerHideTimer);
+  $("drawer").hidden = false;
+  $("drawerBackdrop").hidden = false;
+  requestAnimationFrame(() => {
+    $("drawer").classList.add("open");
+    $("drawerBackdrop").classList.add("open");
+  });
+}
+function closeDrawer() {
+  $("drawer").classList.remove("open");
+  $("drawerBackdrop").classList.remove("open");
+  clearTimeout(drawerHideTimer);
+  drawerHideTimer = setTimeout(() => {
+    $("drawer").hidden = true;
+    $("drawerBackdrop").hidden = true;
+  }, 400);
+}
+$("itemsBtn").onclick = openDrawer;
+$("drawerClose").onclick = closeDrawer;
+$("drawerBackdrop").onclick = closeDrawer;
+
+/* ============================================================
+   صورة مصغرة وبصمة لون من لقطة الكاميرا الحالية
+   ============================================================ */
+const thumbCanvas = document.createElement("canvas");
+function captureThumb(box) {
+  // box بإحداثيات الكادر الموحّدة (عرض 640)
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !box) return null;
+  const s = vw / FRAME_W;
+  const padX = (box[2] - box[0]) * 0.14, padY = (box[3] - box[1]) * 0.14;
+  const sx = Math.max(0, (box[0] - padX) * s), sy = Math.max(0, (box[1] - padY) * s);
+  const sw = Math.min(vw - sx, (box[2] - box[0] + padX * 2) * s);
+  const sh = Math.min(vh - sy, (box[3] - box[1] + padY * 2) * s);
+  if (!(sw > 4 && sh > 4)) return null;
+  const scale = Math.min(1, 112 / Math.max(sw, sh));
+  thumbCanvas.width = Math.max(2, Math.round(sw * scale));
+  thumbCanvas.height = Math.max(2, Math.round(sh * scale));
+  try {
+    thumbCanvas.getContext("2d").drawImage(video, sx, sy, sw, sh,
+      0, 0, thumbCanvas.width, thumbCanvas.height);
+    return thumbCanvas.toDataURL("image/jpeg", 0.72);
+  } catch (e) { return null; }
+}
+const sigCanvas = document.createElement("canvas");
+function signatureFromVideo(box) {
+  const vw = video.videoWidth;
+  if (!vw || !box) return null;
+  const s = vw / FRAME_W;
+  sigCanvas.width = 9; sigCanvas.height = 9;
+  const c = sigCanvas.getContext("2d", { willReadFrequently: true });
+  try {
+    c.drawImage(video, box[0] * s, box[1] * s,
+      Math.max(2, (box[2] - box[0]) * s), Math.max(2, (box[3] - box[1]) * s), 0, 0, 9, 9);
+    const px = c.getImageData(0, 0, 9, 9).data;
+    const hist = new Array(64).fill(0);
+    for (let i = 0; i < 81; i++)
+      hist[((px[i * 4] >> 6) << 4) | ((px[i * 4 + 1] >> 6) << 2) | (px[i * 4 + 2] >> 6)]++;
+    for (let i = 0; i < 64; i++) hist[i] /= 81;
+    return hist;
+  } catch (e) { return null; }
+}
+
+/* ============================================================
+   إضافة وشيل وتراجع — قلب التصحيح باللمس
+   ============================================================ */
+function registerItem(track, box, manual) {
+  const item = {
+    id: nextItemId++, number: track.number,
+    thumb: captureThumb(box), time: new Date().toISOString(),
+    manual: !!manual,
+    wx: track.wx, wy: track.wy, bw: track.bw, bh: track.bh,
+    sig: track.sig ? track.sig.slice() : null
+  };
+  track.itemId = item.id;
+  items.push(item);
+  if (!sessionStartedAt) sessionStartedAt = item.time;
+  persistSession();
+  renderItems();
+  updateCounts(true);
+  return item;
+}
+function removeItem(item, announce) {
+  const index = items.indexOf(item);
+  if (index < 0) return;
+  items.splice(index, 1);
+  const ti = tracker.counted.findIndex((t) => t.itemId === item.id);
+  const track = ti >= 0 ? tracker.counted.splice(ti, 1)[0] : null;
+  undoStack.push({ kind: "remove", item, track, index });
+  if (undoStack.length > 60) undoStack.shift();
+  persistSession();
+  renderItems();
+  if (announce) showToast("اتشالت القطعة رقم " + item.number, true);
+}
+function addCountedTrack(track, box, manual, announce) {
+  const item = registerItem(track, box, manual);
+  undoStack.push({ kind: "add", item, track, index: items.length - 1 });
+  if (undoStack.length > 60) undoStack.shift();
+  updateCounts(true);
+  if (announce) showToast("اتضافت القطعة رقم " + item.number, true);
+  return item;
+}
+function undoLast() {
+  const action = undoStack.pop();
+  if (!action) return;
+  if (action.kind === "add") {
+    const index = items.indexOf(action.item);
+    if (index >= 0) items.splice(index, 1);
+    const ti = tracker.counted.indexOf(action.track);
+    if (ti >= 0) tracker.counted.splice(ti, 1);
+    showToast("اتلغت إضافة القطعة رقم " + action.item.number, false);
+  } else {
+    items.splice(Math.min(action.index, items.length), 0, action.item);
+    if (action.track && !tracker.counted.includes(action.track))
+      tracker.counted.push(action.track);
+    showToast("رجعت القطعة رقم " + action.item.number, false);
+  }
+  persistSession();
+  renderItems();
+}
+$("undoBtn").onclick = undoLast;
+
+/* إضافة يدوية: من زرار الدرج (نص الكادر) أو دوسة على قطعة فاتت */
+function manualAddAt(x, y) {
+  const size = 104;
+  const box = [x - size / 2, y - size / 2, x + size / 2, y + size / 2];
+  const track = {
+    wx: x + tracker.offset.x, wy: y + tracker.offset.y,
+    bw: size, bh: size, sig: signatureFromVideo(box),
+    hits: 99, stableHits: 99, missed: 0, counted: true,
+    number: tracker.nextNumber++, bestScore: 1, everAmbiguous: false
+  };
+  tracker.counted.push(track);
+  return addCountedTrack(track, box, true, true);
+}
+$("manualAddBtn").onclick = () => {
+  manualAddAt(FRAME_W / 2, (lastFrameH || FRAME_W) / 2);
+};
+$("manualMinusBtn").onclick = () => {
+  if (items.length) removeItem(items[items.length - 1], true);
+};
+
+/* دوسة على الكاميرا: مربع دهبي يتشال، مربع بيأكد يتضاف،
+   وقطعة فاتت الموديل تتضاف يدوي من مكان الدوسة. */
+overlay.addEventListener("pointerdown", (e) => {
+  if ($("work").hidden || $("drawer").classList.contains("open")) return;
+  if ($("modalBackdrop").classList.contains("open")) return;
+  const rect = overlay.getBoundingClientRect();
+  if (!rect.width || !lastFrameH) return;
+  const x = (e.clientX - rect.left) / rect.width * FRAME_W;
+  const y = (e.clientY - rect.top) / rect.height * lastFrameH;
+  const hit = hitTestTargets(renderTargets, x, y, 12);
+  if (hit && hit.track && hit.track.counted) {
+    const item = items.find((it) => it.id === hit.track.itemId);
+    if (item) { removeItem(item, true); return; }
+  }
+  if (hit && hit.track && !hit.track.counted) {
+    // قطعة لسه بتتأكد: دوسة المستخدم تأكيد فوري
+    const track = hit.track;
+    tracker.tentative = tracker.tentative.filter((t) => t !== track);
+    track.counted = true;
+    track.number = tracker.nextNumber++;
+    tracker.counted.push(track);
+    addCountedTrack(track, hit.box, false, true);
+    return;
+  }
+  manualAddAt(x, y);
 });
 
 /* ============================================================
    تقدير حركة الكاميرا بمطابقة كتل على نسخة رمادية صغيرة
-   (96 بكسل عرض) — بحث خشن ثم تنعيم، وخطوات واسعة للسرعة.
    ============================================================ */
 function matchError(cur, prev, w, h, dx, dy) {
   let sum = 0, n = 0;
@@ -835,9 +1437,7 @@ function estimateMotion(cur, prev, w, h) {
 }
 
 /* ============================================================
-   تجهيز اللقطة للموديل وتشغيله
-   مدخل مستطيل على قد نسبة أبعاد الكادر (أسرع من المربع
-   وبيضيّع بكسلات أقل في الحشو)، وكل المقاسات مضاعفات 32.
+   تجهيز اللقطة للموديل وتشغيله — المدخل ثابت 640×640
    ============================================================ */
 const inputCanvas = document.createElement("canvas");
 const inputCtx = inputCanvas.getContext("2d", { willReadFrequently: true });
@@ -845,14 +1445,8 @@ const smallCanvas = document.createElement("canvas");
 const smallCtx = smallCanvas.getContext("2d", { willReadFrequently: true });
 let tensorBuffer = null;
 
-function inputSizeFor(srcW, srcH, longSide) {
-  const scale = longSide / Math.max(srcW, srcH);
-  const round32 = (v) => Math.max(32, Math.round(v / 32) * 32);
-  return { iw: round32(srcW * scale), ih: round32(srcH * scale) };
-}
-
-/* رسم جزء من الكاميرا (أو الكادر كله) في مدخل الموديل */
-function prepareInput(sx, sy, sw, sh, iw, ih) {
+function prepareInput(sx, sy, sw, sh) {
+  const iw = MODEL_SIZE, ih = MODEL_SIZE;
   if (inputCanvas.width !== iw || inputCanvas.height !== ih) {
     inputCanvas.width = iw; inputCanvas.height = ih;
   }
@@ -865,7 +1459,6 @@ function prepareInput(sx, sy, sw, sh, iw, ih) {
   const imageData = inputCtx.getImageData(0, 0, iw, ih);
   return { iw, ih, scale, padX, padY, sx, sy, pixels: imageData.data };
 }
-
 function frameToTensor(prep) {
   const { iw, ih, pixels } = prep;
   const n = iw * ih;
@@ -878,8 +1471,6 @@ function frameToTensor(prep) {
   }
   return new ort.Tensor("float32", tensor, [1, 3, ih, iw]);
 }
-
-/* بصمة لون القطعة: هيستوجرام 4×4×4 من عيّنة جوه المربع */
 function colorSignature(prep, x1, y1, x2, y2) {
   const { iw, ih, pixels } = prep;
   const hist = new Array(64).fill(0);
@@ -897,7 +1488,6 @@ function colorSignature(prep, x1, y1, x2, y2) {
   for (let i = 0; i < 64; i++) hist[i] /= total;
   return hist;
 }
-
 function iou(a, b) {
   const iw = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]));
   const ih = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
@@ -909,18 +1499,14 @@ function suppressDuplicates(found) {
   found.sort((a, b) => b.score - a.score);
   const kept = [];
   for (const f of found) {
-    if (kept.length >= 120) break;
-    // نفس القطعة من شريحة تانية ممكن تيجي بحجم مختلف قوي، فالدمج
-    // بالاحتواء كمان مش بالـ IoU بس: اللي أغلبه جوه مربع أقوى
-    // منه يبقى هو نفسه ويتشال.
+    if (kept.length >= 140) break;
     if (kept.every((q) => iou(q.box, f.box) < 0.40 && containmentRatio(q.box, f.box) < 0.65))
       kept.push(f);
   }
   return kept;
 }
 
-/* قراءة خرج YOLO وتحويله لإحداثيات الكادر الموحّدة (عرض 640).
-   أي حاجة مكتشفة = قطعة، ما عدا الأشخاص. */
+/* قراءة خرج الموديل: فئة واحدة «قطعة» (5 قنوات: مكان + ثقة) */
 function parseDetections(output, prep, minScore) {
   const dims = output.dims, data = output.data;
   if (!dims || dims.length !== 3) return [];
@@ -932,12 +1518,10 @@ function parseDetections(output, prep, minScore) {
   const at = channelsFirst
     ? (i, k) => data[k * count + i]
     : (i, k) => data[i * channels + k];
-
   let maxCx = 0;
   for (let i = 0; i < count; i += 7) maxCx = Math.max(maxCx, Math.abs(at(i, 0)));
   const normX = maxCx <= 2 ? prep.iw : 1, normY = maxCx <= 2 ? prep.ih : 1;
   const toFrame = FRAME_W / video.videoWidth;
-
   const found = [];
   for (let i = 0; i < count; i++) {
     let score = 0, bestClass = -1;
@@ -946,11 +1530,10 @@ function parseDetections(output, prep, minScore) {
       if (s > score) { score = s; bestClass = k; }
     }
     if (score < minScore) continue;
-    if (classes > 1 && bestClass === 0) continue; // شخص: ما يتعدّش
+    if (classes > 1 && bestClass === 0) continue; // احتياط: شخص في موديل متعدد الفئات
     const cx = at(i, 0) * normX, cy = at(i, 1) * normY;
     const bw = at(i, 2) * normX, bh = at(i, 3) * normY;
     if (!(bw > 3 && bh > 3)) continue;
-    // من إحداثيات الموديل لإحداثيات الكاميرا ثم للإحداثيات الموحّدة
     const vx1 = (cx - bw / 2 - prep.padX) / prep.scale + prep.sx;
     const vy1 = (cy - bh / 2 - prep.padY) / prep.scale + prep.sy;
     const vx2 = (cx + bw / 2 - prep.padX) / prep.scale + prep.sx;
@@ -963,33 +1546,33 @@ function parseDetections(output, prep, minScore) {
   }
   return found;
 }
-
-async function detectRegion(sx, sy, sw, sh, longSide, minScore) {
-  const { iw, ih } = inputSizeFor(sw, sh, longSide);
-  const prep = prepareInput(sx, sy, sw, sh, iw, ih);
+async function detectRegion(sx, sy, sw, sh, minScore) {
+  const prep = prepareInput(sx, sy, sw, sh);
   const feeds = {};
   feeds[inputName] = frameToTensor(prep);
   const results = await session.run(feeds);
   return parseDetections(results[outputName], prep, minScore);
 }
 
-/* المسح الدقيق وقت الثبات: الكادر كله بمقاس أكبر + 3 شرايح
-   متداخلة على المحور الطويل، فالقطع الصغيرة والزحمة تبان.
-   النتائج بتندمج في نفس خريطة التتبّع فمفيش عدّ مكرر. */
+/* شرايح مربعة على المحور الطويل: الموديل مربع، فالشريحة
+   المربعة بتستغل دقته كاملة بدل حشو الكادر الطويل. */
+function tileStarts(longLen, tile) {
+  if (longLen <= tile * 1.12) return [0];
+  return [0, Math.round((longLen - tile) / 2), longLen - tile];
+}
 async function deepScan() {
   const vw = video.videoWidth, vh = video.videoHeight;
-  let all = await detectRegion(0, 0, vw, vh, DEEP_LONG, DEEP_MIN_SCORE);
+  let all = await detectRegion(0, 0, vw, vh, DEEP_MIN_SCORE);
   const portrait = vh >= vw;
+  const tile = portrait ? vw : vh;
   const longLen = portrait ? vh : vw;
-  const tileLen = Math.round(longLen * 0.5);
   const toFrame = FRAME_W / vw;
-  const frameLong = (portrait ? vh : vw) * toFrame;
-  for (const start of [0, Math.round(longLen * 0.25), longLen - tileLen]) {
-    const region = portrait ? [0, start, vw, tileLen] : [start, 0, tileLen, vh];
-    const part = await detectRegion(region[0], region[1], region[2], region[3], 640, DEEP_MIN_SCORE);
-    // قطعة مقصوصة على حرف الشريحة الداخلي شكلها وحجمها غلط،
-    // وبتتعدّ تاني كاملة من الشريحة اللي جنبها: نرمي المقصوصة.
-    const tileStart = start * toFrame, tileEnd = (start + tileLen) * toFrame;
+  const frameLong = longLen * toFrame;
+  for (const start of tileStarts(longLen, tile)) {
+    if (longLen <= tile * 1.12) break;
+    const region = portrait ? [0, start, vw, tile] : [start, 0, tile, vh];
+    const part = await detectRegion(region[0], region[1], region[2], region[3], DEEP_MIN_SCORE);
+    const tileStart = start * toFrame, tileEnd = (start + tile) * toFrame;
     const whole = part.filter((d) => {
       const lo = portrait ? d.box[1] : d.box[0];
       const hi = portrait ? d.box[3] : d.box[2];
@@ -1001,16 +1584,46 @@ async function deepScan() {
   }
   return suppressDuplicates(all);
 }
+/* المسح السريع: شريحة مربعة واحدة بالتناوب (فوق/تحت) كل لقطة،
+   فالدقة كاملة والسرعة ثابتة، والتغطية بتكمل على لقطتين. */
+async function fastScan(frameH) {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const portrait = vh >= vw;
+  const tile = portrait ? vw : vh;
+  const longLen = portrait ? vh : vw;
+  if (longLen <= tile * 1.12) {
+    tracker.coverage = null;
+    return suppressDuplicates(await detectRegion(0, 0, vw, vh, FAST_MIN_SCORE));
+  }
+  fastTileFlip = !fastTileFlip;
+  const start = fastTileFlip ? 0 : longLen - tile;
+  const toFrame = FRAME_W / vw;
+  tracker.coverage = portrait
+    ? [0, start * toFrame, FRAME_W, (start + tile) * toFrame]
+    : [start * toFrame, 0, (start + tile) * toFrame, frameH];
+  const region = portrait ? [0, start, vw, tile] : [start, 0, tile, vh];
+  const part = await detectRegion(region[0], region[1], region[2], region[3], FAST_MIN_SCORE);
+  // قطعة مقصوصة على حرف الشريحة الداخلي هتتشاف كاملة في الشريحة التانية
+  const tileStart = start * toFrame, tileEnd = (start + tile) * toFrame;
+  const frameLong = longLen * toFrame;
+  const whole = part.filter((d) => {
+    const lo = portrait ? d.box[1] : d.box[0];
+    const hi = portrait ? d.box[3] : d.box[2];
+    if (tileStart > 4 && lo <= tileStart + 4) return false;
+    if (tileEnd < frameLong - 4 && hi >= tileEnd - 4) return false;
+    return true;
+  });
+  return suppressDuplicates(whole);
+}
 
-/* رسم المربعات بشكل هادي: زوايا دائرية وخط رفيع وتعبئة شفافة
-   خفيفة، ورقم القطعة في كبسولة صغيرة على حرف المربع.
-   الأخضر للمتعدّدة والكهرماني للي لسه بتتأكد، والمتقطع
-   للقطعة المقصوصة أو اللي مكانها محفوظ ومش باينة في اللقطة.
-   مكان المربع المعروض بيتحرك بنعومة ناحية مكانه الجديد بين
-   اللقطات، فالمربع بينساب ورا القطعة من غير اهتزاز. */
+/* ============================================================
+   رسم المربعات: دهبي للمتعدّدة برقمها، وكهرماني للي بتتأكد.
+   حركة ناعمة بمنطقة ميتة ضد الاهتزاز، واللي مش باين في
+   اللقطة ما يترسمش من الذاكرة (مفيش مربعات شبحية).
+   ============================================================ */
 let renderTargets = [];
 let renderFrameH = 0;
-const displayBoxes = new Map(); // قطعة -> مكان مربعها المعروض دلوقتي
+const displayBoxes = new Map();
 let renderRaf = 0, lastRenderAt = 0;
 
 function roundedPath(x, y, w, h, r) {
@@ -1024,22 +1637,20 @@ function roundedPath(x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
-
-function drawNumberBadge(number, x, y, ghost) {
-  ctx.font = "800 18px Tajawal, sans-serif";
+function drawNumberBadge(number, x, y) {
+  ctx.font = "700 17px 'IBM Plex Sans Arabic', sans-serif";
   const label = String(number);
-  const tw = Math.max(28, ctx.measureText(label).width + 16), th = 26;
+  const tw = Math.max(27, ctx.measureText(label).width + 15), th = 25;
   const bx = Math.min(Math.max(x, 2), FRAME_W - tw - 2);
-  const by = y - th / 2 < 2 ? y + 6 : y - th / 2; // على حرف المربع، أو جواه لو مفيش مكان فوق
-  ctx.fillStyle = ghost ? "rgba(22,163,74,.82)" : "rgba(22,163,74,.94)";
+  const by = y - th / 2 < 2 ? y + 6 : y - th / 2;
+  ctx.fillStyle = "rgba(201,164,92,.96)";
   roundedPath(bx, by, tw, th, th / 2);
   ctx.fill();
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = "#1a1305";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(label, bx + tw / 2, by + th / 2 + 0.5);
 }
-
 function paintBoxes() {
   if (!renderFrameH) return;
   if (overlay.width !== FRAME_W || overlay.height !== Math.round(renderFrameH)) {
@@ -1052,43 +1663,30 @@ function paintBoxes() {
     const box = displayBoxes.get(target.key) || target.box;
     const x1 = box[0], y1 = box[1], w = box[2] - box[0], h = box[3] - box[1];
     if (!(w > 2 && h > 2)) continue;
-    const radius = Math.max(4, Math.min(16, w * 0.18, h * 0.18));
+    const radius = Math.max(4, Math.min(15, w * 0.18, h * 0.18));
     ctx.setLineDash(target.whole ? [] : [8, 7]);
-    // تعبئة شفافة خفيفة جدًا
-    ctx.fillStyle = target.counted
-      ? (target.ghost ? "rgba(34,197,94,.035)" : "rgba(34,197,94,.08)")
-      : "rgba(245,158,11,.05)";
+    ctx.fillStyle = target.counted ? "rgba(201,164,92,.10)" : "rgba(245,182,76,.06)";
     roundedPath(x1, y1, w, h, radius);
     ctx.fill();
-    // ظل غامق رفيع تحت الخط عشان يبان على القطع الفاتحة
-    ctx.strokeStyle = "rgba(10,14,12,.20)";
+    ctx.strokeStyle = "rgba(5,7,10,.35)";
     ctx.lineWidth = 4.5;
     roundedPath(x1, y1, w, h, radius);
     ctx.stroke();
-    ctx.strokeStyle = target.counted
-      ? (target.ghost ? "rgba(34,197,94,.75)" : "rgba(34,197,94,.95)")
-      : "rgba(245,158,11,.95)";
-    ctx.lineWidth = target.counted ? 2.5 : 2.25;
+    ctx.strokeStyle = target.counted ? "rgba(230,201,138,.97)" : "rgba(245,182,76,.92)";
+    ctx.lineWidth = target.counted ? 2.6 : 2.2;
     roundedPath(x1, y1, w, h, radius);
     ctx.stroke();
     ctx.setLineDash([]);
-    if (target.counted) drawNumberBadge(target.number, x1, y1, target.ghost);
+    if (target.counted) drawNumberBadge(target.number, x1, y1);
   }
 }
-
-/* خطوة الحركة الناعمة ضد الاهتزاز:
-   - منطقة ميتة: الحركات الصغيرة (ضجيج الموديل) بتتجاهل خالص
-   - المكان والحجم بيتنعّموا لوحدهم، والحجم أبطأ من المكان
-   - سقف لحركة المربع في كل إطار، فمفيش قفزات مفاجئة
-   النتيجة مربع ثابت على القطعة وهي واقفة، وبينساب وراها
-   بنعومة وهي بتتحرك مع الكاميرا. */
 function renderStep(now) {
   renderRaf = 0;
   const dt = lastRenderAt ? Math.min(100, now - lastRenderAt) : 16;
   lastRenderAt = now;
   const alphaPos = 1 - Math.exp(-dt / 170);
   const alphaSize = 1 - Math.exp(-dt / 300);
-  const maxStep = Math.max(4, dt * 0.85);       // وحدات كادر في الإطار
+  const maxStep = Math.max(4, dt * 0.85);
   const maxSizeStep = Math.max(2, dt * 0.35);
   let moving = false;
   for (const target of renderTargets) {
@@ -1099,7 +1697,7 @@ function renderStep(now) {
     let cx = (shown[0] + shown[2]) / 2, cy = (shown[1] + shown[3]) / 2;
     let w = shown[2] - shown[0], h = shown[3] - shown[1];
     const dx = tcx - cx, dy = tcy - cy;
-    if (Math.hypot(dx, dy) > 3.2) {           // بره المنطقة الميتة بس
+    if (Math.hypot(dx, dy) > 3.2) {
       moving = true;
       cx += Math.max(-maxStep, Math.min(maxStep, dx * alphaPos));
       cy += Math.max(-maxStep, Math.min(maxStep, dy * alphaPos));
@@ -1134,21 +1732,17 @@ function clearBoxes() {
   renderRaf = 0;
   ctx.clearRect(0, 0, overlay.width, overlay.height);
 }
-
 function drawDetections(dets, frameH) {
   renderFrameH = frameH;
-  // اللي يترسم هو اللي باين في اللقطة دي بس. القطعة المتعدّدة
-  // اللي مش باينة دلوقتي مكانها محفوظ في الذاكرة بصمت، ومربعها
-  // ما يترسمش من الخريطة — رسم الذاكرة كان بيطلع مربعات شبحية
-  // عملاقة في أماكن غلط لما الكاميرا تلف أو تقرّب.
   const targets = [], seen = new Set();
   for (const det of dets) {
-    if (!det.track) continue; // مكتشف مرفوض أو غامض: ما يترسمش
+    if (!det.track) continue;
     const isCounted = !!det.track.counted;
     seen.add(det.track);
     targets.push({
-      key: det.track, box: det.box.slice(), counted: isCounted, ghost: false,
-      whole: det.whole, number: isCounted ? det.track.number : 0
+      key: det.track, track: det.track, box: det.box.slice(),
+      counted: isCounted, whole: det.whole,
+      number: isCounted ? det.track.number : 0
     });
   }
   renderTargets = targets;
@@ -1156,8 +1750,8 @@ function drawDetections(dets, frameH) {
     if (!seen.has(key)) displayBoxes.delete(key);
   for (const target of targets)
     if (!displayBoxes.has(target.key)) displayBoxes.set(target.key, target.box.slice());
-  paintBoxes();     // ارسم فورًا بالمكان الحالي عشان مفيش إطار فاضي
-  scheduleRender(); // وبعدين انساب بنعومة للمكان الجديد
+  paintBoxes();
+  scheduleRender();
 }
 
 /* ============================================================
@@ -1168,11 +1762,11 @@ async function processFrame() {
   const vw = video.videoWidth, vh = video.videoHeight;
   if (!vw) return;
   const frameH = FRAME_W * vh / vw;
+  lastFrameH = frameH;
   const view = $("view");
   const ratio = vw + " / " + vh;
   if (view.style.aspectRatio !== ratio) view.style.aspectRatio = ratio;
 
-  // نسخة رمادية صغيرة لتقدير الحركة
   const sw = 96, sh = Math.max(24, Math.round(96 * vh / vw));
   if (smallCanvas.width !== sw || smallCanvas.height !== sh) {
     smallCanvas.width = sw; smallCanvas.height = sh;
@@ -1187,13 +1781,9 @@ async function processFrame() {
   tracker.freezeNew = false;
   if (prevGray && prevGray.length === gray.length) {
     const motion = estimateMotion(gray, prevGray, sw, sh);
-    // لو أحسن مطابقة مش أحسن بفرق واضح من «مفيش حركة»، يبقى
-    // المشهد ثابت والحركة المقدرة دي ضجيج — نتجاهلها.
     const stillError = matchError(gray, prevGray, sw, sh, 0, 0);
     if (stillError < 14 && motion.e > stillError * 0.82) { motion.x = 0; motion.y = 0; }
     if (motion.e > 30) {
-      // المشهد اتغيّر قوي: مانضيفش حاجة ومانحدّثش اللقطة المرجعية
-      // عشان الرجوع لآخر مكان يرجّعنا للخريطة.
       clearBoxes();
       $("inFrameNum").textContent = "0";
       stillFrames = 0;
@@ -1202,12 +1792,9 @@ async function processFrame() {
       speak("lost", "تُهت، ارجع ببطء لآخر مكان كنت فيه");
       return;
     }
-    // إزاحة الخريطة منقّحة: منطقة ميتة للضجيج، وسقف لكل لقطة،
-    // وباقي الإزاحة بيترحّل للقطة اللي بعدها بدل ما يضيع أو
-    // يخبط المربعات مرة واحدة. القفزة الشاذة بتترفض أصلًا.
     let rawX = -motion.x * (FRAME_W / sw) + motionResidual.x;
     let rawY = -motion.y * (frameH / sh) + motionResidual.y;
-    if (Math.hypot(rawX, rawY) > 160) { rawX = 0; rawY = 0; } // قفزة مستحيلة: تقدير غلط
+    if (Math.hypot(rawX, rawY) > 160) { rawX = 0; rawY = 0; }
     const appliedX = Math.abs(rawX) < 1.5 ? 0 : Math.max(-55, Math.min(55, rawX * 0.75));
     const appliedY = Math.abs(rawY) < 1.5 ? 0 : Math.max(-55, Math.min(55, rawY * 0.75));
     motionResidual.x = rawX - appliedX;
@@ -1215,20 +1802,18 @@ async function processFrame() {
     tracker.offset.x += appliedX;
     tracker.offset.y += appliedY;
     motionMag = Math.hypot(appliedX, appliedY);
-    // حركة سريعة أو لفّة في الأوضة: نوقف إضافة قطع جديدة لحد ما
-    // المشهد يهدى، بدل ما نعدّ نفس الحاجة بهوية جديدة.
     if (motionMag > 34 || motion.e > 22) tracker.freezeNew = true;
   }
   prevGray = gray;
   stillFrames = motionMag < 2.5 ? stillFrames + 1 : 0;
 
-  // واقف ثابت؟ مسح دقيق بالشرايح كل ثانية ونص بالكتير
   const now = performance.now();
   let detections, deep = false;
   if (stillFrames >= 5 && now - lastDeepScan > 1500 && !deepScanning) {
     deepScanning = true;
     $("scanTag").hidden = false;
     try {
+      tracker.coverage = null;
       detections = await deepScan();
       deep = true;
       lastDeepScan = performance.now();
@@ -1237,60 +1822,72 @@ async function processFrame() {
       $("scanTag").hidden = true;
     }
   } else {
-    detections = suppressDuplicates(await detectRegion(0, 0, vw, vh, FAST_LONG, FAST_MIN_SCORE));
+    detections = await fastScan(frameH);
   }
 
   const { dets, ambiguous } = updateTracker(tracker, detections, FRAME_W, frameH);
-  $("totalNum").textContent = String(tracker.counted.length);
+  lastDets = dets;
+
+  // قطع اتأكدت في اللقطة دي: تتخزن فورًا بصورتها ورقمها
+  for (const det of dets) {
+    if (det.track && det.track.counted && !det.track.itemId)
+      registerItem(det.track, det.box, false);
+  }
+  // مزامنة مكان القطع المحفوظة مع آخر مكان معروف لها
+  for (const track of tracker.counted) {
+    if (!track.itemId) continue;
+    const item = items.find((it) => it.id === track.itemId);
+    if (item) { item.wx = track.wx; item.wy = track.wy; item.bw = track.bw; item.bh = track.bh; }
+  }
+
+  updateCounts(false);
   $("inFrameNum").textContent = String(dets.length);
   drawDetections(dets, frameH);
 
-  // قطعة لسه ما اتعدّتش وبتخرج من الكادر أو مقصوصة على حرفه
   const edgeUncounted = dets.some((d) =>
-    !d.whole && d.score >= 0.18 && !(d.track && d.track.counted))
+    !d.whole && d.score >= 0.15 && !(d.track && d.track.counted))
     || tracker.tentative.some((t) => t.hits >= 2 && t.missed === 3);
-  if (tracker.freezeNew && tracker.counted.length) {
+  if (tracker.freezeNew && items.length) {
     setStatus("بتتحرك بسرعة، موقّف إضافة قطع جديدة لحد ما تهدى عشان ما أعدّش حاجة مرتين", "warn");
     speak("fast", "هدّي الحركة شوية عشان أكمّل العدّ صح");
   } else if (edgeUncounted) {
     setStatus("في قطعة لسه ما اتعدتش على حرف الكادر، ارجع تاني ببطء وخلّيها باينة كاملة", "warn");
     speak("edge", "في قطعة لسه ما اتعدتش، ارجع تاني ببطء");
   } else if (ambiguous) {
-    setStatus("فيه قطعة شبه اللي اتعدّت قبل كده، بتأكد منها الأول عشان ما أعدّهاش مرتين", "warn");
+    setStatus("فيه قطعة شبه اللي اتعدّت قبل كده، بتأكد منها الأول عشان ما أعدّهاش مرتين. لو هي جديدة دوس عليها", "warn");
   } else if (deep) {
-    setStatus("عملت مسح دقيق على المكان ده. كمّل ببطء أو وقّف على الزحمة", "");
-  } else if (tracker.counted.length) {
-    setStatus("الأخضر اتعدّ واتحفظ شكله ومكانه. كمّل ببطء، ولو رجعت عليه مش هيتعدّ تاني", "");
+    setStatus("عملت مسح دقيق على المكان ده. راجع القطع من القائمة، وكمّل ببطء", "");
+  } else if (items.length) {
+    setStatus("الدهبي اتعدّ واتحفظ بصورته. كمّل ببطء، ولو رجعت عليه مش هيتعدّ تاني", "");
   } else {
-    setStatus("بدوّر على قطع… قرّب وخلّي القطعة باينة كاملة، ووقّف ثانية للمسح الدقيق", "");
+    setStatus("بدوّر على منتجات… قرّب وخلّي القطعة باينة كاملة، ووقّف ثانية للمسح الدقيق", "");
   }
 }
 
 async function loop() {
   if (!running) return;
   const started = performance.now();
-  if (!paused && !document.hidden && session) {
+  if (!paused && !document.hidden && session && $("drawer").classList.contains("open") === false) {
     try { await processFrame(); }
     catch (e) { setStatus("حصلت مشكلة أثناء العدّ: " + (e && e.message ? e.message : e), "lost"); }
   }
-  // إيقاع متكيّف: اللقطة اللي بعدها تبدأ بعد ما اللي قبلها تخلص
-  // وبسقف حوالي 15 لقطة في الثانية، فالمعالجة عمرها ما تتراكم
-  // ولا تعرض مربعات من لقطات قديمة ورا الكاميرا.
   const elapsed = performance.now() - started;
   setTimeout(loop, Math.max(0, 66 - elapsed));
 }
 
 /* ============================================================
-   تشغيل الكاميرا والموديل
+   تشغيل الكاميرا والموديل وبدء الجرد
    ============================================================ */
 function homeError(message) {
-  const btn = $("startBtn"), note = $("homeNote");
-  btn.disabled = false;
-  btn.textContent = "جرّب تاني";
+  for (const id of ["startBtn", "resumeBtn"]) {
+    const btn = $(id);
+    btn.disabled = false;
+    btn.textContent = id === "startBtn" ? "جرّب تاني" : "كمّل الجرد اللي شغال";
+  }
+  const note = $("homeNote");
   note.textContent = message;
   note.classList.add("error");
 }
-
 async function openCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
     throw new Error("المتصفح ده مش بيدعم الكاميرا هنا. افتح الصفحة من رابط HTTPS في متصفح حديث.");
@@ -1302,8 +1899,6 @@ async function openCamera() {
   }
   await video.play();
 }
-
-/* تنزيل الموديل مع نسبة التقدم */
 async function fetchModel(onProgress) {
   const res = await fetch(MODEL_URL);
   if (!res.ok) throw new Error("الموديل مش متاح دلوقتي");
@@ -1323,7 +1918,6 @@ async function fetchModel(onProgress) {
   for (const chunk of chunks) { bytes.set(chunk, pos); pos += chunk.length; }
   return bytes;
 }
-
 async function loadModel(onProgress) {
   if (typeof ort === "undefined")
     throw new Error("مكتبة الذكاء الاصطناعي ماحمّلتش. اتأكد من النت وجرّب تاني.");
@@ -1331,7 +1925,6 @@ async function loadModel(onProgress) {
   ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
   ort.env.wasm.numThreads = 1;
   const bytes = await fetchModel(onProgress);
-  // WebGPU الأول عشان السرعة، ولو مش متاح نرجع لـ WASM
   try {
     session = await ort.InferenceSession.create(bytes, { executionProviders: ["webgpu"] });
   } catch (e) {
@@ -1341,11 +1934,32 @@ async function loadModel(onProgress) {
   outputName = session.outputNames[0] || outputName;
 }
 
-$("startBtn").onclick = async () => {
-  initVoice(); // الصوت بيبدأ من دوسة المستخدم بس
-  const btn = $("startBtn"), note = $("homeNote");
-  btn.disabled = true;
-  note.classList.remove("error");
+function showWork() {
+  $("home").hidden = true;
+  $("result").hidden = true;
+  $("work").hidden = false;
+  $("controlBar").hidden = false;
+  prevGray = null;
+  stillFrames = 0;
+  lastDeepScan = 0;
+  motionResidual = { x: 0, y: 0 };
+  statusHoldUntil = 0;
+  clearBoxes();
+  renderItems();
+  updateFlashBtn();
+  paused = false;
+  $("pauseLbl").textContent = "إيقاف مؤقت";
+  setStatus(items.length
+    ? "رجعنا للجرد: " + items.length + " قطعة محفوظة. وجّه الكاميرا على الرف وكمّل ببطء"
+    : "وجّه الكاميرا على أول الرف وامشِ ببطء", "");
+  if (!running) { running = true; loop(); }
+}
+async function beginInventory(fresh) {
+  initVoice();
+  const btn = fresh ? $("startBtn") : $("resumeBtn");
+  const other = fresh ? $("resumeBtn") : $("startBtn");
+  btn.disabled = true; other.disabled = true;
+  $("homeNote").classList.remove("error");
   try {
     btn.textContent = "بيفتح الكاميرا…";
     await openCamera();
@@ -1359,89 +1973,178 @@ $("startBtn").onclick = async () => {
         : (e && e.message ? e.message : "الكاميرا مافتحتش. جرّب تاني."));
   }
   try {
-    btn.textContent = "بيحمّل الموديل…";
-    await loadModel((pct) => { btn.textContent = "بيحمّل الموديل… " + pct + "%"; });
+    btn.textContent = "بيحمّل موديل المنتجات…";
+    await loadModel((pct) => { btn.textContent = "بيحمّل موديل المنتجات… " + pct + "%"; });
   } catch (e) {
-    return homeError("الموديل ماحمّلش. اتأكد من النت وجرّب تاني، أول مرة بس بيحتاج ينزّل.");
+    return homeError("الموديل ماحمّلش. اتأكد من النت وجرّب تاني، أول مرة بس بيحتاج ينزّل حوالي 11 ميجا.");
   }
-  $("home").hidden = true;
-  $("result").hidden = true;
-  $("work").hidden = false;
-  resetCount();
-  updateFlashBtn();
-  paused = false;
-  $("pauseBtn").textContent = "إيقاف مؤقت";
-  if (!running) { running = true; loop(); }
+  btn.disabled = false; other.disabled = false;
+  btn.textContent = fresh ? "ابدأ جرد جديد" : "كمّل الجرد اللي شغال";
+  if (fresh) {
+    clearSession();
+    sessionStartedAt = new Date().toISOString();
+    persistSession();
+  }
+  showWork();
+}
+$("resumeBtn").onclick = () => beginInventory(false);
+$("startBtn").onclick = () => {
+  if (items.length) {
+    askConfirm("تبدأ جرد جديد؟",
+      "عندك جرد شغال فيه " + items.length + " قطعة محفوظة بصورها. الجرد الجديد هيمسحه خالص ومش هتقدر ترجع له.",
+      "أيوه، امسح وابدأ جديد",
+      () => beginInventory(true));
+  } else {
+    beginInventory(true);
+  }
 };
 
 /* ---------- أزرار شاشة الجرد ---------- */
 $("pauseBtn").onclick = () => {
   paused = !paused;
-  $("pauseBtn").textContent = paused ? "كمّل العدّ" : "إيقاف مؤقت";
+  $("pauseLbl").textContent = paused ? "كمّل العدّ" : "إيقاف مؤقت";
   if (paused) {
-    void setTorch(false, true); // الإيقاف المؤقت بيقفل الفلاش
+    void setTorch(false, true);
     statusHoldUntil = 0;
-    setStatus("واقف مؤقتًا. دوس «كمّل العدّ» وانت في نفس المكان", "");
-  } else prevGray = null; // ما نحسبش حركة وهمية من فترة الوقوف
+    setStatus("واقف مؤقتًا. تقدر تراجع القطع أو تصلّح بضغطة، ودوس «كمّل العدّ» وانت في نفس المكان", "");
+  } else {
+    prevGray = null;
+  }
 };
-$("resetBtn").onclick = () => { resetCount(); };
+$("newInventoryBtn").onclick = () => {
+  closeDrawer();
+  if (!items.length) { clearSession(); renderItems(); return; }
+  askConfirm("تبدأ جرد جديد؟",
+    "الجرد الحالي فيه " + items.length + " قطعة محفوظة بصورها. الجرد الجديد هيمسحه خالص ومش هتقدر ترجع له.",
+    "أيوه، امسح وابدأ جديد",
+    () => {
+      clearSession();
+      sessionStartedAt = new Date().toISOString();
+      persistSession();
+      clearBoxes();
+      renderItems();
+      statusHoldUntil = 0;
+      setStatus("جرد جديد. وجّه الكاميرا على أول الرف وامشِ ببطء", "");
+    });
+};
 
-/* إنهاء وحفظ العدد النهائي */
+/* ---------- إنهاء وحفظ وتصدير ---------- */
 let lastSaved = null;
 $("finishBtn").onclick = () => {
   const now = new Date();
-  lastSaved = { count: tracker.counted.length, when: arabicDateTime(now), at: now.toISOString() };
+  lastSaved = {
+    count: items.length, when: arabicDateTime(now), at: now.toISOString(),
+    items: items.slice()
+  };
   const list = loadHistory();
-  list.unshift(lastSaved);
+  list.unshift({ count: lastSaved.count, when: lastSaved.when, at: lastSaved.at });
   saveHistory(list.slice(0, 30));
   renderHistory();
 
   running = false;
-  void setTorch(false, true); // الإنهاء بيقفل الفلاش
+  void setTorch(false, true);
+  closeDrawer();
   clearBoxes();
+  clearSession();
   $("work").hidden = true;
+  $("controlBar").hidden = true;
   $("result").hidden = false;
   $("finalCount").textContent = String(lastSaved.count);
   $("savedWhen").textContent = "اتحفظ: " + lastSaved.when;
+  $("resultGrid").innerHTML = lastSaved.items.map((it) => itemCellHtml(it, false)).join("");
   $("copyBtn").textContent = "نسخ النتيجة";
   speak("finish", "العدد النهائي " + lastSaved.count + " قطعة، واتحفظ");
+  window.scrollTo(0, 0);
 };
-
-$("copyBtn").onclick = async () => {
-  if (!lastSaved) return;
-  const text = "جردي مان — العدد النهائي: " + lastSaved.count + " قطعة — " + lastSaved.when;
+function resultText() {
+  return "جردي مان — العدد النهائي: " + lastSaved.count + " قطعة — " + lastSaved.when;
+}
+async function copyText(text, btn, doneLabel) {
   try {
     await navigator.clipboard.writeText(text);
-    $("copyBtn").textContent = "اتنسخت ✓";
+    btn.textContent = doneLabel;
+    return true;
   } catch (e) {
     const ta = document.createElement("textarea");
     ta.value = text;
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand("copy"); $("copyBtn").textContent = "اتنسخت ✓"; }
-    catch (err) { $("copyBtn").textContent = text; }
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
     ta.remove();
+    btn.textContent = ok ? doneLabel : text;
+    return ok;
   }
+}
+$("copyBtn").onclick = () => { if (lastSaved) copyText(resultText(), $("copyBtn"), "اتنسخت ✓"); };
+function downloadFile(name, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+$("csvBtn").onclick = () => {
+  if (!lastSaved) return;
+  const rows = ["number,time,manual"];
+  for (const it of lastSaved.items)
+    rows.push(it.number + "," + it.time + "," + (it.manual ? "yes" : "no"));
+  downloadFile("gardy-man-count.csv", rows.join("\n"), "text/csv;charset=utf-8");
 };
-
+$("jsonBtn").onclick = () => {
+  if (!lastSaved) return;
+  downloadFile("gardy-man-count.json", JSON.stringify({
+    app: "Gardy Man", count: lastSaved.count, savedAt: lastSaved.at,
+    items: lastSaved.items.map((it) => ({
+      number: it.number, time: it.time, manual: !!it.manual
+    }))
+  }, null, 2), "application/json");
+};
+$("shareBtn").onclick = async () => {
+  if (!lastSaved) return;
+  if (navigator.share) {
+    try { await navigator.share({ title: "Gardy Man", text: resultText() }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  copyText(resultText(), $("shareBtn"), "اتنسخت ✓");
+};
 $("againBtn").onclick = () => {
-  $("result").hidden = true;
-  $("work").hidden = false;
-  resetCount();
-  updateFlashBtn();
-  paused = false;
-  $("pauseBtn").textContent = "إيقاف مؤقت";
-  if (!running) { running = true; loop(); }
+  clearSession();
+  sessionStartedAt = new Date().toISOString();
+  persistSession();
+  showWork();
 };
 $("homeBtn").onclick = () => {
   void setTorch(false, true);
+  running = false;
   $("result").hidden = true;
+  $("work").hidden = true;
+  $("controlBar").hidden = true;
   $("home").hidden = false;
-  const btn = $("startBtn");
-  btn.disabled = false;
-  btn.textContent = "ابدأ الجرد";
-  renderHistory();
+  refreshHome();
+  window.scrollTo(0, 0);
 };
+
+/* ---------- تهيئة الصفحة: استرجاع الجرد الشغال لو موجود ---------- */
+function refreshHome() {
+  const has = items.length > 0;
+  $("resumeCard").hidden = !has;
+  if (has) {
+    $("resumeCount").textContent = String(items.length);
+    $("resumeWhen").textContent = sessionStartedAt
+      ? "بدأ " + arabicDateTime(new Date(sessionStartedAt)) + "، وكل قطعة محفوظة بصورتها على جهازك."
+      : "كل قطعة محفوظة بصورتها على جهازك.";
+  }
+  $("startBtn").textContent = "ابدأ جرد جديد";
+  renderHistory();
+}
+restoreSession();
+refreshHome();
+renderItems();
 </script>
 </body>
 </html>
