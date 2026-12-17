@@ -1,0 +1,98 @@
+name: Build Gardy Man iOS (unsigned IPA)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate app icon (repo stays text-only)
+        run: |
+          python3 - <<'PY'
+          import subprocess, sys
+          try:
+              from PIL import Image, ImageDraw
+          except ImportError:
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "Pillow"])
+              from PIL import Image, ImageDraw
+          img = Image.new("RGB", (1024, 1024), (11, 13, 16))
+          d = ImageDraw.Draw(img)
+          gold = (201, 162, 88)
+          for y in (520, 880):
+              d.line([(90, y), (934, y)], fill=gold, width=34)
+          for x, y, h in [(170,210,300),(390,150,360),(610,230,280),(810,170,340),
+                          (250,610,260),(500,570,300),(740,630,240)]:
+              d.rounded_rectangle([x, y, x + 110, y + h], radius=26, outline=gold, width=30)
+          img.save("ios/GardyMan/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
+          print("icon generated")
+          PY
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Resolve Swift packages
+        working-directory: ios
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project GardyMan.xcodeproj \
+            -scheme GardyMan
+
+      - name: Build unsigned app
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project GardyMan.xcodeproj \
+            -scheme GardyMan \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | tee build.log | tail -n 60
+
+      - name: Package unsigned IPA
+        working-directory: ios
+        run: |
+          APP=$(find build/Build/Products -name "GardyMan.app" -maxdepth 3 | head -n 1)
+          echo "App: $APP"
+          test -n "$APP"
+          rm -rf Payload GardyMan-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry GardyMan-unsigned.ipa Payload
+          ls -lh GardyMan-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GardyMan-unsigned-ipa
+          path: ios/GardyMan-unsigned.ipa
+          retention-days: 30
+
+      - name: Publish IPA to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ios-v1.0.0-${{ github.run_number }}"
+          gh release create "$TAG" ios/GardyMan-unsigned.ipa \
+            --title "Gardy Man iOS $TAG" \
+            --notes "Unsigned IPA for personal sideloading with SideStore/AltStore (sign with your own Apple ID). See ios/README_AR.md for Arabic install steps."
