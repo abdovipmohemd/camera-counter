@@ -136,6 +136,21 @@
     position:absolute;bottom:12px;inset-inline-start:12px;background:var(--accent);color:#fff;
     border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:700;pointer-events:none;
   }
+  /* زرار الفلاش: فوق الكاميرا نفسها زي تطبيقات الكاميرا */
+  #flashBtn{
+    position:absolute;bottom:12px;inset-inline-end:12px;width:auto;min-height:44px;
+    margin:0;padding:9px 15px;border-radius:999px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:7px;
+    background:rgba(11,13,16,.72);color:#fff;border:1px solid rgba(255,255,255,.28);
+    font-size:14.5px;font-weight:700;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    transition:background .15s ease,color .15s ease,border-color .15s ease;
+  }
+  #flashBtn:hover{background:rgba(11,13,16,.86)}
+  #flashBtn:active{transform:scale(.97)}
+  #flashBtn svg{width:18px;height:18px;flex:0 0 auto}
+  #flashBtn.on{background:#f59e0b;border-color:#f59e0b;color:#1c1206}
+  #flashBtn.on:hover{background:#d97706}
+  #flashBtn.on svg{fill:#1c1206}
   #status{
     text-align:center;font-size:16.5px;font-weight:700;line-height:1.65;
     margin-top:16px;min-height:27px;color:var(--ink);
@@ -208,7 +223,7 @@
   </div>
 
   <button id="startBtn">ابدأ الجرد</button>
-  <p class="note" id="homeNote">بيعدّ الحاجات المعروفة (ازايز، علب، موبايلات، كتب…) ومبيعدّش الأشخاص. العلب والعطور الغريبة ممكن يفوّت منها، فقرّب ووقّف عليها ثانية للمسح الدقيق. كل حاجة بتشتغل على جهازك: من غير مفتاح API ومن غير رفع أي صورة.</p>
+  <p class="note" id="homeNote">بيعدّ الحاجات المعروفة (ازايز، علب، موبايلات، كتب…) ومبيعدّش الأشخاص. الحاجات الغريبة الشكل ممكن يفوّت منها، فقرّب ووقّف عليها ثانية للمسح الدقيق. كل حاجة بتشتغل على جهازك: من غير مفتاح API ومن غير رفع أي صورة.</p>
 
   <div id="history" hidden>
     <h2>آخر أعداد محفوظة</h2>
@@ -225,6 +240,10 @@
     <div class="total-badge"><div class="num" id="totalNum">0</div><div class="lbl">اتعدّت</div></div>
     <div class="inframe">في الكادر: <b id="inFrameNum">0</b></div>
     <div class="scan-tag" id="scanTag" hidden>مسح دقيق…</div>
+    <button id="flashBtn" type="button" aria-pressed="false" aria-label="تشغيل الفلاش">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/></svg>
+      <span id="flashLbl">الفلاش: مقفول</span>
+    </button>
   </div>
 
   <p id="status">وجّه الكاميرا على أول الرف وامشِ ببطء</p>
@@ -563,7 +582,7 @@ function updateTracker(state, dets, frameW, frameH) {
 const FRAME_W = 640;                 // عرض الإحداثيات الموحّدة
 const FAST_LONG = 640;               // المسح السريع: أطول ضلع (مستطيل على قد الكادر)
 const DEEP_LONG = 736;               // المسح الدقيق وقت الثبات
-const FAST_MIN_SCORE = 0.15;         // حد ثابت مضبوط بالتجربة، من غير سلايدر
+const FAST_MIN_SCORE = 0.15;         // حد عام ثابت لأي رف وأي قطع، من غير سلايدر ومن غير ضبط على مشهد معيّن
 const DEEP_MIN_SCORE = 0.12;
 const MODEL_URL = "https://huggingface.co/unileon-robotics/YOLO11-ONNX/resolve/main/dynamic/yolo11n.onnx";
 
@@ -577,10 +596,19 @@ function resetCount() {
   prevGray = null; stillFrames = 0; lastDeepScan = 0;
   $("totalNum").textContent = "0";
   $("inFrameNum").textContent = "0";
-  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  clearBoxes();
+  statusHoldUntil = 0;
   setStatus("وجّه الكاميرا على أول الرف وامشِ ببطء", "");
 }
+let statusHoldUntil = 0; // رسالة مهمة تفضل باينة شوية وما تتغطاش برسائل العدّ
 function setStatus(text, kind) {
+  if (Date.now() < statusHoldUntil) return;
+  const el = $("status");
+  el.textContent = text;
+  el.className = kind || "";
+}
+function holdStatus(text, kind) {
+  statusHoldUntil = Date.now() + 4500;
   const el = $("status");
   el.textContent = text;
   el.className = kind || "";
@@ -640,6 +668,58 @@ $("voiceBtn").onclick = () => {
   $("voiceLbl").textContent = voiceOn ? "الإرشاد الصوتي: شغال" : "الإرشاد الصوتي: مقفول";
   if (!voiceOn && "speechSynthesis" in window) speechSynthesis.cancel();
 };
+
+/* ============================================================
+   الفلاش (كشاف الكاميرا): بيشتغل بس لو المتصفح والجهاز
+   بيدعموه فعلًا. متصفحات كتير، خصوصًا على آيفون، ما بتسمحش
+   للصفحة تشغّل الكشاف، وساعتها بنقول كده بصراحة بدل ما
+   الزرار يبان شغال وهو مش منوّر حاجة.
+   ============================================================ */
+let torchOn = false, torchBusy = false;
+function cameraTrack() {
+  const stream = video.srcObject;
+  return stream && stream.getVideoTracks ? (stream.getVideoTracks()[0] || null) : null;
+}
+function torchSupported(track) {
+  try {
+    const caps = track && track.getCapabilities ? track.getCapabilities() : null;
+    return !!(caps && caps.torch);
+  } catch (e) { return false; }
+}
+function updateFlashBtn() {
+  const btn = $("flashBtn");
+  btn.classList.toggle("on", torchOn);
+  btn.setAttribute("aria-pressed", String(torchOn));
+  btn.setAttribute("aria-label", torchOn ? "قفل الفلاش" : "تشغيل الفلاش");
+  $("flashLbl").textContent = torchOn ? "الفلاش: شغال" : "الفلاش: مقفول";
+}
+async function setTorch(on, silent) {
+  if (torchBusy || on === torchOn) { updateFlashBtn(); return torchOn; }
+  const track = cameraTrack();
+  if (on && !torchSupported(track)) {
+    torchOn = false;
+    updateFlashBtn();
+    if (!silent) holdStatus("الفلاش مش مدعوم في المتصفح ده، فمش هيقدر ينوّر. جرّب متصفح تاني أو نوّر المكان", "warn");
+    return false;
+  }
+  if (!track) { torchOn = false; updateFlashBtn(); return false; }
+  torchBusy = true;
+  try {
+    await track.applyConstraints({ advanced: [{ torch: on }] });
+    torchOn = on;
+  } catch (e) {
+    torchOn = false;
+    if (!silent) holdStatus("الفلاش مش مدعوم في المتصفح ده، فمش هيقدر ينوّر. جرّب متصفح تاني أو نوّر المكان", "warn");
+  } finally {
+    torchBusy = false;
+    updateFlashBtn();
+  }
+  return torchOn;
+}
+$("flashBtn").onclick = () => { void setTorch(!torchOn, false); };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) void setTorch(false, true); // سيبت الصفحة: الفلاش يقفل
+});
 
 /* ============================================================
    تقدير حركة الكاميرا بمطابقة كتل على نسخة رمادية صغيرة
@@ -827,53 +907,151 @@ async function deepScan() {
   return suppressDuplicates(all);
 }
 
-/* رسم المربعات: أخضر برقم للمتعدّدة، وبرتقالي للي لسه بتتأكد.
-   القطعة المتعدّدة اللي مش باينة في اللقطة دي بس مكانها جوه
-   الكادر بتترسم بخط متقطع في مكانها المحفوظ، فالمربع يفضل
-   لازق عليها وما يختفيش. */
-function drawDetections(dets, frameH) {
-  if (overlay.width !== FRAME_W || overlay.height !== Math.round(frameH)) {
-    overlay.width = FRAME_W; overlay.height = Math.round(frameH);
-  }
-  ctx.clearRect(0, 0, FRAME_W, frameH);
-  ctx.lineWidth = 3.5;
-  ctx.font = "800 22px Tajawal, sans-serif";
-  ctx.textBaseline = "middle";
+/* رسم المربعات بشكل هادي: زوايا دائرية وخط رفيع وتعبئة شفافة
+   خفيفة، ورقم القطعة في كبسولة صغيرة على حرف المربع.
+   الأخضر للمتعدّدة والكهرماني للي لسه بتتأكد، والمتقطع
+   للقطعة المقصوصة أو اللي مكانها محفوظ ومش باينة في اللقطة.
+   مكان المربع المعروض بيتحرك بنعومة ناحية مكانه الجديد بين
+   اللقطات، فالمربع بينساب ورا القطعة من غير اهتزاز. */
+let renderTargets = [];
+let renderFrameH = 0;
+const displayBoxes = new Map(); // قطعة -> مكان مربعها المعروض دلوقتي
+let renderRaf = 0, lastRenderAt = 0;
 
-  const drawn = new Set();
-  for (const det of dets) {
-    const [x1, y1, x2, y2] = det.box;
-    const isCounted = det.track && det.track.counted;
-    if (isCounted) drawn.add(det.track);
-    ctx.strokeStyle = isCounted ? "#16a34a" : "#d97706";
-    ctx.setLineDash(det.whole ? [] : [9, 7]);
-    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-    ctx.setLineDash([]);
-    if (isCounted) drawNumberBadge(det.track.number, x1, y1);
-  }
-
-  for (const track of tracker.counted) {
-    if (drawn.has(track)) continue;
-    const cx = track.wx - tracker.offset.x, cy = track.wy - tracker.offset.y;
-    if (cx < -track.bw / 2 || cy < -track.bh / 2 || cx > FRAME_W + track.bw / 2 || cy > frameH + track.bh / 2) continue;
-    ctx.strokeStyle = "rgba(22,163,74,.75)";
-    ctx.setLineDash([7, 6]);
-    ctx.strokeRect(cx - track.bw / 2, cy - track.bh / 2, track.bw, track.bh);
-    ctx.setLineDash([]);
-    drawNumberBadge(track.number, cx - track.bw / 2, cy - track.bh / 2);
-  }
-}
-function drawNumberBadge(number, x, y) {
-  const label = String(number);
-  const tw = ctx.measureText(label).width + 16, th = 30;
-  const bx = Math.min(Math.max(x, 0), FRAME_W - tw), by = Math.max(0, y - th);
-  ctx.fillStyle = "#16a34a";
+function roundedPath(x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(bx, by, tw, th, 8); else ctx.rect(bx, by, tw, th);
+  if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawNumberBadge(number, x, y, ghost) {
+  ctx.font = "800 18px Tajawal, sans-serif";
+  const label = String(number);
+  const tw = Math.max(28, ctx.measureText(label).width + 16), th = 26;
+  const bx = Math.min(Math.max(x, 2), FRAME_W - tw - 2);
+  const by = y - th / 2 < 2 ? y + 6 : y - th / 2; // على حرف المربع، أو جواه لو مفيش مكان فوق
+  ctx.fillStyle = ghost ? "rgba(22,163,74,.82)" : "rgba(22,163,74,.94)";
+  roundedPath(bx, by, tw, th, th / 2);
   ctx.fill();
   ctx.fillStyle = "#fff";
   ctx.textAlign = "center";
-  ctx.fillText(label, bx + tw / 2, by + th / 2 + 1);
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, bx + tw / 2, by + th / 2 + 0.5);
+}
+
+function paintBoxes() {
+  if (!renderFrameH) return;
+  if (overlay.width !== FRAME_W || overlay.height !== Math.round(renderFrameH)) {
+    overlay.width = FRAME_W; overlay.height = Math.round(renderFrameH);
+  }
+  ctx.clearRect(0, 0, FRAME_W, renderFrameH);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  for (const target of renderTargets) {
+    const box = displayBoxes.get(target.key) || target.box;
+    const x1 = box[0], y1 = box[1], w = box[2] - box[0], h = box[3] - box[1];
+    if (!(w > 2 && h > 2)) continue;
+    const radius = Math.max(4, Math.min(16, w * 0.18, h * 0.18));
+    ctx.setLineDash(target.whole ? [] : [8, 7]);
+    // تعبئة شفافة خفيفة جدًا
+    ctx.fillStyle = target.counted
+      ? (target.ghost ? "rgba(34,197,94,.035)" : "rgba(34,197,94,.08)")
+      : "rgba(245,158,11,.05)";
+    roundedPath(x1, y1, w, h, radius);
+    ctx.fill();
+    // ظل غامق رفيع تحت الخط عشان يبان على القطع الفاتحة
+    ctx.strokeStyle = "rgba(10,14,12,.20)";
+    ctx.lineWidth = 4.5;
+    roundedPath(x1, y1, w, h, radius);
+    ctx.stroke();
+    ctx.strokeStyle = target.counted
+      ? (target.ghost ? "rgba(34,197,94,.75)" : "rgba(34,197,94,.95)")
+      : "rgba(245,158,11,.95)";
+    ctx.lineWidth = target.counted ? 2.5 : 2.25;
+    roundedPath(x1, y1, w, h, radius);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (target.counted) drawNumberBadge(target.number, x1, y1, target.ghost);
+  }
+}
+
+/* خطوة الحركة الناعمة: المربع المعروض يقرب من مكانه الحقيقي
+   تدريجيًا مع كل إطار عرض، لحد ما يستقر عليه. */
+function renderStep(now) {
+  renderRaf = 0;
+  const dt = lastRenderAt ? Math.min(100, now - lastRenderAt) : 16;
+  lastRenderAt = now;
+  const alpha = 1 - Math.exp(-dt / 60);
+  let moving = false;
+  for (const target of renderTargets) {
+    let shown = displayBoxes.get(target.key);
+    if (!shown) { shown = target.box.slice(); displayBoxes.set(target.key, shown); continue; }
+    for (let i = 0; i < 4; i++) {
+      const diff = target.box[i] - shown[i];
+      if (Math.abs(diff) > 0.6) moving = true;
+      shown[i] += diff * alpha;
+      if (Math.abs(target.box[i] - shown[i]) <= 0.6) shown[i] = target.box[i];
+    }
+  }
+  paintBoxes();
+  if (moving && running && !$("work").hidden) {
+    renderRaf = requestAnimationFrame(renderStep);
+  } else {
+    lastRenderAt = 0;
+  }
+}
+function scheduleRender() {
+  if (!renderRaf) renderRaf = requestAnimationFrame(renderStep);
+}
+function clearBoxes() {
+  renderTargets = [];
+  displayBoxes.clear();
+  renderFrameH = 0;
+  lastRenderAt = 0;
+  if (renderRaf) cancelAnimationFrame(renderRaf);
+  renderRaf = 0;
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+}
+
+function drawDetections(dets, frameH) {
+  renderFrameH = frameH;
+  const targets = [], seen = new Set(), countedSeen = new Set();
+  for (const det of dets) {
+    const isCounted = !!(det.track && det.track.counted);
+    if (isCounted) countedSeen.add(det.track);
+    const key = det.track || det;
+    seen.add(key);
+    targets.push({
+      key, box: det.box.slice(), counted: isCounted, ghost: false,
+      whole: det.whole, number: isCounted ? det.track.number : 0
+    });
+  }
+  // قطعة متعدّدة مش باينة في اللقطة بس مكانها جوه الكادر:
+  // تترسم في مكانها المحفوظ فالمربع يفضل لازق عليها
+  for (const track of tracker.counted) {
+    if (countedSeen.has(track)) continue;
+    const cx = track.wx - tracker.offset.x, cy = track.wy - tracker.offset.y;
+    if (cx < -track.bw / 2 || cy < -track.bh / 2 || cx > FRAME_W + track.bw / 2 || cy > frameH + track.bh / 2) continue;
+    seen.add(track);
+    targets.push({
+      key: track,
+      box: [cx - track.bw / 2, cy - track.bh / 2, cx + track.bw / 2, cy + track.bh / 2],
+      counted: true, ghost: true, whole: false, number: track.number
+    });
+  }
+  renderTargets = targets;
+  for (const key of Array.from(displayBoxes.keys()))
+    if (!seen.has(key)) displayBoxes.delete(key);
+  for (const target of targets)
+    if (!displayBoxes.has(target.key)) displayBoxes.set(target.key, target.box.slice());
+  paintBoxes();     // ارسم فورًا بالمكان الحالي عشان مفيش إطار فاضي
+  scheduleRender(); // وبعدين انساب بنعومة للمكان الجديد
 }
 
 /* ============================================================
@@ -905,9 +1083,10 @@ async function processFrame() {
     if (motion.e > 30) {
       // المشهد اتغيّر قوي: مانضيفش حاجة ومانحدّثش اللقطة المرجعية
       // عشان الرجوع لآخر مكان يرجّعنا للخريطة.
-      ctx.clearRect(0, 0, overlay.width, overlay.height);
+      clearBoxes();
       $("inFrameNum").textContent = "0";
       stillFrames = 0;
+      statusHoldUntil = 0;
       setStatus("تُهت! ارجع ببطء لآخر مكان كنت فيه عشان أكمّل من غير ما أعدّ غلط", "lost");
       speak("lost", "تُهت، ارجع ببطء لآخر مكان كنت فيه");
       return;
@@ -1061,6 +1240,7 @@ $("startBtn").onclick = async () => {
   $("result").hidden = true;
   $("work").hidden = false;
   resetCount();
+  updateFlashBtn();
   paused = false;
   $("pauseBtn").textContent = "إيقاف مؤقت";
   if (!running) { running = true; loop(); }
@@ -1070,8 +1250,11 @@ $("startBtn").onclick = async () => {
 $("pauseBtn").onclick = () => {
   paused = !paused;
   $("pauseBtn").textContent = paused ? "كمّل العدّ" : "إيقاف مؤقت";
-  if (paused) setStatus("واقف مؤقتًا. دوس «كمّل العدّ» وانت في نفس المكان", "");
-  else prevGray = null; // ما نحسبش حركة وهمية من فترة الوقوف
+  if (paused) {
+    void setTorch(false, true); // الإيقاف المؤقت بيقفل الفلاش
+    statusHoldUntil = 0;
+    setStatus("واقف مؤقتًا. دوس «كمّل العدّ» وانت في نفس المكان", "");
+  } else prevGray = null; // ما نحسبش حركة وهمية من فترة الوقوف
 };
 $("resetBtn").onclick = () => { resetCount(); };
 
@@ -1086,6 +1269,8 @@ $("finishBtn").onclick = () => {
   renderHistory();
 
   running = false;
+  void setTorch(false, true); // الإنهاء بيقفل الفلاش
+  clearBoxes();
   $("work").hidden = true;
   $("result").hidden = false;
   $("finalCount").textContent = String(lastSaved.count);
@@ -1115,11 +1300,13 @@ $("againBtn").onclick = () => {
   $("result").hidden = true;
   $("work").hidden = false;
   resetCount();
+  updateFlashBtn();
   paused = false;
   $("pauseBtn").textContent = "إيقاف مؤقت";
   if (!running) { running = true; loop(); }
 };
 $("homeBtn").onclick = () => {
+  void setTorch(false, true);
   $("result").hidden = true;
   $("home").hidden = false;
   const btn = $("startBtn");
