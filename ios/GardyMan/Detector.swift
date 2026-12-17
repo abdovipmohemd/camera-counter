@@ -1,7 +1,7 @@
 import Foundation
 import CoreImage
 import UIKit
-import onnxruntime_objc
+import OnnxRuntimeBindings
 
 /// On-device shelf-product detection.
 /// Model: SKU-110K YOLO11n (single class "object", fixed 640 input,

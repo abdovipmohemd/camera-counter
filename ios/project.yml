@@ -40,16 +40,6 @@ targets:
         CODE_SIGNING_ALLOWED: NO
         CODE_SIGNING_REQUIRED: NO
         OTHER_LDFLAGS: ["$(inherited)", "-lc++"]
-
-    preBuildScripts:
-      - name: Typecheck probe
-        script: |
-          set +e
-          OUT=$(xcrun swiftc -typecheck -target arm64-apple-ios16.0 -sdk "$SDKROOT" "$SRCROOT"/GardyMan/*.swift 2>&1 | head -c 3000)
-          FIND=$(find "$BUILD_DIR/.." -maxdepth 6 -iname "*onnxruntime*" 2>/dev/null | head -20)
-          python3 -c "import sys,urllib.parse; print('::error::'+urllib.parse.quote(sys.argv[1], safe=''))" "$OUT"
-          python3 -c "import sys,urllib.parse; print('::warning::'+urllib.parse.quote(sys.argv[1], safe=''))" "$FIND"
-          exit 0
     dependencies:
       - package: onnxruntime
         product: onnxruntime
