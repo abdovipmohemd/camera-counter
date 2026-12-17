@@ -1,7 +1,7 @@
 import Foundation
 import CoreImage
 import UIKit
-import OnnxRuntimeBindings
+import onnxruntime_objc
 
 /// On-device shelf-product detection.
 /// Model: SKU-110K YOLO11n (single class "object", fixed 640 input,
@@ -43,7 +43,7 @@ final class Detector {
                     let env = try ORTEnv(loggingLevel: .warning)
                     let options = try ORTSessionOptions()
                     try options.setIntraOpNumThreads(4)
-                    try options.setGraphOptimizationLevel(.all)
+                    // Graph optimization defaults to ORT_ENABLE_ALL.
                     // Neural Engine / GPU when the model supports it; CPU fallback is automatic.
                     try? options.appendCoreMLExecutionProvider(with: ORTCoreMLExecutionProviderOptions())
                     let session = try ORTSession(env: env, modelPath: path.path, sessionOptions: options)
