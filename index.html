@@ -31,7 +31,7 @@ p{color:var(--mute);font-size:18px;line-height:1.6;text-align:center;margin-top:
 button{width:100%;padding:17px;border:0;border-radius:18px;background:linear-gradient(180deg,#f7d98c,#b9782f);color:#24160a;font:700 19px Tajawal,system-ui;margin-top:12px}
 button:disabled{opacity:.6}
 select{width:100%;padding:14px;border-radius:14px;border:1px solid #ffffff30;background:#241a10;color:#fff;font:400 17px Tajawal,system-ui;margin-top:10px}
-.view{position:relative;border-radius:24px;overflow:hidden;background:#000}
+.view{position:relative;margin-top:4px;border-radius:24px;overflow:hidden;background:#000}
 video{display:block;width:100%}
 canvas{position:absolute;inset:0;width:100%;height:100%}
 .view.busy:after{content:"";position:absolute;left:0;right:0;height:80px;background:linear-gradient(transparent,#e0aa4f66);animation:down 1.8s linear infinite}
@@ -51,20 +51,19 @@ a{color:var(--a)}
   <p>وجّه الكاميرا، والذكاء الاصطناعي يعدّ لوحده.</p>
   <div class="orb" aria-hidden="true"><i></i><i></i><i></i><b>AI</b></div>
   <button id="go">ابدأ الجرد</button>
-  <input id="key" type="password" autocomplete="off" placeholder="الصق مفتاح Gemini هنا" aria-label="مفتاح Gemini">
-  <p id="load">المفتاح بيتحفظ على موبايلك بس. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">اعمل مفتاح من هنا</a></p>
+  <p id="load">امشي على الرف ببطء، في نفس المسافة. من غير مفتاح ومن غير رفع صور.</p>
 </section>
 <section id="work" hidden>
-  <div class="view" id="view"><video id="v" playsinline muted></video></div>
-  <p id="st">قرّب من الرف ودوس عدّ</p>
-  <button id="scan">عدّ</button>
-  <div id="res"></div>
-  <button id="save" hidden>احفظ العدد</button>
-  <div id="list"></div>
+  <div class="view"><video id="v" playsinline muted></video><canvas id="c"></canvas><div class="n" id="n">0</div></div>
+  <p id="st">وجّه على أول الرف</p>
+  <label>لو بيفوّت قطع قلّل الرقم، ولو بيعدّ غلط زوّده<input id="conf" type="range" min="15" max="65" value="30" dir="ltr"></label>
+  <button id="pause">إيقاف مؤقت</button>
+  <button id="reset">جرد جديد</button>
 </section>
 <footer>dev abdo</footer>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js"></script>
 <script>
-const $=i=>document.getElementById(i),v=$('v');
+const $=i=>document.getElementById(i),v=$('v'),c=$('c'),x=c.getContext('2d');
 const names=[['Gardy Man','en','ltr'],['جردي مان','ar','rtl']];let ni=0,len=9,step=-1;
 (function type(){
   const h=$('type').parentNode,[t,l,dir]=names[ni];h.lang=l;h.dir=dir;
@@ -75,59 +74,93 @@ const names=[['Gardy Man','en','ltr'],['جردي مان','ar','rtl']];let ni=0,l
   else len+=step;
   setTimeout(type,wait);
 })();
-const store={get(){try{return localStorage.getItem('gk')||''}catch(e){return''}},set(k){try{localStorage.setItem('gk',k)}catch(e){}}};
-$('key').value=store.get();
-$('go').onclick=async()=>{
-  const k=$('key').value.trim();
-  if(!k){$('load').textContent='الصق المفتاح الأول.';return}
-  store.set(k);
-  try{
-    v.srcObject=v.srcObject||await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920}},audio:false});
-    $('home').hidden=true;$('work').hidden=false;await v.play();
-  }catch(e){
-    $('home').hidden=false;$('work').hidden=true;
-    $('load').textContent='الكاميرا مقفولة. افتح رابط الموقع في Safari واسمح بالكاميرا.';
+
+/* الذاكرة: مكان كل قطعة على الرف بالنسبة لأول لقطة */
+let items=[],waiting=[],off={x:0,y:0},prev=null,paused=false,ai;
+function shift(a,b,w,h){
+  let best={e:1e9,x:0,y:0};
+  for(let dy=-30;dy<=30;dy+=2)for(let dx=-40;dx<=40;dx+=2){
+    let e=0,n=0;
+    for(let y=Math.max(0,dy);y<Math.min(h,h+dy);y+=3)for(let i=Math.max(0,dx);i<Math.min(w,w+dx);i+=3){e+=Math.abs(a[y*w+i]-b[(y-dy)*w+i-dx]);n++}
+    if(n>100&&e/n<best.e)best={e:e/n,x:dx,y:dy};
   }
-};
-const ask='Count the retail products visible in this shop photo (cigarettes, shisha molasses, vape liquid or anything else). Group identical products, reading brand and flavour from the labels. Count only items you can actually see; never guess hidden ones. Reply with a JSON array only: [{"name":"short name, Arabic description plus brand as printed","count":number}]. Return [] if there is nothing to count.';
-$('scan').onclick=async()=>{
-  const k=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight)),o=document.createElement('canvas');
-  o.width=v.videoWidth*k;o.height=v.videoHeight*k;o.getContext('2d').drawImage(v,0,0,o.width,o.height);
-  v.pause();$('view').classList.add('busy');$('scan').disabled=true;$('res').textContent='';$('save').hidden=true;
-  $('st').textContent='بيقرا الصورة…';
-  try{
-    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',{
-      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':$('key').value.trim()},
-      signal:AbortSignal.timeout(60000),
-      body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:'image/jpeg',data:o.toDataURL('image/jpeg',.85).split(',')[1]}},{text:ask}]}],generationConfig:{responseMimeType:'application/json'}})});
-    if(!r.ok)throw r.status;
-    const j=await r.json(),text=j.candidates[0].content.parts.filter(q=>!q.thought).map(q=>q.text||'').join('');
-    const items=JSON.parse(text);
-    items.forEach(it=>row(String(it.name),+it.count||0));
-    $('st').textContent=items.length?'راجع الأعداد وعدّل لو فيه غلط':'مالقيتش حاجة، قرّب وجرّب تاني';
-    $('save').hidden=!items.length;
-  }catch(e){
-    $('st').textContent=e===429?'خلصت الطلبات المجانية دلوقتي، جرّب بعدين':e===400||e===401||e===403?'المفتاح مش مقبول، اقفل الصفحة وافتحها والصقه تاني':'حصلت مشكلة'+(typeof e==='number'?' ('+e+')':'')+'، اتأكد من النت وجرّب تاني';
-  }
-  $('view').classList.remove('busy');$('scan').disabled=false;$('scan').textContent='عدّ تاني';
-  v.play();
-};
-function row(name,n){
-  const d=document.createElement('div'),s=document.createElement('span'),i=document.createElement('input');
-  s.textContent=name;i.className='q';i.type='number';i.min=0;i.value=n;i.setAttribute('aria-label',name);
-  d.append(s,i);$('res').append(d);
+  return best;
 }
-const saved=new Map();
-$('save').onclick=()=>{
-  $('res').querySelectorAll('div').forEach(d=>{
-    const n=d.firstChild.textContent;saved.set(n,(saved.get(n)||0)+(+d.lastChild.value||0));
-  });
-  $('res').textContent='';$('save').hidden=true;$('list').textContent='';
-  let total=0;
-  const line=(a,b)=>{const d=document.createElement('div'),s=document.createElement('span'),q=document.createElement('b');s.textContent=a;q.textContent=b;d.append(s,q);$('list').append(d)};
-  saved.forEach((n,a)=>{total+=n;line(a,n)});line('الإجمالي',total);
-  $('st').textContent='اتحفظ. روح للرف اللي بعده';
+function remember(boxes){
+  const world=boxes.map(b=>({x:(b[0]+b[2])/2+off.x,y:(b[1]+b[3])/2+off.y,r:Math.min(b[2]-b[0],b[3]-b[1])*.6,b}));
+  const used=new Set(),err=[];
+  const near=(list,d)=>list.filter(m=>!used.has(m)&&Math.hypot(m.x-d.x,m.y-d.y)<d.r).sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y))[0];
+  const fresh=[];
+  for(const d of world){const m=near(items,d);if(m){used.add(m);d.done=true;err.push([m.x-d.x,m.y-d.y])}else fresh.push(d)}
+  if(err.length){
+    const mid=k=>err.map(e=>e[k]).sort((a,b)=>a-b)[err.length>>1],ex=mid(0),ey=mid(1);
+    off.x+=ex;off.y+=ey;fresh.forEach(d=>{d.x+=ex;d.y+=ey});
+  }
+  const next=[];
+  for(const d of fresh){
+    if(near(waiting,d)){items.push(d);used.add(d);d.done=true}else next.push(d);
+  }
+  waiting=next;
+  return world;
+}
+
+function iou(a,b){
+  const i=Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
+  return i/((a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-i);
+}
+const inp=document.createElement('canvas');inp.width=inp.height=640;
+const g=inp.getContext('2d',{willReadFrequently:true});
+const small=document.createElement('canvas'),sg=small.getContext('2d',{willReadFrequently:true});
+async function frame(){
+  const k=640/Math.max(v.videoWidth,v.videoHeight),w=Math.round(v.videoWidth*k),h=Math.round(v.videoHeight*k);
+  g.fillStyle='rgb(114,114,114)';g.fillRect(0,0,640,640);g.drawImage(v,0,0,w,h);
+  const sw=Math.round(w/4),sh=Math.round(h/4);small.width=sw;small.height=sh;sg.drawImage(inp,0,0,w,h,0,0,sw,sh);
+  const px=sg.getImageData(0,0,sw,sh).data,gray=new Float32Array(sw*sh);
+  for(let i=0;i<gray.length;i++)gray[i]=(px[i*4]+px[i*4+1]+px[i*4+2])/3;
+  if(prev&&prev.length===gray.length){
+    const m=shift(gray,prev,sw,sh);
+    if(m.e>28){$('st').textContent='تُهت! ارجع ببطء لآخر مكان';x.clearRect(0,0,c.width,c.height);return}
+    off.x-=m.x*4;off.y-=m.y*4;
+  }
+  prev=gray;
+  const d=g.getImageData(0,0,640,640).data,N=640*640,t=new Float32Array(3*N);
+  for(let i=0;i<N;i++){t[i]=d[i*4]/255;t[N+i]=d[i*4+1]/255;t[2*N+i]=d[i*4+2]/255}
+  const out=(await ai.run({images:new ort.Tensor('float32',t,[1,3,640,640])})).output0,o=out.data,n=out.dims[2];
+  const min=$('conf').value/100,found=[],keep=[];
+  for(let i=0;i<n;i++){
+    const p=o[4*n+i];if(p<min)continue;
+    const cx=o[i],cy=o[n+i],bw=o[2*n+i],bh=o[3*n+i];
+    found.push({p,b:[cx-bw/2,cy-bh/2,cx+bw/2,cy+bh/2]});
+  }
+  found.sort((a,b)=>b.p-a.p).forEach(f=>{if(keep.every(q=>iou(q,f.b)<.45))keep.push(f.b)});
+  /* القطع المقطوعة على حرف الكادر بتستنى لما تبان كاملة */
+  const world=remember(keep.filter(b=>b[0]>4&&b[1]>4&&b[2]<w-4&&b[3]<h-4));
+  c.width=w;c.height=h;x.lineWidth=3;
+  world.forEach(q=>{const b=q.b;x.strokeStyle=q.done?'#4ade80':'#e0aa4f';x.strokeRect(b[0],b[1],b[2]-b[0],b[3]-b[1])});
+  $('n').textContent=items.length;
+  $('st').textContent='الأخضر اتعدّ. حرّك ببطء';
+}
+async function loop(){
+  if(!paused&&!document.hidden){try{await frame()}catch(e){$('st').textContent='حصلت مشكلة: '+e.message}}
+  setTimeout(loop,30);
+}
+let started=false;
+$('go').onclick=async()=>{
+  $('go').disabled=true;$('go').textContent='بيحمّل الموديل…';
+  try{
+    v.srcObject=v.srcObject||await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+  }catch(e){return fail('الكاميرا مقفولة. افتح رابط الموقع في Safari واسمح بالكاميرا.')}
+  try{
+    ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+    ort.env.wasm.numThreads=1;
+    ai=ai||await ort.InferenceSession.create('model.onnx');
+    $('home').hidden=true;$('work').hidden=false;await v.play();
+    if(!started){started=true;loop()}
+  }catch(e){fail('الموديل ماحمّلش. اتأكد إن model.onnx مرفوع جنب الصفحة.')}
 };
+function fail(msg){$('go').disabled=false;$('go').textContent='جرّب تاني';$('load').textContent=msg}
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'كمّل':'إيقاف مؤقت'};
+$('reset').onclick=()=>{items=[];waiting=[];off={x:0,y:0};prev=null;$('n').textContent=0};
 </script>
 </body>
 </html>
