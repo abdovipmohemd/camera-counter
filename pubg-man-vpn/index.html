@@ -40,7 +40,7 @@
     background:linear-gradient(150deg,#2a1c05,#120c02);
     clip-path:polygon(50% 0,100% 18%,100% 72%,50% 100%,0 72%,0 18%)}
   .brand .man{color:var(--amber)} .brand .vpn{color:var(--cyan)}
-  .top-dl{margin-inline-start:auto;border:0;font-weight:900;font-size:.9rem;color:#221300;
+  .top-dl{margin-inline-start:auto;display:inline-flex;align-items:center;justify-content:center;border:0;font-weight:900;font-size:.9rem;color:#221300;
     padding:10px 20px;min-height:44px;
     background:linear-gradient(120deg,var(--amber),#ffd166 55%,var(--orange));
     clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
@@ -144,6 +144,18 @@
   .after .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
   .after .btn-open{min-height:52px;padding:12px 24px;font-size:.98rem}
   .after p{margin:12px 0 0;color:#a9cbb8;font-size:.84rem;font-weight:700}
+  .mini-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px;padding:0;list-style:none}
+  .mini-steps li{position:relative;text-align:center;padding:16px 6px 12px;border-radius:14px;
+    background:rgba(52,227,154,.07);border:1px solid rgba(52,227,154,.28)}
+  .mini-steps .ic{width:42px;height:42px;margin:0 auto 8px;border-radius:12px;display:grid;place-items:center;
+    background:rgba(52,227,154,.12);border:1px solid rgba(52,227,154,.4);animation:floaty 4s ease-in-out infinite}
+  .mini-steps li:nth-child(2) .ic{animation-delay:-1.3s}
+  .mini-steps li:nth-child(3) .ic{animation-delay:-2.6s}
+  .mini-steps b{display:block;font-size:.86rem;font-weight:900;color:#eafff3;line-height:1.5}
+  .mini-steps small{display:block;color:#a9cbb8;font-weight:700;font-size:.74rem;line-height:1.5}
+  .mini-steps .n{position:absolute;top:7px;inset-inline-start:10px;font-family:"Changa",sans-serif;
+    font-weight:800;color:var(--green);font-size:.92rem}
+  .after .alt{margin-top:14px}
 
   /* ===== steps ===== */
   .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:760px;margin:8px auto 0;padding-top:34px}
@@ -205,7 +217,7 @@
     padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     background:rgba(5,8,15,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
     border-top:1px solid var(--line)}
-  .stickybar button{width:100%;border:0;color:#221300;font-weight:900;font-size:1.08rem;padding:15px;min-height:56px;
+  .stickybar a{width:100%;border:0;color:#221300;font-weight:900;font-size:1.08rem;padding:15px;min-height:56px;
     display:flex;align-items:center;justify-content:center;gap:10px;
     background:linear-gradient(120deg,var(--amber),#ffd166 50%,var(--orange));
     clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
@@ -238,7 +250,7 @@
       </span>
       <span>PUBG <span class="man">MAN</span> <span class="vpn">VPN</span></span>
     </a>
-    <button class="top-dl" type="button" data-download>نزّل الملف</button>
+    <a class="top-dl" href="pubg-man-vpn.conf" download data-download>نزّل الملف</a>
   </div>
 </header>
 
@@ -276,13 +288,13 @@
     </div>
 
     <div class="cta-row rise d4">
-      <button class="btn-dl" type="button" data-download>
+      <a class="btn-dl" href="pubg-man-vpn.conf" download data-download>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
         نزّل ملف الـ VPN
-      </button>
-      <button class="btn-open" type="button" data-open-app>
+      </a>
+      <button class="btn-open" type="button" data-show-steps>
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2dd4ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.6 3.4 7.7 8 9 4.6-1.3 8-4.4 8-9V6l-8-3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>
-        افتح <span class="latin">WireGuard</span>
+        إزاي أشغّله؟
       </button>
     </div>
     <p class="micro rise d5">بضغطة واحدة — من غير تسجيل. البينج بيتحسّن <b>حسب شبكتك</b>.</p>
@@ -303,12 +315,31 @@
     </div>
 
     <div class="after" id="afterPanel" role="status">
-      <h2>الملف نزل ✓ دلوقتي:</h2>
+      <h2 id="afterTitle">شغّله كده:</h2>
+      <ol class="mini-steps">
+        <li>
+          <span class="n latin">1</span>
+          <span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#34e39a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg></span>
+          <b id="miniStep1">دوس أيقونة التنزيل</b>
+          <small id="miniStep1Sub">في شريط سفاري تحت</small>
+        </li>
+        <li>
+          <span class="n latin">2</span>
+          <span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#34e39a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></svg></span>
+          <b id="miniStep2">دوس على الملف</b>
+          <small class="latin">pubg-man-vpn.conf</small>
+        </li>
+        <li>
+          <span class="n latin">3</span>
+          <span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#34e39a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></span>
+          <b id="miniStep3">شاركه لـ <span class="latin">WireGuard</span></b>
+          <small>وشغّل المفتاح ✓</small>
+        </li>
+      </ol>
       <div class="row">
-        <button class="btn-open" type="button" data-open-app>افتح <span class="latin">WireGuard</span></button>
         <a class="btn-open" id="storeLink" href="https://apps.apple.com/us/app/wireguard/id1441195209" target="_blank" rel="noopener">معندكش التطبيق؟ نزّله من <span class="latin">App Store</span></a>
       </div>
-      <p id="importSteps">في <span class="latin">WireGuard</span>: دوس <b>+</b> ← <span class="latin">Create from file or archive</span> ← اختر الملف ← شغّل المفتاح.</p>
+      <p class="alt" id="importSteps">أو افتح <span class="latin">WireGuard</span> ← دوس <b>+</b> ← <span class="latin">Create from file or archive</span> ← اختر الملف من التنزيلات.</p>
     </div>
   </div>
 </div>
@@ -325,7 +356,7 @@
     <div class="step reveal dl1">
       <span class="n latin">02</span>
       <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2dd4ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.6 3.4 7.7 8 9 4.6-1.3 8-4.4 8-9V6l-8-3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span>
-      <b>افتحه في <span class="latin">WireGuard</span></b><small>دوس + واختار الملف</small>
+      <b>افتحه في <span class="latin">WireGuard</span></b><small>من التنزيلات ← مشاركة</small>
     </div>
     <div class="step reveal dl2">
       <span class="n latin">03</span>
@@ -365,10 +396,10 @@
     <div class="final-in">
       <h2>الفرخة مستنياك</h2>
       <p>نزّل الملف، شغّله، وادخل الجيم.</p>
-      <button class="btn-dl" type="button" data-download>
+      <a class="btn-dl" href="pubg-man-vpn.conf" download data-download>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
         نزّل ملف الـ VPN
-      </button>
+      </a>
     </div>
   </div>
 </main>
@@ -381,10 +412,10 @@
 </footer>
 
 <div class="stickybar">
-  <button type="button" data-download>
+  <a href="pubg-man-vpn.conf" download data-download>
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
     نزّل ملف الـ VPN — مجانًا
-  </button>
+  </a>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -394,23 +425,8 @@
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ===== ملف الإعدادات المخصص للصفحة ===== */
-  var CONFIG = [
-    "[Interface]",
-    "MTU = 1280",
-    "PrivateKey = KOVvzRfLFdJMYdMcdSviw5OqQYhILfX+yTxPqtBFNU4=",
-    "Address = 172.16.0.2/32",
-    "Address = 2606:4700:110:8934:4bf7:d6ec:84c1:78bb/128",
-    "DNS = 1.1.1.1, 1.0.0.1, 2606:4700:4700::1111, 2606:4700:4700::1001",
-    "",
-    "[Peer]",
-    "PublicKey = bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=",
-    "AllowedIPs = 0.0.0.0/0",
-    "AllowedIPs = ::/0",
-    "Endpoint = 162.159.192.1:2408",
-    "PersistentKeepalive = 25",
-    ""
-  ].join("\n");
+  /* التنزيل رابط مباشر لملف الإعدادات اللي جنب الصفحة،
+     من غير أي مفاتيح مكتوبة في كود الصفحة نفسها. */
 
   var toast = document.getElementById("toast");
   var toastTimer = null;
@@ -426,12 +442,20 @@
     ios: {
       store: "https://apps.apple.com/us/app/wireguard/id1441195209",
       storeName: "App Store",
-      steps: 'في <span class="latin">WireGuard</span>: دوس <b>+</b> ← <span class="latin">Create from file or archive</span> ← اختر الملف ← شغّل المفتاح.'
+      step1: "دوس أيقونة التنزيل",
+      step1Sub: "في شريط سفاري تحت",
+      step3: 'شاركه لـ <span class="latin">WireGuard</span>',
+      alt: 'أو افتح <span class="latin">WireGuard</span> ← دوس <b>+</b> ← <span class="latin">Create from file or archive</span> ← اختر الملف من التنزيلات.',
+      toast: "الملف نزل ✓ دوس أيقونة التنزيل في سفاري، افتح الملف، وشاركه لـ WireGuard."
     },
     android: {
       store: "https://play.google.com/store/apps/details?id=com.wireguard.android",
       storeName: "Google Play",
-      steps: 'في <span class="latin">WireGuard</span>: دوس <b>+</b> ← <span class="latin">Import from file or archive</span> ← اختر الملف من التنزيلات ← شغّل المفتاح.'
+      step1: "افتح التنزيلات",
+      step1Sub: "من إشعار التنزيل",
+      step3: 'افتحه بـ <span class="latin">WireGuard</span>',
+      alt: 'أو افتح <span class="latin">WireGuard</span> ← دوس <b>+</b> ← <span class="latin">Import from file or archive</span> ← اختر الملف من التنزيلات.',
+      toast: "الملف نزل ✓ افتحه من التنزيلات واختار WireGuard، وبعدين شغّل المفتاح."
     }
   };
   var ua = navigator.userAgent;
@@ -446,7 +470,10 @@
     var link = document.getElementById("storeLink");
     link.href = PLATFORMS[p].store;
     link.innerHTML = 'معندكش التطبيق؟ نزّله من <span class="latin">' + PLATFORMS[p].storeName + "</span>";
-    document.getElementById("importSteps").innerHTML = PLATFORMS[p].steps;
+    document.getElementById("miniStep1").textContent = PLATFORMS[p].step1;
+    document.getElementById("miniStep1Sub").textContent = PLATFORMS[p].step1Sub;
+    document.getElementById("miniStep3").innerHTML = PLATFORMS[p].step3;
+    document.getElementById("importSteps").innerHTML = PLATFORMS[p].alt;
     if (manual) document.getElementById("platformAuto").textContent = "";
   }
   document.querySelectorAll("[data-platform]").forEach(function(b){
@@ -455,18 +482,9 @@
   setPlatform(platform, false);
 
   function downloadConfig(){
-    var blob = new Blob([CONFIG], { type: "text/plain;charset=utf-8" });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = "pubg-man-vpn.conf";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
     var panel = document.getElementById("afterPanel");
     panel.classList.add("show");
-    showToast("الملف نزل ✓ افتحه في WireGuard وشغّل المفتاح، وبعدين ادخل ببجي.");
+    showToast(PLATFORMS[platform].toast);
     setTimeout(function(){
       panel.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
     }, 350);
@@ -475,23 +493,15 @@
     b.addEventListener("click", downloadConfig);
   });
 
-  /* ===== فتح تطبيق WireGuard مباشرة ===== */
-  function openApp(){
-    var left = false;
-    function onVis(){ if (document.hidden) left = true; }
-    document.addEventListener("visibilitychange", onVis);
-    window.location.href = "wireguard://";
-    setTimeout(function(){
-      document.removeEventListener("visibilitychange", onVis);
-      if (!left && !document.hidden){
-        showToast("التطبيق مش متثبت؟ نزّل WireGuard مجانًا من " + PLATFORMS[platform].storeName + " وبعدين افتح الملف فيه.");
-        var panel = document.getElementById("afterPanel");
-        panel.classList.add("show");
-      }
-    }, 1600);
-  }
-  document.querySelectorAll("[data-open-app]").forEach(function(b){
-    b.addEventListener("click", openApp);
+  /* ===== عرض خطوات التشغيل (من غير أي روابط تطبيق مباشرة) ===== */
+  document.querySelectorAll("[data-show-steps]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var panel = document.getElementById("afterPanel");
+      panel.classList.add("show");
+      setTimeout(function(){
+        panel.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+      }, 60);
+    });
   });
 
   /* ===== عدّاد ورسم البينج ===== */
