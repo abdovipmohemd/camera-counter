@@ -171,7 +171,10 @@
     transition:transform .45s var(--ease),background .2s ease,border-color .2s ease}
   .status-refresh:hover{background:rgba(45,212,238,.16);border-color:rgba(45,212,238,.55)}
   .status-refresh:active{transform:scale(.92)}
-  .status-refresh.spin svg{animation:ringSpin .7s linear}
+  .status-refresh.checking svg{animation:ringSpin .7s linear infinite}
+  .status-pill{cursor:pointer}
+  .conn-detail{position:relative;margin-top:9px;color:var(--mut2);font-weight:700;font-size:.79rem;line-height:1.7}
+  .conn-detail[hidden]{display:none}
   .gauge-wrap{position:relative;max-width:330px;margin:6px auto 0}
   .gauge{width:100%;height:auto;display:block;overflow:visible}
   .gauge-track{stroke:rgba(125,190,255,.16)}
@@ -186,14 +189,20 @@
   .gauge-ends{display:flex;justify-content:space-between;color:var(--mut2);font-weight:800;font-size:.74rem;
     max-width:330px;margin:-4px auto 0;padding:0 6px}
   .gauge-ends .fast{color:var(--green)} .gauge-ends .slow{color:var(--red)}
-  .ping-bars{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:6px;
-    height:46px;margin:12px auto 2px;max-width:330px}
-  .ping-bars i{flex:1;max-width:30px;height:12%;border-radius:6px 6px 3px 3px;
+  .ping-bars{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:5px;
+    height:52px;margin:30px auto 2px;max-width:360px}
+  .ping-bars i{flex:1;max-width:30px;height:12%;border-radius:6px 6px 3px 3px;position:relative;
     background:linear-gradient(180deg,rgba(125,190,255,.5),rgba(125,190,255,.14));
     transition:height .55s var(--ease),background .35s ease}
+  .ping-bars i b{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);
+    font-family:"Changa",sans-serif;font-weight:700;font-size:.7rem;line-height:1;color:var(--mut);
+    direction:ltr;white-space:nowrap}
   .ping-bars i.good{background:linear-gradient(180deg,var(--green),rgba(52,227,154,.25));box-shadow:0 0 12px rgba(52,227,154,.35)}
+  .ping-bars i.good b{color:var(--green)}
   .ping-bars i.mid{background:linear-gradient(180deg,var(--amber),rgba(246,183,60,.25));box-shadow:0 0 12px rgba(246,183,60,.3)}
+  .ping-bars i.mid b{color:var(--amber)}
   .ping-bars i.bad{background:linear-gradient(180deg,var(--red),rgba(251,94,122,.25));box-shadow:0 0 12px rgba(251,94,122,.3)}
+  .ping-bars i.bad b{color:var(--red)}
   .ping-stats[hidden]{display:none}
   .ping-stats{position:relative;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;
     color:var(--mut);font-weight:800;font-size:.84rem}
@@ -282,6 +291,36 @@
   .mini-steps small{display:block;color:#a9cbb8;font-weight:700;font-size:.74rem;line-height:1.5}
   .mini-steps .n{position:absolute;top:7px;inset-inline-start:11px;font-family:"Changa",sans-serif;
     font-weight:800;color:var(--green);font-size:.94rem}
+
+  /* ===== speed test ===== */
+  .speedbox{margin:34px auto 0;max-width:580px;text-align:start;position:relative;overflow:hidden;
+    background:var(--glass),linear-gradient(170deg,#0c1526,#070e1a);
+    border:1px solid var(--line);border-radius:26px;padding:18px 20px 16px;
+    box-shadow:var(--shadow)}
+  .speedbox::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(340px 170px at 50% -10%,rgba(246,183,60,.16),transparent 70%)}
+  .speed-head{position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .speed-head .lbl{font-weight:900;font-size:1.02rem;display:inline-flex;align-items:center;gap:8px}
+  .speed-head .lbl small{color:var(--mut2);font-weight:700;font-size:.76rem}
+  .speed-state{margin-inline-start:auto;font-weight:900;font-size:.8rem;color:var(--mut);
+    border:1px solid var(--line);background:rgba(8,14,26,.7);border-radius:999px;padding:6px 13px}
+  .speed-state:empty{display:none}
+  .speed-live{position:relative;text-align:center;margin-top:8px}
+  .speed-num{font-family:"Changa",sans-serif;font-weight:800;font-size:3.4rem;line-height:1.05;
+    color:#fff;direction:ltr;text-shadow:0 4px 26px rgba(0,0,0,.65)}
+  .speed-num small{font-size:1.05rem;color:var(--mut);font-weight:700}
+  .speed-num.down{color:var(--amber)} .speed-num.up{color:var(--cyan)}
+  .speed-phase{color:var(--mut);font-weight:800;font-size:.84rem;min-height:1.5em}
+  .speed-cols{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .speed-col{text-align:center;border:1px solid var(--line-soft);background:rgba(8,14,26,.62);
+    border-radius:18px;padding:13px 8px 11px}
+  .speed-col .cap{font-weight:900;font-size:.86rem;display:flex;align-items:center;justify-content:center;gap:7px}
+  .speed-col.down .cap{color:var(--amber)} .speed-col.up .cap{color:var(--cyan)}
+  .speed-col .val{font-family:"Changa",sans-serif;font-weight:800;font-size:1.9rem;line-height:1.15;direction:ltr}
+  .speed-col .val small{font-size:.85rem;color:var(--mut);font-weight:700}
+  .speed-delta{position:relative;text-align:center;font-weight:900;font-size:.92rem;min-height:1.5em;margin-top:10px;color:var(--mut)}
+  .speed-delta.faster{color:var(--green)} .speed-delta.slower{color:var(--amber)}
+  .speed-actions{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px}
 
   /* ===== section headings ===== */
   .sec-head{text-align:center;padding-top:56px}
@@ -420,19 +459,27 @@
   @media(min-width:900px){.toast{bottom:28px}}
 
   @media(max-width:640px){
-    .hero-in{padding-top:104px}
+    .hero-in{padding-top:86px}
     .hero-badge{font-size:.78rem;padding:6px 13px}
     .tagline{font-size:1.34rem}
-    .pingbox{margin-top:20px;padding:15px 16px 13px;border-radius:22px}
-    .gauge-wrap{max-width:252px}
-    .ping-num{font-size:2.75rem}
+    .pingbox{margin-top:14px;padding:13px 16px 11px;border-radius:22px}
+    .gauge-wrap{max-width:222px}
+    .ping-num{font-size:2.5rem}
     .gauge-cap{font-size:.76rem}
-    .gauge-ends{max-width:252px}
-    .ping-bars{height:32px;margin-top:8px;max-width:252px}
+    .gauge-ends{max-width:222px}
+    .ping-bars{height:36px;margin-top:24px;max-width:320px;gap:4px}
+    .ping-bars i b{font-size:.64rem}
     .ping-delta{font-size:.86rem;margin-top:4px}
     .btn-ping{min-height:52px;padding:12px 30px;font-size:1rem}
     .ping-hint{font-size:.76rem}
     .status-pill{font-size:.78rem;padding:6px 12px}
+    .cta-row{flex-wrap:nowrap;gap:9px;margin-top:20px}
+    .cta-row svg{width:19px;height:19px;flex:0 0 auto}
+    .btn-dl{font-size:.98rem;padding:15px 17px;min-height:58px;gap:8px;white-space:nowrap}
+    .btn-open{font-size:.9rem;padding:14px 14px;min-height:58px;gap:7px;white-space:nowrap}
+    .speedbox{padding:15px 16px 13px;border-radius:22px}
+    .speed-num{font-size:2.7rem}
+    .speed-col .val{font-size:1.6rem}
   }
   @media(prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
@@ -480,13 +527,14 @@
       <div class="ping-head">
         <span class="lbl">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2dd4ee" stroke-width="2.2" stroke-linecap="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg>
-          البينج الحي <small>قياس تقريبي لاتصالك</small>
+          البينج الحي <small>10 عيّنات حقيقية</small>
         </span>
-        <span class="status-pill" id="connStatus" role="status"><span class="sdot"></span><span id="connText">بنفحص اتصالك…</span></span>
+        <span class="status-pill" id="connStatus" role="status" title="دوس عشان تتحقق تاني"><span class="sdot"></span><span id="connText">بيتحقق…</span></span>
         <button class="status-refresh" id="statusRefresh" type="button" aria-label="افحص حالة الاتصال تاني">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 3v4h-4"/></svg>
         </button>
       </div>
+      <div class="conn-detail" id="connDetail" hidden></div>
 
       <div class="gauge-wrap" aria-label="عداد البينج">
         <svg class="gauge" viewBox="0 0 260 148" aria-hidden="true">
@@ -508,12 +556,14 @@
       <div class="gauge-ends" aria-hidden="true"><span class="fast">سريع</span><span class="slow">بطيء</span></div>
 
       <div class="ping-bars" id="pingBars" aria-hidden="true">
-        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i>
       </div>
 
       <div class="ping-stats" id="pingStats" hidden>
         <span class="stat">المتوسط <b id="pingAvg">--</b></span>
         <span class="stat">أقل بينج <b id="pingMin">--</b></span>
+        <span class="stat">أعلى بينج <b id="pingMax">--</b></span>
+        <span class="stat">التذبذب <b id="pingJitter">--</b></span>
       </div>
       <div class="ping-delta" id="pingDelta" role="status"></div>
 
@@ -523,7 +573,7 @@
           <svg class="spin-ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/></svg>
           <span id="pingBtnText">قيس البينج دلوقتي</span>
         </button>
-        <span class="ping-hint">قيس قبل الـ VPN وبعده… وقارن بنفسك</span>
+        <span class="ping-hint">قياس لاتصالك بأقرب نقطة — البينج جوه ببجي ممكن يختلف</span>
       </div>
     </div>
 
@@ -585,6 +635,40 @@
 </div>
 
 <main class="wrap">
+
+  <!-- ===== speed test ===== -->
+  <div class="speedbox reveal">
+    <div class="speed-head">
+      <span class="lbl">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#f6b73c" stroke-width="2.2" stroke-linecap="round"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4.2-4.2"/><circle cx="12" cy="14" r="1.6" fill="#f6b73c" stroke="none"/></svg>
+        تست السرعة <small>تنزيل ورفع حقيقي</small>
+      </span>
+      <span class="speed-state" id="speedState"></span>
+    </div>
+    <div class="speed-live">
+      <div class="speed-num" id="speedLive">--<small> Mbps</small></div>
+      <div class="speed-phase" id="speedPhase">دوس «قيس السرعة» وشوف قوة نتك</div>
+    </div>
+    <div class="speed-cols">
+      <div class="speed-col down">
+        <span class="cap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m0 0 5-5M12 16l-5-5M4 21h16"/></svg> التنزيل</span>
+        <div class="val" id="speedDown">--<small> Mbps</small></div>
+      </div>
+      <div class="speed-col up">
+        <span class="cap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m0 0 5 5M12 3 7 8M4 21h16"/></svg> الرفع</span>
+        <div class="val" id="speedUp">--<small> Mbps</small></div>
+      </div>
+    </div>
+    <div class="speed-delta" id="speedDelta" role="status"></div>
+    <div class="speed-actions">
+      <button class="btn-ping" id="speedBtn" type="button">
+        <svg class="gauge-ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2Z"/></svg>
+        <svg class="spin-ic" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/></svg>
+        <span id="speedBtnText">قيس السرعة دلوقتي</span>
+      </button>
+      <span class="ping-hint">النتيجة حسب شبكتك وأقرب سيرفر — والقياس ممكن يستهلك لحد ~30 ميجا</span>
+    </div>
+  </div>
 
   <!-- ===== 3 steps ===== -->
   <div class="steps">
@@ -886,6 +970,14 @@
     CH:"سويسرا",AT:"النمسا",FI:"فنلندا",IE:"أيرلندا",SG:"سنغافورة",IN:"الهند"};
   var connPill = document.getElementById("connStatus");
   var connText = document.getElementById("connText");
+  var connDetail = document.getElementById("connDetail");
+  var refreshBtn = document.getElementById("statusRefresh");
+  var COLOS = {CAI:"القاهرة",FRA:"فرانكفورت",AMS:"أمستردام",LHR:"لندن",CDG:"باريس",
+    IST:"إسطنبول",WAW:"وارسو",ARN:"ستوكهولم",MAD:"مدريد",MXP:"ميلانو",VIE:"فيينا",
+    ZRH:"زيورخ",SIN:"سنغافورة",BOM:"مومباي"};
+  var lastStatus = null;
+  var checking = false;
+  var lastCheckAt = 0;
 
   function parseTrace(text){
     var out = {};
@@ -895,50 +987,116 @@
     });
     return out;
   }
-  function setConnState(state, loc){
+  function isCloudflareOrg(org){
+    return /cloudflare/i.test(org || "");
+  }
+  /* قرار الحالة من مصدرين: warp=on أو إن شبكة الخروج Cloudflare يعني الـ VPN شغال،
+     حتى لو المصدر التاني قال غير كده (ده اللي كان بيخلي الحالة تبان غلط) */
+  function decideStatus(trace, ipinfo){
+    if ((trace && trace.warp === "on") || isCloudflareOrg(ipinfo && ipinfo.org)) return "on";
+    if (trace || ipinfo) return "off";
+    return "unknown";
+  }
+  function setConnState(state, info){
+    info = info || {};
     connPill.className = "status-pill" + (state ? " " + state : "");
-    var country = loc ? (COUNTRIES[loc] || loc) : "";
+    var country = info.loc ? (COUNTRIES[info.loc] || info.loc) : "";
     if (state === "on") connText.textContent = "الـ VPN شغال ✓" + (country ? " · " + country : "");
     else if (state === "off") connText.textContent = "الاتصال مباشر" + (country ? " · " + country : "");
-    else if (state === "unknown") connText.textContent = "الحالة مش باينة";
-    else connText.textContent = "بنفحص اتصالك…";
+    else if (state === "unknown") connText.textContent = "الحالة مش باينة — جرّب تاني";
+    else connText.textContent = "بيتحقق…";
+    var parts = [];
+    if (info.org) parts.push("الشبكة: " + info.org);
+    if (info.colo) parts.push("نقطة الخروج: " + (COLOS[info.colo] ? COLOS[info.colo] + " " : "") + "(" + info.colo + ")");
+    connDetail.textContent = parts.join(" · ");
+    connDetail.hidden = !parts.length;
   }
-  function traceOnce(){
+  function bust(url){
+    return url + (url.indexOf("?") > -1 ? "&" : "?") + "r=" +
+      Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  function fetchFresh(url){
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 7000) : null;
-    var t0 = performance.now();
-    return fetch(TRACE_URL + "?r=" + Math.random().toString(36).slice(2), {
+    return fetch(bust(url), {
       cache: "no-store",
       signal: ctrl ? ctrl.signal : undefined
     }).then(function(res){
-      if (!res.ok) throw new Error("trace " + res.status);
-      return res.text();
-    }).then(function(text){
       if (timer) clearTimeout(timer);
-      var info = parseTrace(text);
-      return { ms: performance.now() - t0, warp: info.warp, loc: info.loc };
-    }).catch(function(err){
+      if (!res.ok) throw new Error("http " + res.status);
+      return res;
+    }, function(err){
       if (timer) clearTimeout(timer);
       throw err;
     });
   }
-  function applyStatus(result){
-    setConnState(result.warp === "on" ? "on" : "off", result.loc);
-  }
-  function checkStatus(){
-    setConnState("", null);
-    return traceOnce().then(applyStatus).catch(function(){
-      setConnState("unknown", null);
+  function traceOnce(){
+    var t0 = performance.now();
+    return fetchFresh(TRACE_URL).then(function(res){
+      return res.text();
+    }).then(function(text){
+      var info = parseTrace(text);
+      return { ms: performance.now() - t0, warp: info.warp, loc: info.loc, colo: info.colo, ip: info.ip };
     });
   }
-  document.getElementById("statusRefresh").addEventListener("click", function(){
-    var btn = this;
-    btn.classList.remove("spin");
-    void btn.getBoundingClientRect();
-    btn.classList.add("spin");
-    checkStatus();
+  function ipInfoOnce(){
+    return fetchFresh("https://ipwho.is/").then(function(res){
+      return res.json();
+    }).then(function(d){
+      if (!d || d.success === false) throw new Error("ipwho");
+      var c = d.connection || {};
+      return { org: c.org || c.isp || "", loc: d.country_code || "" };
+    }).catch(function(){
+      return fetchFresh("https://ipapi.co/json/").then(function(res){
+        return res.json();
+      }).then(function(d){
+        if (!d || d.error) throw new Error("ipapi");
+        return { org: d.org || "", loc: d.country_code || "" };
+      });
+    });
+  }
+  function settle(p){
+    return p.then(function(v){ return { ok: true, value: v }; },
+                  function(){ return { ok: false, value: null }; });
+  }
+  function checkStatus(manual){
+    var now = Date.now();
+    if (checking) return;
+    if (!manual && now - lastCheckAt < 5000) return;
+    checking = true;
+    lastCheckAt = now;
+    refreshBtn.classList.add("checking");
+    if (!lastStatus || lastStatus === "unknown") setConnState("", null);
+    Promise.all([settle(traceOnce()), settle(ipInfoOnce())]).then(function(r){
+      checking = false;
+      refreshBtn.classList.remove("checking");
+      var trace = r[0].ok ? r[0].value : null;
+      var ipinfo = r[1].ok ? r[1].value : null;
+      var state = decideStatus(trace, ipinfo);
+      lastStatus = state;
+      setConnState(state, {
+        loc: (ipinfo && ipinfo.loc) || (trace && trace.loc) || "",
+        colo: trace ? trace.colo : "",
+        org: ipinfo ? ipinfo.org : ""
+      });
+    });
+  }
+  /* أثناء قياس البينج: لو عيّنة قالت warp=on نعلّم شغال على طول،
+     ولو قالت off ما ننزّلش الحالة — القرار الكامل من المصدرين بعد القياس */
+  function noteTrace(result){
+    if (result && result.warp === "on" && lastStatus !== "on"){
+      lastStatus = "on";
+      setConnState("on", { loc: result.loc, colo: result.colo, org: "Cloudflare" });
+    }
+  }
+  refreshBtn.addEventListener("click", function(){ checkStatus(true); });
+  connPill.addEventListener("click", function(){ checkStatus(true); });
+  checkStatus(true);
+  setInterval(function(){ if (!document.hidden) checkStatus(false); }, 15000);
+  document.addEventListener("visibilitychange", function(){
+    if (!document.hidden) checkStatus(false);
   });
-  checkStatus();
+  window.addEventListener("focus", function(){ checkStatus(false); });
 
   /* ===== عدّاد البينج الحي ===== */
   var pingBtn = document.getElementById("pingBtn");
@@ -981,18 +1139,38 @@
     }
     requestAnimationFrame(frame);
   }
+  function barHeight(s, ceiling){
+    return Math.max(12, Math.min(100, (s / ceiling) * 100));
+  }
+  /* كل عمود = عيّنة حقيقية: طوله على قد قيمتها ورقمها مكتوب فوقه.
+     السقف بيتحرك مع أعلى عيّنة عشان الفرق الحقيقي يبان بدل أعمدة شبه بعض */
   function renderBars(samples){
+    var maxS = samples.length ? Math.max.apply(null, samples) : 0;
+    var ceiling = Math.max(90, maxS * 1.15);
     bars.forEach(function(bar, i){
       var s = samples[i];
+      var lbl = bar.querySelector("b");
       if (typeof s !== "number"){
         bar.style.height = "12%";
         bar.className = "";
+        if (lbl) lbl.textContent = "";
         return;
       }
-      var h = Math.max(14, Math.min(100, (s / 220) * 100));
-      bar.style.height = h + "%";
+      bar.style.height = barHeight(s, ceiling) + "%";
       bar.className = pingClass(s);
+      if (lbl) lbl.textContent = Math.round(s);
     });
+  }
+  function computeStats(samples){
+    var sum = samples.reduce(function(a, b){ return a + b; }, 0);
+    var jitter = 0;
+    for (var i = 1; i < samples.length; i++) jitter += Math.abs(samples[i] - samples[i - 1]);
+    return {
+      avg: sum / samples.length,
+      min: Math.min.apply(null, samples),
+      max: Math.max.apply(null, samples),
+      jitter: samples.length > 1 ? jitter / (samples.length - 1) : 0
+    };
   }
   function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 
@@ -1007,21 +1185,22 @@
     renderBars([]);
 
     var samples = [];
-    /* طلب تسخين أول (بيفتح الاتصال وبيحدّث حالة الـ VPN) ومش بيتحسب */
-    traceOnce().then(applyStatus).catch(function(){})
+    /* طلب تسخين أول (بيفتح الاتصال) ومش بيتحسب في النتيجة */
+    traceOnce().then(noteTrace).catch(function(){})
     .then(function(){
       var chain = Promise.resolve();
-      for (var i = 0; i < 8; i++){
+      for (var i = 0; i < 10; i++){
         (function(){
           chain = chain.then(function(){
             return traceOnce().then(function(result){
-              applyStatus(result);
+              noteTrace(result);
               samples.push(result.ms);
-              var avgSoFar = samples.reduce(function(a, b){ return a + b; }, 0) / samples.length;
-              renderPing(avgSoFar);
+              /* العدّاد بيعدّ على قيمة العيّنة نفسها، مش متوسط جاهز */
+              renderPing(result.ms);
+              pingCap.textContent = "عيّنة " + samples.length + " من 10…";
               renderBars(samples);
             }).catch(function(){ /* عيّنة وقعت، كمّل الباقي */ })
-            .then(function(){ return sleep(110); });
+            .then(function(){ return sleep(90); });
           });
         })();
       }
@@ -1031,19 +1210,21 @@
       measuring = false;
       pingBtn.disabled = false;
       pingBtn.classList.remove("measuring");
+      checkStatus(true);
       if (!samples.length){
         pingCap.textContent = "القياس ما اشتغلش";
         pingBtnText.textContent = "جرّب تقيس تاني";
-        setConnState("unknown", null);
         showToast("مش قادر أقيس دلوقتي — اتأكد من النت وجرّب تاني");
         return;
       }
-      var avg = samples.reduce(function(a, b){ return a + b; }, 0) / samples.length;
-      var min = Math.min.apply(null, samples);
+      var stats = computeStats(samples);
+      var avg = stats.avg;
       renderPing(avg);
       document.getElementById("pingStats").hidden = false;
       document.getElementById("pingAvg").textContent = Math.round(avg) + " ms";
-      document.getElementById("pingMin").textContent = Math.round(min) + " ms";
+      document.getElementById("pingMin").textContent = Math.round(stats.min) + " ms";
+      document.getElementById("pingMax").textContent = Math.round(stats.max) + " ms";
+      document.getElementById("pingJitter").textContent = Math.round(stats.jitter) + " ms";
       measureCount++;
       var deltaEl = document.getElementById("pingDelta");
       if (firstAvg === null){
@@ -1063,6 +1244,187 @@
         }
         pingBtnText.textContent = "قيس تاني";
       }
+    });
+  });
+
+  /* ===== تست السرعة الحقيقي: تنزيل ورفع فعليين من أقرب سيرفر Cloudflare ===== */
+  var DOWN_URL = "https://speed.cloudflare.com/__down?bytes=";
+  var UP_URL = "https://speed.cloudflare.com/__up";
+  var speedBtn = document.getElementById("speedBtn");
+  var speedBtnText = document.getElementById("speedBtnText");
+  var speedLive = document.getElementById("speedLive");
+  var speedPhase = document.getElementById("speedPhase");
+  var speedDelta = document.getElementById("speedDelta");
+  var speedStateEl = document.getElementById("speedState");
+  var speedMeasuring = false;
+  var prevSpeed = null;
+
+  function mbps(bytes, ms){
+    if (!bytes || !ms) return 0;
+    return (bytes * 8) / ms / 1000;
+  }
+  function formatMbps(v){
+    if (!isFinite(v) || v <= 0) return "--";
+    return v >= 100 ? String(Math.round(v)) : v.toFixed(1);
+  }
+  function stateLabel(state){
+    return state === "on" ? "مع الـ VPN" : (state === "off" ? "من غير VPN" : "");
+  }
+  function renderLive(v, dir){
+    speedLive.className = "speed-num " + dir;
+    speedLive.innerHTML = formatMbps(v) + "<small> Mbps</small>";
+  }
+  function timedDownload(bytes, onProgress){
+    var t0 = performance.now();
+    var received = 0;
+    return fetchFresh(DOWN_URL + bytes).then(function(res){
+      if (!res.body || !res.body.getReader){
+        return res.arrayBuffer().then(function(buf){
+          received = buf.byteLength;
+          if (onProgress) onProgress(received, performance.now() - t0);
+        });
+      }
+      var reader = res.body.getReader();
+      function pump(){
+        return reader.read().then(function(r){
+          if (r.done) return null;
+          received += r.value.byteLength;
+          if (onProgress) onProgress(received, performance.now() - t0);
+          return pump();
+        });
+      }
+      return pump();
+    }).then(function(){
+      return { bytes: received, ms: performance.now() - t0 };
+    });
+  }
+  function makePayload(bytes){
+    var buf = new Uint8Array(bytes);
+    if (window.crypto && crypto.getRandomValues){
+      for (var off = 0; off < bytes; off += 65536){
+        crypto.getRandomValues(buf.subarray(off, Math.min(off + 65536, bytes)));
+      }
+    } else {
+      for (var i = 0; i < bytes; i++) buf[i] = (i * 2654435761) >>> 24;
+    }
+    return new Blob([buf], { type: "text/plain" });
+  }
+  function timedUpload(bytes, onProgress){
+    return new Promise(function(resolve, reject){
+      var xhr = new XMLHttpRequest();
+      var t0 = performance.now();
+      xhr.open("POST", bust(UP_URL), true);
+      xhr.timeout = 25000;
+      if (xhr.upload){
+        xhr.upload.onprogress = function(e){
+          if (e.loaded && onProgress) onProgress(e.loaded, performance.now() - t0);
+        };
+      }
+      xhr.onload = function(){
+        if (xhr.status >= 200 && xhr.status < 300){
+          resolve({ bytes: bytes, ms: performance.now() - t0 });
+        } else reject(new Error("up " + xhr.status));
+      };
+      xhr.onerror = function(){ reject(new Error("up net")); };
+      xhr.ontimeout = function(){ reject(new Error("up timeout")); };
+      xhr.send(makePayload(bytes));
+    });
+  }
+  /* مراحل متدرجة: نبدأ صغير، ولو خلصت بسرعة نكبّر — بسقف بيانات ووقت للموبايل */
+  function runStages(stageFn, plan, dir, phaseText){
+    var totalBytes = 0, totalMs = 0, idx = 0;
+    speedPhase.textContent = phaseText;
+    function next(){
+      if (idx >= plan.length) return Promise.resolve({ bytes: totalBytes, ms: totalMs });
+      var size = plan[idx++];
+      var stageStart = performance.now();
+      return stageFn(size, function(doneBytes, doneMs){
+        renderLive(mbps(totalBytes + doneBytes, totalMs + doneMs), dir);
+      }).then(function(r){
+        totalBytes += r.bytes;
+        totalMs += r.ms;
+        renderLive(mbps(totalBytes, totalMs), dir);
+        /* مرحلة خدت وقت كفاية = قياس ثابت، وقّف ووفّر بيانات */
+        if (performance.now() - stageStart >= 2500 || totalMs >= 9000){
+          return { bytes: totalBytes, ms: totalMs };
+        }
+        return next();
+      });
+    }
+    return next();
+  }
+  speedBtn.addEventListener("click", function(){
+    if (speedMeasuring) return;
+    speedMeasuring = true;
+    speedBtn.disabled = true;
+    speedBtn.classList.add("measuring");
+    speedBtnText.textContent = "بنقيس…";
+    speedDelta.textContent = "";
+    speedDelta.className = "speed-delta";
+    var runState = lastStatus;
+    speedStateEl.textContent = stateLabel(runState);
+    var downMbps = null, upMbps = null;
+
+    /* تسخين صغير بيترمي من الحساب */
+    timedDownload(100000).catch(function(){ return null; })
+    .then(function(){
+      return runStages(timedDownload, [2000000, 8000000, 10000000], "down", "بنقيس التنزيل…");
+    })
+    .then(function(r){
+      downMbps = mbps(r.bytes, r.ms);
+      document.getElementById("speedDown").innerHTML = formatMbps(downMbps) + "<small> Mbps</small>";
+      return timedUpload(100000).catch(function(){ return null; });
+    })
+    .then(function(){
+      return runStages(timedUpload, [1000000, 4000000, 6000000], "up", "بنقيس الرفع…");
+    })
+    .then(function(r){
+      upMbps = mbps(r.bytes, r.ms);
+      document.getElementById("speedUp").innerHTML = formatMbps(upMbps) + "<small> Mbps</small>";
+    })
+    .catch(function(){
+      /* فشل في النص: اللي اتقاس يفضل باين، والباقي يتعاد */
+      if (downMbps === null){
+        speedPhase.textContent = "القياس ما اشتغلش — اتأكد من النت";
+        speedLive.innerHTML = "--<small> Mbps</small>";
+        speedLive.className = "speed-num";
+      } else if (upMbps === null){
+        speedPhase.textContent = "التنزيل اتقاس، الرفع ما كملش";
+        document.getElementById("speedUp").innerHTML = "--<small> Mbps</small>";
+      }
+    })
+    .then(function(){
+      speedMeasuring = false;
+      speedBtn.disabled = false;
+      speedBtn.classList.remove("measuring");
+      checkStatus(true);
+      if (downMbps === null){
+        speedBtnText.textContent = "جرّب تقيس تاني";
+        showToast("مش قادر أقيس السرعة دلوقتي — اتأكد من النت وجرّب تاني");
+        return;
+      }
+      speedPhase.textContent = "خلصنا ✓ قيس قبل الـ VPN وبعده وقارن";
+      renderLive(downMbps, "down");
+      if (prevSpeed && prevSpeed.down){
+        var pct = Math.round(((downMbps - prevSpeed.down) / prevSpeed.down) * 100);
+        var prevLbl = stateLabel(prevSpeed.state);
+        var nowLbl = stateLabel(runState);
+        var who = (prevLbl && nowLbl && prevLbl !== nowLbl)
+          ? " (" + nowLbl + " قدام " + prevLbl + ")" : "";
+        if (pct >= 5){
+          speedDelta.textContent = "التنزيل أسرع من القياس اللي فات بـ " + pct + "% ✓" + who;
+          speedDelta.className = "speed-delta faster";
+        } else if (pct <= -5){
+          speedDelta.textContent = "التنزيل أبطأ من القياس اللي فات بـ " + Math.abs(pct) + "%" + who;
+          speedDelta.className = "speed-delta slower";
+        } else {
+          speedDelta.textContent = "نفس سرعة القياس اللي فات تقريبًا" + who;
+        }
+      } else {
+        speedDelta.textContent = "ده أول قياس — شغّل الـ VPN وقيس تاني عشان تقارن";
+      }
+      prevSpeed = { down: downMbps, up: upMbps, state: runState };
+      speedBtnText.textContent = "قيس السرعة تاني";
     });
   });
 
