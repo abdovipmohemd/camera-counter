@@ -161,6 +161,11 @@
   .ready-badge{display:inline-block;background:rgba(53,224,138,.16);color:var(--green);
     font-size:11px;font-weight:900;border-radius:999px;padding:1px 9px;margin-top:3px}
   .player-state{color:var(--muted);font-size:12px;font-weight:700;margin-top:3px;min-height:17px}
+  .conn-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:900;
+    border-radius:999px;padding:2px 10px;margin-top:5px;border:1px solid var(--line);color:var(--muted)}
+  .conn-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--amber);flex:0 0 8px}
+  .conn-badge.ok{color:#a9f2cb;border-color:rgba(53,224,138,.55);background:rgba(53,224,138,.10)}
+  .conn-badge.ok::before{background:var(--green);box-shadow:0 0 8px rgba(53,224,138,.8)}
   .player.speaking .player-state{color:var(--green)}
   .player.muted .player-state{color:#ff8f9a}
   .quality{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:5px;
@@ -344,7 +349,7 @@
 
     <div class="invite-banner" id="inviteBanner" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      <span>انت مدعو لأوضة <span class="code" id="inviteCode"></span> — اكتب اسمك وادخل</span>
+      <span>انت مدعو لأوضة <span class="code" id="inviteCode"></span> — اكتب اسمك ودوس «ادخل الأوضة» تحت</span>
     </div>
 
     <div class="card">
@@ -469,7 +474,11 @@
     </div>
     <div class="players" id="playersGrid"></div>
     <div class="all-ready" id="allReadyBanner" hidden>الكل جاهز — يلا بينا على الجيم</div>
-    <button class="btn btn-ghost small mt" id="readyBtn" type="button"><span>أنا جاهز</span></button>
+    <div class="btn-row">
+      <button class="btn btn-ghost small" id="readyBtn" type="button"><span>أنا جاهز</span></button>
+      <button class="btn btn-cyan small" id="retryBtn" type="button"><span>إعادة محاولة الاتصال</span></button>
+    </div>
+    <p class="hint" style="text-align:center">صاحبك دخل ومش ظاهر عندك؟ دوس «إعادة محاولة الاتصال» واتأكدوا إنكم فاتحين نفس لينك الدعوة.</p>
 
     <div class="tabs" role="tablist">
       <button type="button" data-tab="chat" class="sel">الشات<span class="tab-badge" id="chatBadge" hidden>0</span></button>
@@ -659,6 +668,7 @@
 (function(){
   "use strict";
 
+  var APP_VERSION = "6";
   var MAX_PLAYERS = 6;
   var CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   var CHANNELS = { main:"الرئيسية", a:"فريق أ", b:"فريق ب" };
@@ -669,8 +679,9 @@
     { urls: "stun:global.stun.twilio.com:3478" },
     { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
     { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
-    { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
-  ];
+    { urls: "turn:openrelay.metered.ca:443?transport=tcp", username: "openrelayproject", credential: "openrelayproject" },
+    { urls: "turn:openrelay.metered.ca:80?transport=tcp", username: "openrelayproject", credential: "openrelayproject" }
+  ]; /* TURN fallback موجود دايمًا عشان الاتصال يعدّي من ورا NAT/VPN */
 
   function $(id){ return document.getElementById(id); }
   var lobbyEl=$("lobby"), roomEl=$("room"), nameInput=$("nameInput"), codeInput=$("codeInput"),
@@ -708,6 +719,7 @@
     pipActive:false, pipLastActionAt:0, pipSuppressPlay:false, pipPendingTimer:null,
     pipSrcMuted:null, pipSwapping:false, pipEntered:false,
     pipAttemptUntil:0, pipRetryUsed:false,
+    hostSeen:false, joinedAt:0, noMic:false, micError:null, discoveryTick:0, versionWarned:{}, linkVersionMismatch:false,
     artworkOn:"", artworkOff:"",
     gameMode:load("gameMode",false)===true,
     teamVolume:(function(){ var v=Number(load("teamVolume",70));
@@ -727,12 +739,40 @@
   function peerId(code, slot){ return "kalemnyshukran-"+code.toLowerCase()+"-"+slot; }
   function hashPass(p){
     if (!p) return "";
-    var h=5381; for (var i=0;i<p.length;i++) h=((h<<5)+h+p.charCodeAt(i))>>>0;
-    return "h"+h.toString(36);
+    var seed=p+"|"+(state.code||"")+"|kalemny";
+    var h1=5381,h2=52711;
+    for (var r=0;r<60000;r++){
+      var c=seed.charCodeAt(r%seed.length);
+      h1=((h1<<5)+h1+c+r)>>>0;
+      h2=((h2<<5)-h2+c^(h1>>>13))>>>0;
+    }
+    return "h"+h1.toString(36)+"."+h2.toString(36);
+  }
+  /* منطق حتمي لمنع تعارض الاتصالين (glare): اللي رقمه أكبر هو اللي
+     يبدأ اتصال البيانات والميديا للي رقمه أصغر — فالداخل الجديد
+     (slot أكبر) هو اللي يتصل بصاحب الأوضة (slot 0) دايمًا. */
+  function shouldAcceptConn(existingInitiator,existingOpen,existingAgeMs,newInitiator){
+    if (existingInitiator===newInitiator) return false;
+    if (existingOpen) return false;
+    if (existingAgeMs>4000) return true;
+    return newInitiator>existingInitiator;
+  }
+  function shouldInitiateData(mySlot,otherSlot,knownPresent,msSinceKnown){
+    if (otherSlot<mySlot) return true;
+    return !!knownPresent && msSinceKnown>6000;
+  }
+  function shouldCallMedia(mySlot,otherSlot){ return mySlot>otherSlot; }
+  function rosterConnectSlots(roster,mySlot,maxPlayers){
+    var out=[];
+    (roster||[]).forEach(function(e){
+      var sl=Number(e&&e.slot);
+      if (sl>=0&&sl<maxPlayers&&sl!==mySlot&&out.indexOf(sl)<0) out.push(sl);
+    });
+    return out;
   }
   function inviteLink(withPass){
-    var base = window.location.href.split("#")[0].split("?")[0];
-    var link = base + "?room=" + state.code;
+    var link = window.location.origin + window.location.pathname +
+               "?room=" + state.code + "&v=" + APP_VERSION;
     if (withPass && state.password) link += "&pw=" + encodeURIComponent(state.password);
     return link;
   }
@@ -786,11 +826,24 @@
     var params = new URLSearchParams(window.location.search);
     var roomParam = sanitizeCode(params.get("room"));
     var pwParam = params.get("pw");
+    var vParam = params.get("v");
+    if (vParam && vParam!==APP_VERSION){
+      state.linkVersionMismatch=true;
+      setTimeout(function(){
+        showError("اللينك ده من نسخة قديمة من «كلمني شكرا». حدّث الصفحة، ولو صاحبك لسه مش ظاهر اطلب منه يبعت لينك دعوة جديد من النسخة الحالية.");
+      },0);
+    }
     if (pwParam) passInput.value = pwParam.slice(0,24);
     if (roomParam.length === 6){
       codeInput.value = roomParam;
       inviteCode.textContent = roomParam;
       inviteBanner.hidden = false;
+      /* جاي من لينك دعوة: زرار الدخول هو الأساسي، وإنشاء أوضة
+         جديدة يبقى اختيار جانبي عشان ما تدخلش أوضة لوحدك بالغلط */
+      createBtn.className = "btn btn-ghost small mt";
+      createBtn.querySelector("span").textContent = "أو اعمل أوضة جديدة لوحدك";
+      joinBtn.className = "btn btn-primary";
+      joinBtn.querySelector("span").textContent = "ادخل الأوضة";
     } else if (lastRoom) codeInput.value = lastRoom;
   }catch(e){ if (lastRoom) codeInput.value = lastRoom; }
 
@@ -836,7 +889,7 @@
     });
     btn.addEventListener("click", function(){
       if (!state.deferredInstall) return;
-      state.deferredInstall.prompt();
+      state.deferredInstall["prompt"]();
       state.deferredInstall.userChoice.then(function(){ state.deferredInstall=null; btn.hidden=true; });
     });
   })();
@@ -845,8 +898,8 @@
   function friendInviteText(name){
     var code = state.inRoom ? state.code : load("lastRoom","");
     if (!code) return "";
-    var base = window.location.href.split("#")[0].split("?")[0];
-    var link = base + "?room=" + code;
+    var link = window.location.origin + window.location.pathname +
+               "?room=" + code + "&v=" + APP_VERSION;
     if (state.inRoom && state.includePassInInvite && state.password)
       link += "&pw=" + encodeURIComponent(state.password);
     return "يا "+name+"، تعالى نتكلم صوت واحنا بنلعب على «كلمني شكرا»: "+link+" (كود الأوضة: "+code+")";
@@ -1147,6 +1200,12 @@
                      p.me?"ده انت · "+CHANNELS[p.channel]:
                      p.hasAudio?CHANNELS[p.channel]:"بيتصل…";
       card.appendChild(st);
+      var connB=document.createElement("span");
+      var connOk=!!p.me||(!!p.authed&&!!p.hasAudio&&!!(p.dataConn&&p.dataConn.open));
+      connB.className="conn-badge"+(connOk?" ok":"");
+      connB.textContent=p.me?"متصل":connOk?"متصل":
+        (p.dataConn&&p.dataConn.open)?"بيتصل بالصوت…":"بيتصل…";
+      card.appendChild(connB);
       var q=document.createElement("div");
       q.className="quality"; q.innerHTML=qualityHTML(p.quality);
       card.appendChild(q);
@@ -1191,7 +1250,10 @@
     if (all.length===1){
       var wait=document.createElement("div");
       wait.className="waiting-card";
-      wait.innerHTML="<b>مستني صحابك يدخلوا</b><br />ابعت لهم لينك الدعوة، وأول ما يدخلوا هتسمعهم على طول.";
+      if (state.mySlot>0&&!state.hostSeen)
+        wait.innerHTML="<b>بيتصل بصاحب الأوضة…</b><br />لو ما ظهرش خلال ثواني دوس «إعادة محاولة الاتصال» تحت، واتأكدوا إنكم على نفس اللينك وإن كلمة السر صح.";
+      else
+        wait.innerHTML="<b>مستني صحابك يدخلوا</b><br />ابعت لهم لينك الدعوة، وأول ما يدخلوا هيظهروا هنا على طول. لو صاحبك دخل ومش ظاهر، خليه يدوس «إعادة محاولة الاتصال» عندك وعنده.";
       playersGrid.appendChild(wait);
     }
     var n=participantCount();
@@ -1199,8 +1261,11 @@
     var allReady=n>1&&all.every(function(p){return p.ready;});
     allReadyBanner.hidden=!allReady;
     readyBtn.querySelector("span").textContent=state.ready?"أنا جاهز — دوس تلغي":"أنا جاهز";
-    if (state.inRoom&&!state.leaving&&!state.reconnecting)
-      setStatus(n>1?"متصل — الصوت شغال":"متصل — مستني صحابك","ok");
+    if (state.inRoom&&!state.leaving&&!state.reconnecting){
+      if (n>1) setStatus("متصل — الصوت شغال","ok");
+      else if (state.mySlot>0&&!state.hostSeen) setStatus("بيتصل بصاحب الأوضة…","");
+      else setStatus("متصل — مستني صحابك","ok");
+    }
     updateMiniSpeaking();
   }
 
@@ -1655,24 +1720,155 @@
         slot:slot,name:name||"لاعب",color:COLORS[slot%COLORS.length],
         present:false,muted:false,speaking:false,hasAudio:false,
         channel:"main",ready:false,volume:1,quality:null,stream:null,
-        dataConn:null,call:null,screenCall:null,audioEl:null,analyser:null,chain:null,lastSeen:0
+        dataConn:null,call:null,screenCall:null,audioEl:null,analyser:null,chain:null,lastSeen:0,
+        knownSince:0,callInitiator:null,authed:false,helloReceived:false,announced:false,
+        challengeNonce:"",pendingRoster:null,pendingAuthok:null,pendingProof:""
       };
     }
     if (name) p.name=name;
     return p;
   }
+  function rosterList(){
+    var out=[{slot:state.mySlot,name:state.myName,color:state.myColor,
+              channel:state.channel,muted:effectiveMuted(),ready:state.ready}];
+    for (var s in state.peers){
+      var p=state.peers[s];
+      if (p.present) out.push({slot:p.slot,name:p.name,color:p.color,
+        channel:p.channel,muted:!!p.muted,ready:!!p.ready});
+    }
+    return out;
+  }
+  function applyRoster(roster){
+    if (!Array.isArray(roster)) return;
+    roster.forEach(function(e){
+      var sl=Number(e&&e.slot);
+      if (!(sl>=0&&sl<MAX_PLAYERS)||sl===state.mySlot) return;
+      var p=getParticipant(sl,e.name?String(e.name).slice(0,20):undefined);
+      if (e.color&&COLORS.indexOf(e.color)>=0) p.color=e.color;
+      if (CHANNELS[e.channel]) p.channel=e.channel;
+      if (typeof e.ready==="boolean") p.ready=e.ready;
+      if (typeof e.muted==="boolean"&&!p.hasAudio) p.muted=e.muted;
+      p.present=true;
+      if (!p.knownSince) p.knownSince=Date.now();
+      if (sl===0) state.hostSeen=true;
+    });
+    rosterConnectSlots(roster,state.mySlot,MAX_PLAYERS).forEach(function(sl){
+      if (sl<state.mySlot) connectData(sl);
+    });
+    renderPlayers();
+  }
   function helloMsg(){
-    var known=[state.mySlot];
-    for (var s in state.peers) if (state.peers[s].present) known.push(Number(s));
+    /* قبل التحقق من كلمة السر ما بنبعتش roster ولا هاش الأوضة:
+       صاحب الأوضة ما بيبعتش الهاش خالص، والداخل بيبعت محاولته بس */
     return {t:"hello",name:state.myName,slot:state.mySlot,color:state.myColor,
             muted:effectiveMuted(),channel:state.channel,ready:state.ready,
-            passHash:state.passHash,peers:known,
-            timer:{running:state.timer.running,startEpoch:state.timer.startEpoch,elapsed:state.timer.elapsed}};
+            version:APP_VERSION};
+  }
+  /* إثبات كلمة السر بتحدي/رد: كل طرف يبعت nonce عشوائي، والتاني
+     يرد بهاش مكرر لكلمة السر مع الـ nonce — فلا الهاش ولا كلمة
+     السر بيتبعتوا، والرد ما ينفعش يتعاد استخدامه */
+  function proofHash(password,code,nonce){
+    var seed=(password||"")+"|"+(code||"")+"|"+(nonce||"")+"|proof";
+    var h1=5381,h2=52711;
+    for (var r=0;r<20000;r++){
+      var c=seed.charCodeAt(r%seed.length);
+      h1=((h1<<5)+h1+c+r)>>>0;
+      h2=((h2<<5)-h2+c^(h1>>>13))>>>0;
+    }
+    return "p"+h1.toString(36)+"."+h2.toString(36);
+  }
+  function expectedPasswordFor(p){
+    if (isHost()||p.slot===0) return state.password;
+    if (!state.hostSeen) return null;
+    return state.roomPassHash?state.password:"";
+  }
+  function sendChallenge(p){
+    var arr=new Uint8Array(12), nonce="";
+    if (window.crypto&&crypto.getRandomValues) crypto.getRandomValues(arr);
+    else for (var i=0;i<12;i++) arr[i]=Math.floor(Math.random()*256);
+    for (var j=0;j<12;j++) nonce+=arr[j].toString(16);
+    p.challengeNonce=nonce;
+    sendTo(p.slot,{t:"challenge",nonce:nonce});
+  }
+  function sendAuthBundle(p){
+    var has=isHost()?!!state.password:!!state.roomPassHash;
+    sendTo(p.slot,{t:"authok",hasPassword:has,version:APP_VERSION,
+                   roster:rosterList(),timer:timerMsg()});
+    sendTo(p.slot,{t:"roster",roster:rosterList(),hasPassword:has,
+                   version:APP_VERSION,timer:timerMsg()});
+  }
+  function applyTimerMsg(msg){
+    if (msg.timer&&typeof msg.timer.elapsed==="number"&&msg.timer.elapsed>timerSeconds()+1){
+      state.timer={running:!!msg.timer.running,startEpoch:msg.timer.startEpoch||0,elapsed:msg.timer.elapsed||0};
+      updateClock();
+    }
+  }
+  function applyRosterMsg(p,msg){
+    applyTimerMsg(msg);
+    if (p.slot===0){
+      state.hostSeen=true;
+      state.roomPassHash=msg.hasPassword?"1":"";
+      if (msg.hasPassword) passNote.hidden=false;
+    }
+    applyRoster(msg.roster);
+    maybeCall(p.slot);
+  }
+  function applyAuthokMsg(p,msg){
+    applyTimerMsg(msg);
+    if (p.slot===0) state.hostSeen=true;
+    if (Array.isArray(msg.roster)) applyRoster(msg.roster);
+    if (p.slot===0){
+      state.roomPassHash=msg.hasPassword?"1":"";
+      if (!msg.hasPassword&&state.password){
+        state.password=""; state.passHash="";
+        passNote.hidden=true;
+        whatsappBtn.href="https://wa.me/?text="+encodeURIComponent(inviteText());
+      }
+    } else if (msg.hasPassword&&!state.roomPassHash) state.roomPassHash="1";
+    if (msg.hasPassword) passNote.hidden=false;
+    maybeCall(p.slot);
+  }
+  function onPeerAuthed(p){
+    if (p.slot===0) state.hostSeen=true;
+    if (p.pendingAuthok){ var a=p.pendingAuthok; p.pendingAuthok=null; applyAuthokMsg(p,a); }
+    if (p.pendingRoster){ var r=p.pendingRoster; p.pendingRoster=null; applyRosterMsg(p,r); }
+    if (p.helloReceived) sendAuthBundle(p);
+    broadcast({t:"roster",roster:rosterList(),version:APP_VERSION,timer:timerMsg()});
+    if (!p.call&&!shouldCallMedia(state.mySlot,p.slot)) sendTo(p.slot,{t:"recall"});
+    maybeCall(p.slot);
+    if (!p.announced){ p.announced=true; toast(p.name+" دخل الأوضة"); }
+    /* دلوقتي عرفت كلمة سر الأوضة، أتحقق من إثباتات كانت متأجلة */
+    for (var s2 in state.peers){
+      var q=state.peers[s2];
+      if (!q.authed&&q.pendingProof) verifyProof(q,q.pendingProof);
+    }
+    renderPlayers(); applyAudioRouting();
+  }
+  function verifyProof(p,proof){
+    var exp=expectedPasswordFor(p);
+    if (exp===null){ p.pendingProof=proof; return; }
+    p.pendingProof="";
+    if (exp===""||proof===proofHash(exp,state.code,p.challengeNonce)){
+      if (!p.authed){ p.authed=true; onPeerAuthed(p); }
+    } else if (p.slot===0&&proof===proofHash("",state.code,p.challengeNonce)){
+      /* كتبت كلمة سر والأوضة أصلًا من غير كلمة سر: امسحها وكمل */
+      state.password=""; state.passHash=""; state.roomPassHash="";
+      passNote.hidden=true;
+      toast("الأوضة دي من غير كلمة سر — دخلت على طول");
+      if (!p.authed){ p.authed=true; onPeerAuthed(p); }
+    } else if (isHost()){
+      sendTo(p.slot,{t:"authfail",reason:"password",version:APP_VERSION});
+      toast("حد حاول يدخل بكلمة سر غلط");
+      setTimeout(function(){ dropParticipant(p); renderPlayers(); },300);
+    }
+  }
+  function timerMsg(){
+    return {running:state.timer.running,startEpoch:state.timer.startEpoch,elapsed:state.timer.elapsed};
   }
   function broadcast(msg){
     for (var s in state.peers){
-      var c=state.peers[s].dataConn;
-      if (c&&c.open){ try{c.send(msg);}catch(e){} }
+      var pp=state.peers[s], c=pp.dataConn;
+      if (c&&c.open&&pp.authed){ try{c.send(msg);}catch(e){} }
     }
   }
   function sendTo(slot,msg){
@@ -1680,14 +1876,14 @@
     if (p&&p.dataConn&&p.dataConn.open){ try{p.dataConn.send(msg);}catch(e){} }
   }
   function maybeCall(slot){
-    if (!state.inRoom||state.mySlot<0||state.mySlot>slot) return;
+    if (!state.inRoom||state.mySlot<0||!shouldCallMedia(state.mySlot,slot)) return;
     var p=state.peers[slot];
-    if (!p||!p.present||p.call||!state.sendStream||!state.peer) return;
+    if (!p||!p.present||!p.authed||p.call||!state.sendStream||!state.peer) return;
     try{
       var call=state.peer.call(peerId(state.code,slot),state.sendStream,{
         metadata:{name:state.myName,slot:state.mySlot,room:state.code,kind:"audio"}
       });
-      if (call) setupCall(call,slot,p.name);
+      if (call) setupCall(call,slot,p.name,state.mySlot);
     }catch(e){}
   }
   function watchIce(call,p){
@@ -1701,7 +1897,7 @@
           if (!state.inRoom||state.leaving) return;
           if (pc.iceConnectionState==="failed"||pc.iceConnectionState==="disconnected"){
             if (p.call===call){ try{call.close();}catch(e){} p.call=null; p.hasAudio=false; }
-            if (state.mySlot<p.slot) maybeCall(p.slot);
+            if (shouldCallMedia(state.mySlot,p.slot)) maybeCall(p.slot);
             else sendTo(p.slot,{t:"recall"});
             renderPlayers();
           }
@@ -1712,10 +1908,12 @@
       }
     };
   }
-  function setupCall(call,slot,name){
+  function setupCall(call,slot,name,initiator){
     var p=getParticipant(slot,name);
     if (p.call&&p.call!==call){ try{call.close();}catch(e){} return; }
-    p.call=call; p.present=true; p.lastSeen=Date.now();
+    p.call=call; p.callInitiator=(initiator!=null?initiator:slot);
+    p.present=true; p.lastSeen=Date.now();
+    if (!p.knownSince) p.knownSince=Date.now();
     watchIce(call,p);
     call.on("stream",function(remoteStream){
       p.hasAudio=true; p.stream=remoteStream; p.lastSeen=Date.now();
@@ -1736,7 +1934,7 @@
       renderPlayers();
     });
     var onGone=function(){
-      if (p.call===call) p.call=null;
+      if (p.call===call){ p.call=null; p.callInitiator=null; }
       p.hasAudio=false; p.speaking=false; p.stream=null;
       teardownRemoteChain(p);
       if (p.audioEl){ try{p.audioEl.srcObject=null;}catch(e){} }
@@ -1748,6 +1946,8 @@
     renderPlayers();
   }
   function dropParticipant(p){
+    p.knownSince=0; p.callInitiator=null; p.authed=false; p.helloReceived=false;
+    p.announced=false; p.challengeNonce=""; p.pendingRoster=null; p.pendingAuthok=null; p.pendingProof="";
     if (p.call){ try{p.call.close();}catch(e){} p.call=null; }
     if (p.dataConn){ try{p.dataConn.close();}catch(e){} p.dataConn=null; }
     teardownRemoteChain(p);
@@ -1765,24 +1965,30 @@
   }
   function registerDataConn(slot,conn,initiatorSlot,name){
     var p=getParticipant(slot,name);
+    if (!p.knownSince) p.knownSince=Date.now();
     if (p.dataConn&&p.dataConn!==conn){
-      if (p.dataConn._initiator<=initiatorSlot){ try{conn.close();}catch(e){} return false; }
+      var age=Date.now()-(p.dataConn._createdAt||0);
+      if (!shouldAcceptConn(p.dataConn._initiator,!!p.dataConn.open,age,initiatorSlot)){
+        try{conn.close();}catch(e){} return false;
+      }
       try{p.dataConn.close();}catch(e){}
     }
     conn._initiator=initiatorSlot;
+    conn._createdAt=Date.now();
     p.dataConn=conn;
     var openTimeout=setTimeout(function(){
       if (!conn.open&&p.dataConn===conn){
         p.dataConn=null;
         try{conn.close();}catch(e){}
         checkParticipantGone(p);
+        renderPlayers();
       }
-    },8000);
+    },4500);
     conn.on("open",function(){
       clearTimeout(openTimeout);
       p.present=true; p.lastSeen=Date.now();
       try{conn.send(helloMsg());}catch(e){}
-      maybeCall(slot);
+      sendChallenge(p);
       renderPlayers();
     });
     conn.on("data",function(msg){
@@ -1792,7 +1998,7 @@
     });
     var onClose=function(){
       clearTimeout(openTimeout);
-      if (p.dataConn===conn) p.dataConn=null;
+      if (p.dataConn===conn){ p.dataConn=null; p.authed=false; p.helloReceived=false; p.challengeNonce=""; }
       checkParticipantGone(p);
       renderPlayers();
     };
@@ -1801,56 +2007,44 @@
     return true;
   }
   function handleData(p,msg){
+    if (["hello","challenge","proof","authok","roster","authfail"].indexOf(msg.t)<0&&!p.authed) return;
     if (msg.t==="hello"){
-      // password gate: host enforces its own password; others enforce the
-      // room hash they learned from the host after being accepted
-      var expectedHash = isHost() ? state.passHash : state.roomPassHash;
-      if (expectedHash && msg.passHash!==expectedHash){
-        sendTo(p.slot,{t:"authfail"});
-        setTimeout(function(){ dropParticipant(p); renderPlayers(); },300);
-        return;
+      if (msg.version!==APP_VERSION&&!state.versionWarned[p.slot]){
+        state.versionWarned[p.slot]=true;
+        toast("صاحبك على نسخة قديمة — خليه يحدّث الصفحة ويفتح لينك الدعوة الجديد");
       }
-      var wasPresent=p.present&&p.hasAudio;
-      p.present=true;
+      p.present=true; p.helloReceived=true;
+      if (!p.knownSince) p.knownSince=Date.now();
       if (msg.name) p.name=String(msg.name).slice(0,20);
       if (msg.color&&COLORS.indexOf(msg.color)>=0) p.color=msg.color;
       p.muted=!!msg.muted;
       if (CHANNELS[msg.channel]) p.channel=msg.channel;
       p.ready=!!msg.ready;
-      if (msg.timer&&typeof msg.timer.elapsed==="number"){
-        var incoming=msg.timer.elapsed+(msg.timer.running?(Date.now()-msg.timer.startEpoch)/1000:0);
-        if (incoming>timerSeconds()+1||(!state.timer.running&&state.timer.elapsed===0&&incoming>0)){
-          state.timer={running:!!msg.timer.running,startEpoch:msg.timer.startEpoch||0,elapsed:msg.timer.elapsed||0};
-          updateClock();
-        }
-      }
-      sendTo(p.slot,{t:"authok",passHash:expectedHash});
-      if (Array.isArray(msg.peers)){
-        msg.peers.forEach(function(other){
-          other=Number(other);
-          if (other>=0&&other<MAX_PLAYERS&&other!==state.mySlot) connectData(other);
-        });
-      }
-      maybeCall(p.slot);
-      if (!wasPresent) toast(p.name+" دخل الأوضة");
+      /* مفيش roster ولا صوت قبل إثبات كلمة السر */
+      if (p.authed) sendAuthBundle(p);
+      else sendChallenge(p);
       renderPlayers(); applyAudioRouting();
     }
+    else if (msg.t==="challenge"){
+      sendTo(p.slot,{t:"proof",proof:proofHash(state.password,state.code,String(msg.nonce||""))});
+    }
+    else if (msg.t==="proof"){
+      verifyProof(p,String(msg.proof||""));
+    }
+    else if (msg.t==="roster"){
+      if (!(p.slot<state.mySlot)) return;
+      if (p.authed) applyRosterMsg(p,msg);
+      else p.pendingRoster=msg;
+    }
     else if (msg.t==="authok"){
-      if (p.slot===0){
-        state.roomPassHash=msg.passHash||"";
-        if (!msg.passHash&&state.password){
-          // room has no password; drop the one I typed so invites stay clean
-          state.password=""; state.passHash="";
-          passNote.hidden=true;
-          whatsappBtn.href="https://wa.me/?text="+encodeURIComponent(inviteText());
-        }
-      } else if (msg.passHash&&!state.roomPassHash) state.roomPassHash=msg.passHash;
-      if (msg.passHash) passNote.hidden=false;
+      if (!(p.slot<state.mySlot)) return;
+      if (p.authed) applyAuthokMsg(p,msg);
+      else p.pendingAuthok=msg;
     }
     else if (msg.t==="authfail"){
-      toast("كلمة سر الأوضة غلط — اتأكد منها وادخل تاني");
+      toast("كلمة سر الأوضة غلط — مش هتظهر لصاحبك غير بيها");
       leaveRoom(true);
-      showError("كلمة سر الأوضة غلط. اكتب كلمة السر الصح وادخل تاني، أو اسأل صاحب الأوضة عليها.");
+      showError("كلمة سر الأوضة غلط، عشان كده ما ظهرتوش لبعض. اكتب كلمة السر الصح في خانة «كلمة سر الأوضة» وادخل تاني، أو اسأل صاحب الأوضة عليها.");
     }
     else if (msg.t==="mute"){ p.muted=!!msg.muted; renderPlayers(); }
     else if (msg.t==="profile"){
@@ -1898,7 +2092,7 @@
       }
     }
     else if (msg.t==="recall"){
-      if (p.call){ try{p.call.close();}catch(e){} p.call=null; p.hasAudio=false; }
+      if (p.call){ try{p.call.close();}catch(e){} p.call=null; p.callInitiator=null; p.hasAudio=false; }
       setTimeout(function(){ maybeCall(p.slot); },400);
     }
     else if (msg.t==="screen-start"){ toast((msg.name||p.name)+" بيشارك شاشته"); }
@@ -1908,30 +2102,73 @@
     else if (msg.t==="bye"){
       dropParticipant(p);
       toast(p.name+" خرج من الأوضة");
+      broadcast({t:"roster",roster:rosterList(),version:APP_VERSION});
       renderPlayers(); applyAudioRouting();
     }
   }
-  function connectData(slot){
+  function connectData(slot,force){
     if (!state.inRoom||!state.peer||slot===state.mySlot) return;
     var p=getParticipant(slot);
     if (p.dataConn) return;
+    if (!force&&!shouldInitiateData(state.mySlot,slot,p.present,
+        p.knownSince?Date.now()-p.knownSince:0)) return;
     var conn;
     try{
       conn=state.peer.connect(peerId(state.code,slot),{
         reliable:true,
-        metadata:{name:state.myName,slot:state.mySlot,room:state.code}
+        metadata:{name:state.myName,slot:state.mySlot,room:state.code,
+                  color:state.myColor,channel:state.channel,version:APP_VERSION}
       });
     }catch(e){ return; }
     if (conn) registerDataConn(slot,conn,state.mySlot);
   }
   function discoveryRound(){
     if (!state.inRoom||state.reconnecting) return;
+    state.discoveryTick++;
+    var alone=participantCount()<=1||(state.mySlot>0&&!state.hostSeen);
+    /* إعادة اكتشاف كل 3 ثواني لحد ما يظهر حد تاني، وبعدها كل 9 ثواني
+       (مع إصلاح فوري لأي مشارك ظاهر ناقصه اتصال أو صوت) */
+    var fullRound=alone||state.discoveryTick%3===0;
     for (var slot=0;slot<MAX_PLAYERS;slot++){
       if (slot===state.mySlot) continue;
       var p=state.peers[slot];
-      if (!p||!p.dataConn) connectData(slot);
-      else if (p.present&&p.dataConn.open&&!p.call) maybeCall(slot);
+      if (p&&p.dataConn&&!p.dataConn.open&&Date.now()-(p.dataConn._createdAt||0)>4500){
+        try{p.dataConn.close();}catch(e){}
+        p.dataConn=null;
+      }
+      if (!p||!p.dataConn){
+        if (fullRound||(p&&p.present)) connectData(slot);
+      } else if (p.dataConn.open){
+        if (p.present&&!p.authed){ try{p.dataConn.send(helloMsg());}catch(e){} sendChallenge(p); }
+        if (p.present&&p.authed&&!p.call) maybeCall(slot);
+        if (slot===0&&state.mySlot>0&&!state.hostSeen){
+          try{p.dataConn.send(helloMsg());}catch(e){}
+        }
+      }
     }
+  }
+  function forceRediscover(){
+    if (!state.inRoom) return;
+    if (state.peer&&(state.peer.disconnected||state.peer.destroyed)) scheduleReconnect();
+    for (var s in state.peers){
+      var p=state.peers[s];
+      if (p.dataConn&&!p.dataConn.open){ try{p.dataConn.close();}catch(e){} p.dataConn=null; }
+      else if (p.dataConn&&p.dataConn.open){
+        try{p.dataConn.send(helloMsg());}catch(e){}
+        if (!p.authed) sendChallenge(p);
+        if (p.present&&!p.call){
+          maybeCall(p.slot);
+          if (!shouldCallMedia(state.mySlot,p.slot)) sendTo(p.slot,{t:"recall"});
+        }
+      }
+    }
+    /* يدويًا بنجرّب كل الخانات: لو صاحبك عالق على نسخة قديمة أو
+       اتصاله اترفض قبل كده، المحاولة دي بتوصلكم ببعض */
+    for (var slot=0;slot<MAX_PLAYERS;slot++)
+      if (slot!==state.mySlot) connectData(slot,true);
+    discoveryRound();
+    toast("بنعيد محاولة الاتصال…");
+    renderPlayers();
   }
   function heartbeatRound(){
     if (!state.inRoom) return;
@@ -1946,7 +2183,7 @@
         setStatus("بيرجع يتصل…","bad");
         if (p.call){ try{p.call.close();}catch(e){} p.call=null; p.hasAudio=false; }
         if (p.dataConn){ try{p.dataConn.close();}catch(e){} p.dataConn=null; }
-        setTimeout((function(slot){ return function(){ connectData(slot); }; })(p.slot),600);
+        setTimeout((function(slot){ return function(){ connectData(slot,true); }; })(p.slot),600);
         renderPlayers();
       }
     }
@@ -1993,13 +2230,18 @@
       var meta=conn.metadata||{};
       var slot=Number(meta.slot);
       if (!(slot>=0&&slot<MAX_PLAYERS)||slot===state.mySlot){ try{conn.close();}catch(e){} return; }
-      registerDataConn(slot,conn,slot,meta.name?String(meta.name).slice(0,20):undefined);
+      var p=getParticipant(slot,meta.name?String(meta.name).slice(0,20):undefined);
+      if (meta.color&&COLORS.indexOf(meta.color)>=0) p.color=meta.color;
+      if (CHANNELS[meta.channel]) p.channel=meta.channel;
+      if (!p.knownSince) p.knownSince=Date.now();
+      registerDataConn(slot,conn,slot,p.name);
     });
     peer.on("call",function(call){
       var meta=call.metadata||{};
       var slot=Number(meta.slot);
       if (!(slot>=0&&slot<MAX_PLAYERS)||slot===state.mySlot){ try{call.close();}catch(e){} return; }
       var p=getParticipant(slot,meta.name?String(meta.name).slice(0,20):undefined);
+      if (!p.authed){ try{call.close();}catch(e){} return; }
       if (meta.kind==="screen"){
         if (p.screenCall){ try{p.screenCall.close();}catch(e){} }
         p.screenCall=call;
@@ -2011,10 +2253,16 @@
         call.on("close",function(){ if(p.screenCall===call)p.screenCall=null; hideScreen(); });
         return;
       }
-      if (!state.sendStream){ try{call.close();}catch(e){} return; }
-      if (p.call){ try{call.close();}catch(e){} return; }
-      try{ call.answer(state.sendStream); }catch(e){ return; }
-      setupCall(call,slot,p.name);
+      /* من غير مايك بنرد استقبال بس، عشان تفضل ظاهر وتسمع الفريق */
+      if (p.call){
+        /* تعارض مكالمتين: اللي رقمه أكبر هو صاحب المكالمة اللي تكمل */
+        if (slot>(p.callInitiator!=null?p.callInitiator:-1)){
+          try{p.call.close();}catch(e){}
+          p.call=null; p.callInitiator=null; p.hasAudio=false;
+        } else { try{call.close();}catch(e){} return; }
+      }
+      try{ if (state.sendStream) call.answer(state.sendStream); else call.answer(); }catch(e){ return; }
+      setupCall(call,slot,p.name,slot);
       setTimeout(applyBitrate,800);
     });
     peer.on("disconnected",function(){
@@ -2022,13 +2270,25 @@
       scheduleReconnect();
     });
     peer.on("error",function(err){
-      if (err&&(err.type==="peer-unavailable"||err.type==="unavailable-id")) return;
+      if (err&&err.type==="peer-unavailable"){
+        var m=String(err.message||"").match(/-(\d+)(?:\b|$)/);
+        if (m){
+          var pp=state.peers[Number(m[1])];
+          if (pp&&pp.dataConn&&!pp.dataConn.open){
+            try{pp.dataConn.close();}catch(e){}
+            pp.dataConn=null;
+          }
+        }
+        return;
+      }
+      if (err&&err.type==="unavailable-id") return;
       if (state.inRoom&&!state.leaving&&(err.type==="network"||err.type==="server-error"||err.type==="socket-error"))
         scheduleReconnect();
     });
   }
   function makePeer(slot){
     var peer=new Peer(peerId(state.code,slot),{
+      host:"0.peerjs.com", port:443, secure:true, path:"/",
       debug:0,
       config:{iceServers:ICE_SERVERS,iceCandidatePoolSize:4}
     });
@@ -2083,6 +2343,7 @@
             if (p.call){ try{p.call.close();}catch(e){} p.call=null; p.hasAudio=false; }
           }
           applyMic();
+          if (state.mySlot>0) connectData(0,true);
           discoveryRound();
           toast("رجعنا اتصلنا بالأوضة");
           renderPlayers();
@@ -2168,9 +2429,10 @@
   var CREATE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>';
   var JOIN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>';
   function restoreButtons(){
-    createBtn.innerHTML=CREATE_SVG+"<span>اعمل أوضة جديدة وادخل</span>";
+    var inviteMode=!inviteBanner.hidden;
+    createBtn.innerHTML=CREATE_SVG+"<span>"+(inviteMode?"أو اعمل أوضة جديدة لوحدك":"اعمل أوضة جديدة وادخل")+"</span>";
     createBtn.disabled=false;
-    joinBtn.innerHTML=JOIN_SVG+"<span>ادخل</span>";
+    joinBtn.innerHTML=JOIN_SVG+"<span>"+(inviteMode?"ادخل الأوضة":"ادخل")+"</span>";
     joinBtn.disabled=false;
   }
   function cleanupSession(){
@@ -2201,9 +2463,71 @@
     state.sendStream=null; state.localAnalyser=null; state.gateGain=null;
     state.mixDest=null; state.mixSources={};
     state.selfSpeaking=false; state.reconnecting=false; state.reconnectAttempts=0;
+    state.hostSeen=false; state.discoveryTick=0; state.noMic=false;
     closePip(); clearMediaSession();
     exitMini();
     releaseWakeLock();
+  }
+  function requestMic(){
+    if (!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      state.micError={name:"NotSupportedError"};
+      return Promise.resolve(null);
+    }
+    var constraints={audio:{echoCancellation:{ideal:true},noiseSuppression:{ideal:true},autoGainControl:{ideal:true},channelCount:{ideal:1}},video:false};
+    return navigator.mediaDevices.getUserMedia(constraints)
+      .catch(function(err){
+        if (err&&(err.name==="OverconstrainedError"||err.name==="ConstraintNotSatisfiedError"))
+          return navigator.mediaDevices.getUserMedia({audio:true,video:false});
+        throw err;
+      })
+      .catch(function(err){ state.micError=err; return null; });
+  }
+  function setupLocalStream(stream){
+    state.localStream=stream;
+    ensureAudioCtx();
+    state.localAnalyser=makeAnalyser(stream);
+    state.sendStream=stream;
+    try{
+      var ctx=state.audioCtx;
+      if (ctx){
+        var src=ctx.createMediaStreamSource(stream);
+        var gain=ctx.createGain(); gain.gain.value=1;
+        var dest=ctx.createMediaStreamDestination();
+        src.connect(gain); gain.connect(dest);
+        state.gateGain=gain;
+        state.sendStream=dest.stream;
+      }
+    }catch(e){ state.sendStream=stream; }
+    stream.getAudioTracks().forEach(function(t){
+      t.addEventListener("ended",function(){
+        if (state.inRoom) toast("المايك وقف — دوس زرار المايك تفعّله تاني");
+      });
+    });
+  }
+  function retryMic(){
+    if (!state.inRoom||!state.noMic) return;
+    toast("بيجهّز المايك… اسمح بيه لو طلب إذن");
+    requestMic().then(function(stream){
+      if (!stream){
+        toast(micErrorMessage(state.micError));
+        return;
+      }
+      setupLocalStream(stream);
+      state.noMic=false; state.muted=false;
+      applyMic();
+      broadcast(helloMsg());
+      for (var slot=0;slot<MAX_PLAYERS;slot++){
+        if (slot===state.mySlot) continue;
+        var pp=state.peers[slot];
+        if (pp&&pp.present&&!pp.call){
+          maybeCall(slot);
+          if (!shouldCallMedia(state.mySlot,slot)) sendTo(slot,{t:"recall"});
+        }
+      }
+      discoveryRound();
+      toast("المايك اشتغل — صحابك سامعينك دلوقتي");
+      renderPlayers();
+    });
   }
   function joinRoom(code,btn,isCreate){
     if (state.joining||state.inRoom) return;
@@ -2212,10 +2536,8 @@
       showError("الاتصال مش جاهز دلوقتي. اتأكد إن النت شغال وحدّث الصفحة وجرّب تاني.");
       return;
     }
-    if (!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-      showError("المتصفح ده مش داعم المايك هنا. افتح اللينك في سفاري أو كروم على الموبايل.");
-      return;
-    }
+    /* المايك مش شرط للدخول: لو اترفض أو المتصفح مش داعمه،
+       بتدخل تسمع وتظهر لصحابك وتفعّله بعدين من زرار المايك */
     state.myName=(nameInput.value||"").trim().slice(0,20)||"لاعب";
     store("name",state.myName);
     state.code=code;
@@ -2224,51 +2546,29 @@
     state.includePassInInvite=!!includePass.checked;
     state.joining=true; state.leaving=false;
     createBtn.disabled=true; joinBtn.disabled=true;
-    setBusy(btn,"بيجهّز المايك…");
+    setBusy(btn,"بيتصل بالأوضة…");
+    state.noMic=false; state.micError=null;
 
-    var constraints={audio:{echoCancellation:{ideal:true},noiseSuppression:{ideal:true},autoGainControl:{ideal:true},channelCount:{ideal:1}},video:false};
-    navigator.mediaDevices.getUserMedia(constraints)
-      .catch(function(err){
-        if (err&&(err.name==="OverconstrainedError"||err.name==="ConstraintNotSatisfiedError"))
-          return navigator.mediaDevices.getUserMedia({audio:true,video:false});
-        throw err;
-      })
-      .then(function(stream){
-        state.localStream=stream;
-        setBusy(btn,"بيتصل بالأوضة…");
-        ensureAudioCtx();
-        state.localAnalyser=makeAnalyser(stream);
-        // processed send stream through a gain node (noise gate lives here)
-        state.sendStream=stream;
-        try{
-          var ctx=state.audioCtx;
-          if (ctx){
-            var src=ctx.createMediaStreamSource(stream);
-            var gain=ctx.createGain(); gain.gain.value=1;
-            var dest=ctx.createMediaStreamDestination();
-            src.connect(gain); gain.connect(dest);
-            state.gateGain=gain;
-            state.sendStream=dest.stream;
-          }
-        }catch(e){ state.sendStream=stream; }
-        stream.getAudioTracks().forEach(function(t){
-          t.addEventListener("ended",function(){
-            if (state.inRoom) toast("المايك وقف — اخرج وادخل تاني");
-          });
-        });
-        return claimSlot(0);
-      })
-      .then(function(slot){
+    var micPromise=requestMic().then(function(stream){
+      if (stream) setupLocalStream(stream);
+      return stream;
+    });
+    /* حجز مكانك في الأوضة بيحصل بالتوازي مع المايك، مش بعده —
+       عشان إذن مايك متأخر أو مرفوض ما يمنعش الانضمام نفسه */
+    Promise.all([claimSlot(0), micPromise])
+      .then(function(results){
+        var slot=results[0];
         state.mySlot=slot;
         state.inRoom=true; state.joining=false;
-        state.muted=false; state.pttHeld=false; state.speakerOn=true;
+        state.noMic=!results[1];
+        state.muted=state.noMic; state.pttHeld=false; state.speakerOn=true;
         state.ready=false; state.channel="main"; state.unread=0;
         chatBadge.hidden=true;
         store("lastRoom",code);
         setChannel("main",false);
         updateSpeakerUI(); updateMicUI();
         try{
-          window.history.replaceState(null,"",window.location.pathname+"?room="+code);
+          window.history.replaceState(null,"",window.location.pathname+"?room="+code+"&v="+APP_VERSION);
         }catch(e){}
         roomCodeText.textContent=code;
         passNote.hidden=!state.password;
@@ -2276,15 +2576,27 @@
         whatsappBtn.href="https://wa.me/?text="+encodeURIComponent(inviteText());
         lobbyEl.hidden=true; roomEl.hidden=false;
         window.scrollTo(0,0);
+        state.joinedAt=Date.now();
+        state.hostSeen=isHost();
+        state.versionWarned={};
         renderPlayers(); renderFriends(); updateClock();
+        if (state.mySlot>0) connectData(0,true);
         discoveryRound();
-        state.discoveryTimer=setInterval(discoveryRound,9000);
+        state.discoveryTimer=setInterval(discoveryRound,3000);
+        setTimeout(function(){
+          if (state.inRoom&&state.mySlot>0&&!state.hostSeen)
+            toast("صاحب الأوضة مش ظاهر — يمكن الكود غلط أو هو خرج أو النت قطع عنده. دوس «إعادة محاولة الاتصال» أو اتأكد من اللينك");
+        },8000);
         state.speakTimer=setInterval(updateSpeaking,140);
         state.heartbeatTimer=setInterval(heartbeatRound,5000);
         state.qualityTimer=setInterval(qualityRound,4000);
         state.clockTimer=setInterval(updateClock,500);
         requestWakeLock();
-        if (isCreate&&state.password)
+        if (state.noMic)
+          toast("دخلت الأوضة من غير مايك — صحابك شايفينك. دوس زرار المايك تحت عشان تفعّله وتتكلم");
+        else if (!isCreate&&slot===0)
+          toast("صاحب الأوضة مش ظاهر دلوقتي — يمكن خرج أو النت قطع عنده، خليك مستنيه هنا");
+        else if (isCreate&&state.password)
           toast("أوضتك جاهزة ومحمية بكلمة سر — ابعت اللينك لصحابك");
         else
           toast("انت في الأوضة — ابعت اللينك لصحابك");
@@ -2296,9 +2608,9 @@
         if (err&&err.type==="full")
           showError("الأوضة دي كاملة (6 لاعبين). استنى حد يخرج أو اعمل أوضة جديدة.");
         else if (err&&err.type==="network")
-          showError("معرفناش نوصل لخدمة الاتصال. اتأكد من النت — ولو الـ VPN موقّف كل حاجة غير اللعبة، جرّب تقفله لحظة وانت بتدخل الأوضة.");
+          showError("معرفناش نوصل لخدمة الاتصال عشان تدخل الأوضة. اتأكد من النت، وافتح اللينك في سفاري أو كروم مش جوه واتساب، ولو الـ VPN موقّف كل حاجة غير اللعبة جرّب تقفله لحظة وانت بتدخل. وبعدين دوس «ادخل» تاني.");
         else
-          showError(micErrorMessage(err));
+          showError("الانضمام ما تمش. حدّث الصفحة ودوس «ادخل» تاني، ولو لسه واقفة جرّب تفتح اللينك في سفاري أو كروم.");
       })
       .then(restoreButtons);
   }
@@ -2322,7 +2634,7 @@
     var muted=effectiveMuted();
     $("micOnIcon").hidden=muted;
     $("micOffIcon").hidden=!muted;
-    $("micLabel").textContent=state.pttMode
+    $("micLabel").textContent=state.noMic?"فعّل المايك":state.pttMode
       ?(state.pttHeld?"بيسمعوك دلوقتي":"دوس واتكلم")
       :(muted?"المايك مقفول":"المايك شغال");
     micBtn.classList.toggle("off",muted);
@@ -2335,7 +2647,7 @@
     miniMicBtn.setAttribute("aria-pressed",muted?"true":"false");
     var lab=$("miniMicLabel");
     lab.classList.toggle("off",muted);
-    lab.textContent=state.pttMode
+    lab.textContent=state.noMic?"المايك مش شغال — دوس تفعّله":state.pttMode
       ?(state.pttHeld?"بيسمعوك دلوقتي — سيب يقفل":"افضل دايس واتكلم")
       :(muted?"المايك مقفول — دوس تفتحه":"المايك شغال — دوس تقفله");
     updateMediaSession();
@@ -2361,6 +2673,7 @@
     });
     var release=function(e){
       if (!state.inRoom) return;
+      if (state.noMic){ if (e.type==="pointerup") retryMic(); return; }
       if (state.pttMode){
         if (state.pttHeld){ state.pttHeld=false; applyMic(); }
       } else if (e.type==="pointerup"&&Date.now()-downAt<600){
@@ -2401,6 +2714,7 @@
     updateSpeakerUI();
   });
   leaveBtn.addEventListener("click",function(){ leaveRoom(false); });
+  $("retryBtn").addEventListener("click",forceRediscover);
   copyBtn.addEventListener("click",function(){
     copyText(inviteText(),"لينك الدعوة اتنسخ — ابعته لصحابك");
   });
