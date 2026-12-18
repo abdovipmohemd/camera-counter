@@ -4,8 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
-<link rel="icon" href="data:," />
-<title>PUBG Voice Room — أوضة الصوت</title>
+<meta name="theme-color" content="#0a0d12" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="كلمني شكرا" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23ffb52e'/%3E%3Cg fill='none' stroke='%231a1206' stroke-width='11' stroke-linecap='round'%3E%3Cpath d='M45 108V92a45 45 0 0 1 90 0v16'/%3E%3Crect x='34' y='102' width='24' height='42' rx='12' fill='%231a1206' stroke='none'/%3E%3Crect x='122' y='102' width='24' height='42' rx='12' fill='%231a1206' stroke='none'/%3E%3Cpath d='M134 144a20 20 0 0 1-20 16h-16'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23ffb52e'/%3E%3Cg fill='none' stroke='%231a1206' stroke-width='11' stroke-linecap='round'%3E%3Cpath d='M45 108V92a45 45 0 0 1 90 0v16'/%3E%3Crect x='34' y='102' width='24' height='42' rx='12' fill='%231a1206' stroke='none'/%3E%3Crect x='122' y='102' width='24' height='42' rx='12' fill='%231a1206' stroke='none'/%3E%3C/g%3E%3C/svg%3E" />
+<title>كلمني شكرا — أوضة الصوت</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
@@ -24,86 +30,88 @@
       radial-gradient(700px 380px at 85% -80px, rgba(255,138,30,.20), transparent 60%),
       radial-gradient(600px 420px at 0% 30%, rgba(47,212,232,.10), transparent 60%),
       linear-gradient(180deg,#0d1017,#0a0d12 40%);
-    color:var(--text); min-height:100dvh;
+    color:var(--text); min-height:100dvh; overflow-x:hidden;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   }
-  body::before{
-    content:""; position:fixed; inset:0; pointer-events:none; opacity:.35;
-    background:
-      repeating-linear-gradient(115deg, transparent 0 46px, rgba(255,255,255,.025) 46px 47px);
-  }
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+    background:repeating-linear-gradient(115deg,transparent 0 46px,rgba(255,255,255,.025) 46px 47px)}
   .wrap{position:relative;max-width:560px;margin:0 auto;padding:18px 16px 28px}
   button,input{font-family:inherit}
   button{cursor:pointer}
   button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
   [hidden]{display:none !important}
 
-  /* Brand */
   .brand{display:flex;align-items:center;gap:10px;margin-bottom:20px}
-  .brand-badge{
-    width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;
-    background:linear-gradient(135deg,var(--amber),var(--amber2));color:#1a1206;
-    clip-path:var(--clip);
-  }
+  .brand-badge{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--amber),var(--amber2));color:#1a1206;clip-path:var(--clip)}
   .brand-badge svg{width:26px;height:26px}
-  .brand-name{font-weight:900;font-size:19px;line-height:1.15}
-  .brand-name .en{color:var(--cyan);letter-spacing:.4px}
+  .brand-name{font-weight:900;font-size:21px;line-height:1.15}
+  .brand-name .hl{color:var(--amber)}
   .brand-sub{color:var(--muted);font-size:12.5px;font-weight:600}
 
   h1{font-size:31px;font-weight:900;line-height:1.25;margin:6px 0 8px}
   h1 .hl{color:var(--amber)}
   .lead{color:var(--muted);font-size:15.5px;font-weight:600;line-height:1.7;margin:0 0 20px}
 
-  .card{
-    background:linear-gradient(180deg,var(--panel2),var(--panel));
-    border:1px solid var(--line); clip-path:var(--clip);
-    padding:20px 18px; margin-bottom:16px;
-  }
-  .invite-banner{
-    display:flex;align-items:center;gap:10px;
-    background:rgba(47,212,232,.10);border:1px solid rgba(47,212,232,.45);
-    padding:12px 14px;margin-bottom:16px;font-weight:700;font-size:14.5px;
-    clip-path:var(--clip);
-  }
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);clip-path:var(--clip);padding:20px 18px;margin-bottom:16px}
+  .card h2{font-size:16px;font-weight:900;margin:0 0 12px}
+  .invite-banner{display:flex;align-items:center;gap:10px;background:rgba(47,212,232,.10);
+    border:1px solid rgba(47,212,232,.45);padding:12px 14px;margin-bottom:16px;
+    font-weight:700;font-size:14.5px;clip-path:var(--clip)}
   .invite-banner .code{color:var(--cyan);font-weight:900;letter-spacing:2px;direction:ltr}
   .invite-banner svg{width:20px;height:20px;color:var(--cyan);flex:0 0 20px}
 
-  label.f-label{display:block;font-weight:800;font-size:14px;margin:0 0 8px;color:var(--text)}
-  .text-input{
-    width:100%;min-height:52px;border-radius:10px;border:1px solid var(--line);
-    background:#0d1119;color:var(--text);font-size:17px;font-weight:700;
-    padding:10px 14px;
-  }
+  label.f-label{display:block;font-weight:800;font-size:14px;margin:14px 0 8px}
+  label.f-label:first-child{margin-top:0}
+  .text-input{width:100%;min-height:52px;border-radius:10px;border:1px solid var(--line);
+    background:#0d1119;color:var(--text);font-size:17px;font-weight:700;padding:10px 14px}
   .text-input::placeholder{color:#5d6a82;font-weight:600}
   .text-input:focus{border-color:var(--amber);outline:none;box-shadow:0 0 0 3px rgba(255,181,46,.18)}
   #codeInput{direction:ltr;text-align:center;letter-spacing:6px;font-size:21px;font-weight:900;text-transform:uppercase}
+  .hint{color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.65;margin-top:7px}
 
-  .btn{
-    display:flex;align-items:center;justify-content:center;gap:9px;
-    width:100%;min-height:56px;border:0;clip-path:var(--clip);
-    font-size:17px;font-weight:900;text-decoration:none;
-    transition:filter .15s ease, transform .1s ease;
-  }
+  .btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:56px;
+    border:0;clip-path:var(--clip);font-size:17px;font-weight:900;text-decoration:none;
+    transition:filter .15s ease,transform .1s ease}
   .btn:active{transform:scale(.985)}
   .btn svg{width:22px;height:22px;flex:0 0 22px}
   .btn-primary{background:linear-gradient(90deg,var(--amber),var(--amber2));color:#1c1204}
   .btn-primary:hover{filter:brightness(1.07)}
   .btn-cyan{background:linear-gradient(90deg,#37e0f2,#1fb6d6);color:#04222a}
   .btn-ghost{background:#1a2130;color:var(--text);border:1px solid var(--line)}
+  .btn-danger{background:rgba(255,71,87,.16);color:#ff8f9a;border:1px solid rgba(255,71,87,.45)}
   .btn[disabled]{opacity:.55;pointer-events:none}
+  .btn.small{min-height:46px;font-size:14.5px}
   .mt{margin-top:14px}
 
   .divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-weight:700;font-size:13.5px;margin:20px 0 14px}
   .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
   .join-row{display:flex;gap:10px}
   .join-row .text-input{flex:1;min-width:0}
-  .join-row .btn{width:auto;flex:0 0 128px}
+  .join-row .btn{width:auto;flex:0 0 118px}
 
-  .error-box{
-    margin-top:14px;background:rgba(255,71,87,.12);border:1px solid rgba(255,71,87,.5);
-    color:#ffb3ba;padding:12px 14px;font-weight:700;font-size:14.5px;line-height:1.7;
-    clip-path:var(--clip);
-  }
+  .error-box{margin-top:14px;background:rgba(255,71,87,.12);border:1px solid rgba(255,71,87,.5);
+    color:#ffb3ba;padding:12px 14px;font-weight:700;font-size:14.5px;line-height:1.7;clip-path:var(--clip)}
+
+  .color-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+  .swatch{width:40px;height:40px;border-radius:50%;border:3px solid transparent;padding:0;flex:0 0 40px}
+  .swatch.sel{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+  .check-row{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;font-size:14px;cursor:pointer;min-height:44px}
+  .check-row input{width:22px;height:22px;accent-color:var(--amber);flex:0 0 22px}
+
+  .meter{height:14px;background:#0d1119;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:12px 0}
+  .meter-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--amber),var(--red));transition:width .08s linear}
+  audio.test-audio{width:100%;margin-top:10px}
+
+  .friend-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .friend-row:last-child{border-bottom:0}
+  .friend-name{flex:1;min-width:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-btn{min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);
+    background:#1a2130;color:var(--text);font-weight:800;font-size:13px;flex:0 0 auto}
+  .mini-btn.danger{color:#ff8f9a;border-color:rgba(255,71,87,.45)}
+  .mini-btn.amber{background:linear-gradient(90deg,var(--amber),var(--amber2));color:#1c1204;border:0}
+  .empty-note{color:var(--muted);font-weight:600;font-size:13.5px;line-height:1.7}
 
   .tips{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:10px}
   .tips li{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-weight:600;font-size:14px;line-height:1.65}
@@ -111,99 +119,186 @@
   .tips b{color:var(--text)}
 
   /* Room */
-  .room-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
-  .status-pill{
-    display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;
-    background:#141a26;border:1px solid var(--line);border-radius:999px;padding:7px 14px;min-height:36px;
-  }
+  .room-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .status-pill{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;
+    background:#141a26;border:1px solid var(--line);border-radius:999px;padding:7px 14px;min-height:36px}
   .status-dot{width:10px;height:10px;border-radius:50%;background:var(--amber);flex:0 0 10px}
   .status-pill.ok .status-dot{background:var(--green);box-shadow:0 0 10px rgba(53,224,138,.8)}
   .status-pill.bad .status-dot{background:var(--red)}
+  .head-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .timer-pill{direction:ltr;font-weight:900;font-size:15px;background:#141a26;border:1px solid var(--line);
+    border-radius:999px;padding:7px 14px;min-height:36px;color:var(--cyan)}
+  .players-count{color:var(--muted);font-weight:800;font-size:13.5px}
   .room-code-box{text-align:center}
   .room-code-label{color:var(--muted);font-weight:700;font-size:13px}
-  .room-code{
-    direction:ltr;font-size:40px;font-weight:900;letter-spacing:10px;line-height:1.2;
-    color:var(--amber);margin:2px 0 4px;text-indent:10px;
-  }
+  .room-code{direction:ltr;font-size:38px;font-weight:900;letter-spacing:10px;line-height:1.2;
+    color:var(--amber);margin:2px 0 4px;text-indent:10px}
   .share-row{display:flex;gap:10px;margin-top:14px}
-  .share-row .btn{min-height:52px;font-size:15.5px;flex:1}
+  .share-row .btn{min-height:52px;font-size:15.5px;flex:1;min-width:0}
   .btn-whatsapp{background:linear-gradient(90deg,#2ee06f,#1db954);color:#04240f}
+  .pass-note{text-align:center;color:var(--cyan);font-weight:700;font-size:13px;margin-top:10px}
 
-  .players-title{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 12px}
+  .seg{display:flex;gap:8px;margin:0 0 14px}
+  .seg button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);
+    background:#141a26;color:var(--muted);font-weight:900;font-size:14.5px;padding:6px 4px;min-width:0}
+  .seg button.sel{background:linear-gradient(90deg,var(--amber),var(--amber2));color:#1c1204;border-color:transparent}
+  .seg-label{font-weight:800;font-size:13.5px;color:var(--muted);margin:0 2px 8px}
+
+  .players-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 2px 12px}
   .players-title h2{font-size:17px;font-weight:900;margin:0}
-  .players-count{color:var(--muted);font-weight:800;font-size:13.5px}
-  .players{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-  .player{
-    background:linear-gradient(180deg,var(--panel2),var(--panel));
-    border:1px solid var(--line);clip-path:var(--clip);
-    padding:16px 8px 13px;text-align:center;min-width:0;
-  }
-  .avatar{
-    width:62px;height:62px;margin:0 auto 9px;border-radius:50%;
-    display:grid;place-items:center;font-size:26px;font-weight:900;color:#14100a;
-    background:linear-gradient(135deg,#ffd166,var(--amber2));
-    border:3px solid transparent;transition:border-color .12s ease, box-shadow .12s ease, transform .12s ease;
-  }
-  .player.me .avatar{background:linear-gradient(135deg,#7dedf5,#1fb6d6);color:#04222a}
-  .player.speaking .avatar{
-    border-color:var(--green);
-    box-shadow:0 0 0 4px rgba(53,224,138,.22),0 0 18px rgba(53,224,138,.55);
-    transform:scale(1.05);
-  }
+  .players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .player{background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);clip-path:var(--clip);padding:14px 8px 12px;text-align:center;min-width:0}
+  .player.other-ch{opacity:.55}
+  .avatar{width:58px;height:58px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;
+    font-size:25px;font-weight:900;color:#14100a;border:3px solid transparent;
+    transition:border-color .12s ease,box-shadow .12s ease,transform .12s ease}
+  .player.speaking .avatar{border-color:var(--green);
+    box-shadow:0 0 0 4px rgba(53,224,138,.22),0 0 18px rgba(53,224,138,.55);transform:scale(1.05)}
   .player-name{font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .player-state{color:var(--muted);font-size:12px;font-weight:700;margin-top:2px;min-height:17px}
+  .role-badge{display:inline-block;background:rgba(255,181,46,.16);color:var(--amber);
+    font-size:11px;font-weight:900;border-radius:999px;padding:1px 9px;margin-top:3px}
+  .ready-badge{display:inline-block;background:rgba(53,224,138,.16);color:var(--green);
+    font-size:11px;font-weight:900;border-radius:999px;padding:1px 9px;margin-top:3px}
+  .player-state{color:var(--muted);font-size:12px;font-weight:700;margin-top:3px;min-height:17px}
   .player.speaking .player-state{color:var(--green)}
   .player.muted .player-state{color:#ff8f9a}
-  .waiting-card{
-    grid-column:1/-1;border:1.5px dashed #33405a;padding:18px 14px;text-align:center;
+  .quality{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:5px;
+    font-size:11.5px;font-weight:800;color:var(--muted)}
+  .bars{display:inline-flex;align-items:flex-end;gap:2px;direction:ltr}
+  .bars i{width:4px;border-radius:2px;background:#33405a;display:block}
+  .bars i:nth-child(1){height:5px}.bars i:nth-child(2){height:8px}
+  .bars i:nth-child(3){height:11px}.bars i:nth-child(4){height:14px}
+  .bars i.on{background:var(--green)}
+  .bars.weak i.on{background:var(--red)}
+  .bars.mid i.on{background:var(--amber)}
+  .vol-row{margin-top:9px}
+  .vol-row label{font-size:11px;font-weight:800;color:var(--muted);display:block;margin-bottom:2px}
+  .vol-row input[type=range]{width:100%;accent-color:var(--amber);height:28px;margin:0}
+  .host-actions{display:flex;gap:5px;margin-top:8px}
+  .host-actions button{flex:1;min-height:36px;border-radius:9px;border:1px solid var(--line);
+    background:#1a2130;color:var(--text);font-weight:800;font-size:11.5px;padding:2px;min-width:0}
+  .host-actions button.danger{color:#ff8f9a;border-color:rgba(255,71,87,.45)}
+  .waiting-card{grid-column:1/-1;border:1.5px dashed #33405a;padding:18px 14px;text-align:center;
     color:var(--muted);font-weight:700;font-size:14.5px;line-height:1.7;clip-path:var(--clip);
-    background:rgba(255,255,255,.015);
-  }
+    background:rgba(255,255,255,.015)}
   .waiting-card b{color:var(--text)}
+  .all-ready{margin-top:14px;background:rgba(53,224,138,.13);border:1px solid rgba(53,224,138,.55);
+    color:#a9f2cb;padding:12px 14px;font-weight:900;font-size:15px;text-align:center;clip-path:var(--clip)}
 
-  .controls{
-    position:sticky;bottom:0;margin-top:22px;
-    background:linear-gradient(180deg,rgba(10,13,18,0),rgba(10,13,18,.92) 30%);
+  .tabs{display:flex;gap:8px;margin:20px 0 0}
+  .tabs button{flex:1;min-height:48px;border-radius:12px 12px 0 0;border:1px solid var(--line);border-bottom:0;
+    background:#10141e;color:var(--muted);font-weight:900;font-size:14.5px;position:relative;min-width:0;padding:6px 2px}
+  .tabs button.sel{background:var(--panel2);color:var(--amber)}
+  .tab-badge{position:absolute;top:5px;inset-inline-end:8px;background:var(--red);color:#fff;
+    font-size:11px;font-weight:900;min-width:20px;height:20px;border-radius:999px;
+    display:grid;place-items:center;padding:0 5px}
+  .tab-panel{background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);padding:16px 14px;margin-bottom:16px}
+
+  .chat-list{display:grid;gap:9px;max-height:300px;overflow-y:auto;margin-bottom:12px;padding-inline-end:2px}
+  .chat-msg{background:#0d1119;border:1px solid var(--line);border-radius:12px;padding:8px 12px;
+    font-size:14.5px;font-weight:600;line-height:1.6;word-break:break-word}
+  .chat-msg .who{color:var(--cyan);font-weight:900;font-size:12.5px;display:block}
+  .chat-msg.me .who{color:var(--amber)}
+  .chat-msg.callout{border-color:rgba(255,181,46,.55);background:rgba(255,181,46,.08);font-weight:800}
+  .chat-msg.caption{border-style:dashed;color:var(--muted)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .chip{min-height:42px;padding:7px 15px;border-radius:999px;border:1px solid var(--line);
+    background:#1a2130;color:var(--text);font-weight:800;font-size:13.5px}
+  .chip:active{background:rgba(255,181,46,.25)}
+  .chat-send-row{display:flex;gap:8px}
+  .chat-send-row .text-input{flex:1;min-width:0;min-height:48px;font-size:15.5px}
+  .chat-send-row .btn{width:auto;flex:0 0 86px;min-height:48px;font-size:15px}
+
+  .callout-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .callout-btn{min-height:56px;border-radius:12px;border:1px solid rgba(255,181,46,.5);
+    background:rgba(255,181,46,.10);color:var(--text);font-weight:900;font-size:15.5px;padding:8px}
+  .callout-btn:active{background:rgba(255,181,46,.3)}
+  .sound-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:6px}
+  .sound-btn{min-height:52px;border-radius:12px;border:1px solid var(--line);background:#1a2130;
+    color:var(--text);font-weight:800;font-size:13.5px;padding:6px 2px}
+  .panel-h{font-weight:900;font-size:14.5px;margin:0 0 10px}
+  .panel-h:not(:first-child){margin-top:18px}
+
+  .toggle-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .toggle-row:last-child{border-bottom:0}
+  .toggle-txt{flex:1;min-width:0}
+  .toggle-txt b{display:block;font-size:14.5px;font-weight:800}
+  .toggle-txt span{color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.55;display:block}
+  .toggle{width:56px;height:32px;border-radius:999px;border:1px solid var(--line);background:#0d1119;
+    position:relative;flex:0 0 56px;padding:0;transition:background .15s ease}
+  .toggle::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;
+    border-radius:50%;background:#5d6a82;transition:transform .15s ease,background .15s ease}
+  .toggle[aria-pressed="true"]{background:rgba(53,224,138,.25);border-color:rgba(53,224,138,.6)}
+  .toggle[aria-pressed="true"]::after{transform:translateX(-24px);background:var(--green)}
+  .btn-row{display:flex;gap:10px;margin-top:14px}
+  .btn-row .btn{flex:1;min-width:0}
+  video.screen{width:100%;border-radius:12px;border:1px solid var(--line);background:#000;margin-top:12px}
+
+  .controls{position:sticky;bottom:0;margin-top:20px;
+    background:linear-gradient(180deg,rgba(10,13,18,0),rgba(10,13,18,.94) 30%);
     padding:16px 0 calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    display:flex;align-items:flex-end;justify-content:center;gap:26px;
-  }
-  .ctl{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;color:var(--muted);
-    font-weight:800;font-size:12.5px;padding:4px;min-width:64px;min-height:44px}
-  .ctl .circle{
-    width:60px;height:60px;border-radius:50%;display:grid;place-items:center;
+    display:flex;align-items:flex-end;justify-content:center;gap:20px}
+  .ctl{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;
+    color:var(--muted);font-weight:800;font-size:12px;padding:4px;min-width:60px;min-height:44px;
+    touch-action:none;user-select:none;-webkit-user-select:none}
+  .ctl .circle{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;
     background:#1b2334;border:1px solid var(--line);color:var(--text);
-    transition:background .15s ease,color .15s ease,transform .1s ease;
-  }
+    transition:background .15s ease,color .15s ease,transform .1s ease}
   .ctl:active .circle{transform:scale(.94)}
-  .ctl .circle svg{width:27px;height:27px}
-  .ctl.main .circle{width:74px;height:74px;background:linear-gradient(135deg,var(--amber),var(--amber2));color:#1c1204;border:0}
-  .ctl.main .circle svg{width:33px;height:33px}
+  .ctl .circle svg{width:26px;height:26px}
+  .ctl.main .circle{width:76px;height:76px;background:linear-gradient(135deg,#3ee08f,#1db954);color:#04240f;border:0}
+  .ctl.main .circle svg{width:34px;height:34px}
+  .ctl.main.off .circle{background:var(--red);color:#fff}
+  .ctl.main.ptt-hold .circle{box-shadow:0 0 0 6px rgba(53,224,138,.3),0 0 26px rgba(53,224,138,.7);transform:scale(1.06)}
   .ctl.off .circle{background:var(--red);color:#fff;border-color:transparent}
   .ctl.off{color:#ff8f9a}
   .ctl.leave .circle{background:rgba(255,71,87,.16);color:#ff6b7a;border-color:rgba(255,71,87,.45)}
-  .room-tip{color:var(--muted);font-size:13px;font-weight:600;line-height:1.7;text-align:center;margin:14px 6px 0}
+  .room-tip{color:var(--muted);font-size:13px;font-weight:600;line-height:1.7;text-align:center;margin:12px 6px 0}
 
-  .toast{
-    position:fixed;left:50%;bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:50;
-    background:#1d2638;color:var(--text);border:1px solid var(--line);
-    font-weight:800;font-size:14.5px;padding:12px 20px;border-radius:999px;
-    transition:opacity .2s ease,transform .2s ease;max-width:calc(100vw - 32px);text-align:center;
-    box-shadow:0 10px 30px rgba(0,0,0,.5);
-  }
+  /* Mini / floating mode */
+  .mini-overlay{position:fixed;inset:0;z-index:60;background:rgba(6,8,12,.97);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    padding:24px 20px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));text-align:center}
+  .mini-timer{direction:ltr;font-size:34px;font-weight:900;color:var(--cyan);line-height:1}
+  .mini-speaking{color:var(--muted);font-weight:800;font-size:15px;min-height:24px;max-width:100%}
+  .mini-speaking b{color:var(--green)}
+  .mini-mic{width:min(62vw,250px);height:min(62vw,250px);border-radius:50%;border:0;
+    display:grid;place-items:center;color:#04240f;
+    background:radial-gradient(circle at 35% 30%,#7bf2b6,#1db954 70%);
+    box-shadow:0 0 0 10px rgba(53,224,138,.18),0 18px 50px rgba(0,0,0,.55);
+    touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .1s ease}
+  .mini-mic svg{width:44%;height:44%}
+  .mini-mic.off{color:#fff;background:radial-gradient(circle at 35% 30%,#ff8f9a,#e02b3c 70%);
+    box-shadow:0 0 0 10px rgba(255,71,87,.18),0 18px 50px rgba(0,0,0,.55)}
+  .mini-mic:active{transform:scale(.96)}
+  .mini-mic-label{font-size:21px;font-weight:900}
+  .mini-mic-label.off{color:#ff8f9a}
+  .mini-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%;max-width:420px}
+  .mini-actions .btn{flex:1;min-width:150px}
+  .mini-note{color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.7;max-width:420px;margin:0}
+
+  .toast{position:fixed;left:50%;bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:80;
+    background:#1d2638;color:var(--text);border:1px solid var(--line);font-weight:800;font-size:14.5px;
+    padding:12px 20px;border-radius:999px;transition:opacity .2s ease,transform .2s ease;
+    max-width:calc(100vw - 32px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
   .toast.show{opacity:1;transform:translate(-50%,0)}
-  .spin{width:20px;height:20px;border-radius:50%;border:3px solid rgba(0,0,0,.25);border-top-color:#1c1204;animation:sp .7s linear infinite;flex:0 0 20px}
+  .spin{width:20px;height:20px;border-radius:50%;border:3px solid rgba(0,0,0,.25);
+    border-top-color:#1c1204;animation:sp .7s linear infinite;flex:0 0 20px}
   @keyframes sp{to{transform:rotate(360deg)}}
-  @media (prefers-reduced-motion:reduce){
-    .spin{animation:none}
-    *{transition:none !important}
-  }
-  @media (max-width:360px){
+  @media (prefers-reduced-motion:reduce){.spin{animation:none}*{transition:none !important}}
+  @media (max-width:380px){
     h1{font-size:27px}
     .players{gap:9px}
-    .avatar{width:54px;height:54px}
-    .join-row .btn{flex-basis:112px}
-    .controls{gap:16px}
+    .avatar{width:50px;height:50px;font-size:22px}
+    .join-row .btn{flex-basis:104px}
+    .controls{gap:10px}
+    .ctl{min-width:54px}
+    .ctl .circle{width:52px;height:52px}
+    .ctl.main .circle{width:70px;height:70px}
+    .sound-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
 </style>
 </head>
@@ -215,14 +310,14 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13.5" width="4.5" height="7" rx="2"/><rect x="17" y="13.5" width="4.5" height="7" rx="2"/><path d="M19.5 20.5a3 3 0 0 1-3 2h-3"/></svg>
     </div>
     <div>
-      <div class="brand-name">أوضة الصوت <span class="en">PUBG VOICE</span></div>
-      <div class="brand-sub">مكالمة جماعية لفريقك وقت اللعب</div>
+      <div class="brand-name">كلمني <span class="hl">شكرا</span></div>
+      <div class="brand-sub">مكالمة صوتية جماعية لفريقك وقت اللعب</div>
     </div>
   </div>
 
   <!-- Lobby -->
   <section id="lobby">
-    <h1>صوت اللعبة وقع؟<br /><span class="hl">اتكلموا من هنا</span></h1>
+    <h1>صوت اللعبة وقع؟<br /><span class="hl">كلمني شكرا</span></h1>
     <p class="lead">لو المايك مش شغال في ببجي مع الـ VPN، اعمل أوضة وابعت اللينك لصحابك وتكلموا صوت على طول — من غير ما تنزّلوا أي تطبيق.</p>
 
     <div class="invite-banner" id="inviteBanner" hidden>
@@ -234,6 +329,18 @@
       <label class="f-label" for="nameInput">اسمك في اللعبة</label>
       <input class="text-input" id="nameInput" type="text" maxlength="20" autocomplete="off"
              placeholder="مثال: بودا" enterkeyhint="done" />
+
+      <label class="f-label">لون صورتك</label>
+      <div class="color-row" id="colorRow" role="radiogroup" aria-label="لون الصورة"></div>
+
+      <label class="f-label" for="passInput">كلمة سر الأوضة (اختياري)</label>
+      <input class="text-input" id="passInput" type="text" maxlength="24" autocomplete="off"
+             placeholder="سيبها فاضية لو مش عايز كلمة سر" enterkeyhint="done" />
+      <p class="hint">لو بتعمل أوضة جديدة دي هتبقى كلمة سرها، ولو داخل أوضة صاحبك اكتب كلمة سرها هنا.</p>
+      <label class="check-row" id="includePassRow">
+        <input type="checkbox" id="includePass" />
+        <span>ضمّن كلمة السر في لينك الدعوة</span>
+      </label>
 
       <button class="btn btn-primary mt" id="createBtn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -253,6 +360,34 @@
       </div>
 
       <div class="error-box" id="errorBox" role="alert" hidden></div>
+    </div>
+
+    <div class="card">
+      <h2>جرّب مايكك قبل ما تدخل</h2>
+      <button class="btn btn-ghost small" id="micTestBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>
+        <span>سجّل ٣ ثواني واسمع نفسك</span>
+      </button>
+      <div class="meter" aria-hidden="true"><div class="meter-fill" id="micMeterFill"></div></div>
+      <p class="hint" id="micTestNote">دوس الزرار واتكلم، هنسجّل ٣ ثواني ونشغّلها لك على طول.</p>
+      <audio class="test-audio" id="micTestAudio" controls hidden></audio>
+    </div>
+
+    <div class="card">
+      <h2>صحابك</h2>
+      <div class="join-row">
+        <input class="text-input" id="friendName" type="text" maxlength="20" autocomplete="off"
+               placeholder="اسم صاحبك" enterkeyhint="done" />
+        <button class="btn btn-ghost" id="friendAddBtn" type="button"><span>ضيف</span></button>
+      </div>
+      <div id="friendsList" style="margin-top:8px"></div>
+      <p class="hint">زرار «انسخ الدعوة» بيجهّز رسالة باسم صاحبك ولينك الأوضة، تلزقها له واتساب على طول.</p>
+    </div>
+
+    <div class="card" id="installCard">
+      <h2>حطها على الشاشة الرئيسية</h2>
+      <p class="empty-note" id="installHint">افتحها زي التطبيق على طول من غير ما تدوّر على اللينك كل مرة.</p>
+      <button class="btn btn-cyan small mt" id="installBtn" type="button" hidden><span>ثبّت «كلمني شكرا»</span></button>
     </div>
 
     <ul class="tips">
@@ -275,7 +410,10 @@
   <section id="room" hidden>
     <div class="room-head">
       <span class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">بيتصل…</span></span>
-      <span class="players-count" id="roomCount"></span>
+      <span class="head-meta">
+        <span class="timer-pill" id="timerText">00:00</span>
+        <span class="players-count" id="roomCount"></span>
+      </span>
     </div>
 
     <div class="card">
@@ -293,6 +431,14 @@
           <span>واتساب</span>
         </a>
       </div>
+      <div class="pass-note" id="passNote" hidden>الأوضة دي محمية بكلمة سر</div>
+    </div>
+
+    <p class="seg-label">قناتك الصوتية — هتسمع اللي في نفس قناتك بس</p>
+    <div class="seg" id="channelRow" role="tablist" aria-label="القناة الصوتية">
+      <button type="button" data-ch="main" class="sel">الرئيسية</button>
+      <button type="button" data-ch="a">فريق أ</button>
+      <button type="button" data-ch="b">فريق ب</button>
     </div>
 
     <div class="players-title">
@@ -300,8 +446,112 @@
       <span class="players-count">الحد الأقصى 6 لاعبين</span>
     </div>
     <div class="players" id="playersGrid"></div>
+    <div class="all-ready" id="allReadyBanner" hidden>الكل جاهز — يلا بينا على الجيم</div>
+    <button class="btn btn-ghost small mt" id="readyBtn" type="button"><span>أنا جاهز</span></button>
 
-    <p class="room-tip">على آيفون: خلي الصفحة دي مفتوحة وانت بتلعب، لأن سفاري ممكن يوقف الصوت لو الصفحة راحت في الخلفية فترة طويلة.</p>
+    <div class="tabs" role="tablist">
+      <button type="button" data-tab="chat" class="sel">الشات<span class="tab-badge" id="chatBadge" hidden>0</span></button>
+      <button type="button" data-tab="call">نداءات وأصوات</button>
+      <button type="button" data-tab="settings">إعدادات</button>
+    </div>
+
+    <div class="tab-panel" id="panel-chat">
+      <div class="chat-list" id="chatList">
+        <p class="empty-note" id="chatEmpty">لسه مفيش رسايل. لو الصوت وقع عند حد، اكتبوا لبعض هنا.</p>
+      </div>
+      <div class="chips" id="quickRow">
+        <button type="button" class="chip" data-phrase="تعالى هنا">تعالى هنا</button>
+        <button type="button" class="chip" data-phrase="في عدو">في عدو</button>
+        <button type="button" class="chip" data-phrase="محتاج هيل">محتاج هيل</button>
+        <button type="button" class="chip" data-phrase="الزون جاية، يلا نتحرك">الزون جاية</button>
+      </div>
+      <div class="chat-send-row">
+        <input class="text-input" id="chatInput" type="text" maxlength="300" autocomplete="off"
+               placeholder="اكتب رسالة…" enterkeyhint="send" />
+        <button class="btn btn-primary" id="chatSend" type="button"><span>ابعت</span></button>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="panel-call" hidden>
+      <p class="panel-h">نداءات سريعة بصوت</p>
+      <div class="callout-grid" id="calloutRow">
+        <button type="button" class="callout-btn" data-callout="عدو هنا!">عدو هنا!</button>
+        <button type="button" class="callout-btn" data-callout="محتاج هيل">محتاج هيل</button>
+        <button type="button" class="callout-btn" data-callout="الزون جاية">الزون جاية</button>
+        <button type="button" class="callout-btn" data-callout="تعالوا هنا">تعالوا هنا</button>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-txt"><b>نطق النداءات عندي</b><span>النداء اللي يوصلك هيتقال بصوت عربي ويظهر في الشات.</span></div>
+        <button type="button" class="toggle" id="speakToggle" aria-pressed="true" aria-label="نطق النداءات"></button>
+      </div>
+      <p class="panel-h">لوحة الأصوات</p>
+      <div class="sound-grid" id="soundRow">
+        <button type="button" class="sound-btn" data-sound="whistle">صفارة</button>
+        <button type="button" class="sound-btn" data-sound="alert">تنبيه</button>
+        <button type="button" class="sound-btn" data-sound="win">فوز</button>
+        <button type="button" class="sound-btn" data-sound="danger">خطر</button>
+      </div>
+      <p class="hint">الصوت بيتلعب عند الكل في الأوضة في نفس اللحظة.</p>
+    </div>
+
+    <div class="tab-panel" id="panel-settings" hidden>
+      <p class="panel-h">طريقة الكلام</p>
+      <div class="seg" id="modeRow" style="margin-bottom:4px">
+        <button type="button" data-mode="open" class="sel">مايك مفتوح</button>
+        <button type="button" data-mode="ptt">دوس واتكلم</button>
+      </div>
+      <p class="hint" id="modeHint">المايك شغال على طول، ودوسة واحدة تقفله وتفتحه.</p>
+
+      <div class="toggle-row">
+        <div class="toggle-txt"><b>توفير النت والبطارية</b><span>بيقلل جودة الصوت شوية عشان يستهلك نت وبطارية أقل وقت اللعب.</span></div>
+        <button type="button" class="toggle" id="lowBwToggle" aria-pressed="false" aria-label="توفير النت والبطارية"></button>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-txt"><b>عزل ضوضاء أقوى</b><span>بيقفل المايك تلقائيًا وانت ساكت عشان صوت اللعبة ما يدخلش.</span></div>
+        <button type="button" class="toggle" id="noiseToggle" aria-pressed="false" aria-label="عزل ضوضاء أقوى"></button>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-txt"><b>أولوية صوت القائد</b><span>لما القائد يتكلم، صوت الباقيين بيوطى عنده تلقائيًا.</span></div>
+        <button type="button" class="toggle" id="duckToggle" aria-pressed="true" aria-label="أولوية صوت القائد"></button>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-txt"><b>ترجمة صوتك لكتابة</b><span id="captionNote">كلامك هيتكتب ويتبعت في الشات للي مش سامعك.</span></div>
+        <button type="button" class="toggle" id="captionToggle" aria-pressed="false" aria-label="ترجمة صوتك لكتابة"></button>
+      </div>
+
+      <p class="panel-h">مؤقّت الجيم</p>
+      <div class="btn-row" style="margin-top:0">
+        <button class="btn btn-ghost small" id="timerBtn" type="button"><span>ابدأ المؤقّت</span></button>
+        <button class="btn btn-ghost small" id="timerResetBtn" type="button"><span>صفّر المؤقّت</span></button>
+      </div>
+      <p class="hint">المؤقّت بيتمزامن عند الكل في الأوضة.</p>
+
+      <p class="panel-h">تسجيل آخر ٣٠ ثانية</p>
+      <div class="btn-row" style="margin-top:0">
+        <button class="btn btn-ghost small" id="recordBtn" type="button"><span>ابدأ حفظ آخر ٣٠ ثانية</span></button>
+        <button class="btn btn-ghost small" id="downloadRecBtn" type="button" disabled><span>نزّل المقطع</span></button>
+      </div>
+      <p class="hint" id="recordNote">بيحتفظ بآخر ٣٠ ثانية من صوت الأوضة كلها، تنزّلها وقت ما تحب.</p>
+
+      <p class="panel-h">مشاركة الشاشة</p>
+      <button class="btn btn-ghost small" id="screenBtn" type="button"><span>شارك شاشتك</span></button>
+      <p class="hint" id="screenNote">صحابك هيشوفوا شاشتك هنا في الأوضة.</p>
+      <div id="screenVideoWrap" hidden>
+        <video class="screen" id="screenVideo" autoplay playsinline muted></video>
+        <p class="hint" id="screenWho"></p>
+      </div>
+
+      <div id="hostTools" hidden>
+        <p class="panel-h">أدوات القائد</p>
+        <button class="btn btn-danger small" id="muteAllBtn" type="button"><span>اقفل مايك الكل</span></button>
+        <p class="hint">تقدر كمان تكتم أو تطرد أو تنقل أي لاعب من الكارت بتاعه فوق.</p>
+      </div>
+
+      <p class="panel-h">دعوة صاحب بسرعة</p>
+      <div id="friendsRoomList"></div>
+    </div>
+
+    <p class="room-tip">على آيفون: خلي الصفحة دي مفتوحة وانت بتلعب، لأن سفاري ممكن يوقف الصوت لو الصفحة راحت في الخلفية فترة طويلة. جرّب «الوضع العائم» تحت.</p>
 
     <div class="controls">
       <button class="ctl" id="speakerBtn" type="button" aria-pressed="true">
@@ -312,12 +562,19 @@
         <span id="speakerLabel">السماعة شغالة</span>
       </button>
 
-      <button class="ctl main" id="muteBtn" type="button" aria-pressed="false">
+      <button class="ctl main" id="micBtn" type="button" aria-pressed="false">
         <span class="circle">
           <svg id="micOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>
           <svg id="micOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" hidden><path d="m2 2 20 20"/><path d="M18.9 13.23A7.12 7.12 0 0 0 19 12h-1"/><path d="M5 10a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/></svg>
         </span>
-        <span id="muteLabel">المايك شغال</span>
+        <span id="micLabel">المايك شغال</span>
+      </button>
+
+      <button class="ctl" id="miniBtn" type="button">
+        <span class="circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><rect x="12" y="11" width="8" height="5" rx="1" fill="currentColor" stroke="none"/></svg>
+        </span>
+        <span>الوضع العائم</span>
       </button>
 
       <button class="ctl leave" id="leaveBtn" type="button">
@@ -329,6 +586,24 @@
     </div>
   </section>
 
+  <!-- Mini / floating mode -->
+  <div class="mini-overlay" id="miniOverlay" hidden>
+    <div class="mini-timer" id="miniTimer">00:00</div>
+    <div class="mini-speaking" id="miniSpeaking">محدش بيتكلم دلوقتي</div>
+    <button class="mini-mic" id="miniMicBtn" type="button" aria-pressed="false" aria-label="افتح أو اقفل المايك">
+      <svg id="miniMicOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>
+      <svg id="miniMicOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden><path d="m2 2 20 20"/><path d="M18.9 13.23A7.12 7.12 0 0 0 19 12h-1"/><path d="M5 10a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/></svg>
+    </button>
+    <div class="mini-mic-label" id="miniMicLabel">المايك شغال — دوس تقفله</div>
+    <div class="mini-actions">
+      <button class="btn btn-cyan small" id="miniPipBtn" type="button"><span>نافذة عائمة فوق اللعبة</span></button>
+      <button class="btn btn-ghost small" id="miniCloseBtn" type="button"><span>ارجع للأوضة</span></button>
+    </div>
+    <p class="mini-note" id="miniNote">النافذة العائمة على آيفون للعرض بس ومفيهاش زرار يتداس — دوس عليها ترجع هنا على طول، وتلاقي زرار المايك الكبير ده قدامك تفتح وتقفل منه بسرعة. الصوت بيكمل شغال وانت في اللعبة.</p>
+  </div>
+
+  <canvas id="pipCanvas" width="360" height="360" hidden></canvas>
+  <video id="pipVideo" playsinline muted hidden></video>
   <div id="audioBin" hidden></div>
   <div class="toast" id="toast" role="status"></div>
 </main>
@@ -340,6 +615,8 @@
 
   var MAX_PLAYERS = 6;
   var CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  var CHANNELS = { main:"الرئيسية", a:"فريق أ", b:"فريق ب" };
+  var COLORS = ["#ffb52e","#2fd4e8","#35e08a","#ff6b9d","#b18cff","#ff8a5c"];
   var ICE_SERVERS = [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
@@ -351,26 +628,42 @@
 
   function $(id){ return document.getElementById(id); }
   var lobbyEl=$("lobby"), roomEl=$("room"), nameInput=$("nameInput"), codeInput=$("codeInput"),
+      passInput=$("passInput"), includePass=$("includePass"), colorRow=$("colorRow"),
       createBtn=$("createBtn"), joinBtn=$("joinBtn"), errorBox=$("errorBox"),
       inviteBanner=$("inviteBanner"), inviteCode=$("inviteCode"),
       statusPill=$("statusPill"), statusText=$("statusText"), roomCount=$("roomCount"),
-      roomCodeText=$("roomCodeText"), copyBtn=$("copyBtn"), whatsappBtn=$("whatsappBtn"),
-      playersGrid=$("playersGrid"), muteBtn=$("muteBtn"), speakerBtn=$("speakerBtn"),
-      leaveBtn=$("leaveBtn"), toastEl=$("toast"), audioBin=$("audioBin");
+      timerText=$("timerText"), roomCodeText=$("roomCodeText"), copyBtn=$("copyBtn"),
+      whatsappBtn=$("whatsappBtn"), passNote=$("passNote"), channelRow=$("channelRow"),
+      playersGrid=$("playersGrid"), readyBtn=$("readyBtn"), allReadyBanner=$("allReadyBanner"),
+      chatBadge=$("chatBadge"), chatList=$("chatList"), chatInput=$("chatInput"),
+      micBtn=$("micBtn"), speakerBtn=$("speakerBtn"), leaveBtn=$("leaveBtn"),
+      miniBtn=$("miniBtn"), miniOverlay=$("miniOverlay"), miniMicBtn=$("miniMicBtn"),
+      toastEl=$("toast"), audioBin=$("audioBin");
+
+  function store(k,v){ try{ localStorage.setItem("kalemny."+k, JSON.stringify(v)); }catch(e){} }
+  function load(k,d){ try{ var v=localStorage.getItem("kalemny."+k); return v?JSON.parse(v):d; }catch(e){ return d; } }
 
   var state = {
-    inRoom:false, joining:false, leaving:false,
-    code:"", myName:"", mySlot:-1,
-    peer:null, localStream:null, audioCtx:null, localAnalyser:null,
-    muted:false, speakerOn:true,
-    peers:{},            // slot -> participant
-    discoveryTimer:null, speakTimer:null, wakeLock:null, toastTimer:null
+    inRoom:false, joining:false, leaving:false, reconnecting:false,
+    code:"", myName:"", mySlot:-1, myColor:load("color",COLORS[0]),
+    password:"", passHash:"", roomPassHash:"", includePassInInvite:false,
+    peer:null, localStream:null, sendStream:null, audioCtx:null,
+    localAnalyser:null, gateGain:null, mixDest:null, mixSources:{},
+    muted:false, pttMode:false, pttHeld:false, speakerOn:true,
+    channel:"main", ready:false, selfSpeaking:false,
+    lowBw:false, noiseGate:false, duck:true, speakCallouts:true, captions:false,
+    peers:{}, unread:0, activeTab:"chat",
+    timer:{ running:false, startEpoch:0, elapsed:0 },
+    discoveryTimer:null, speakTimer:null, heartbeatTimer:null, qualityTimer:null,
+    clockTimer:null, wakeLock:null, toastTimer:null, reconnectAttempts:0, reconnectTimer:null,
+    recorder:null, recChunks:[], recPrevBlob:null, recRestartTimer:null, recording:false,
+    screenStream:null, screenCalls:[], recognition:null,
+    pipTimer:null, deferredInstall:null, friends:load("friends",[])
   };
+  if (COLORS.indexOf(state.myColor) < 0) state.myColor = COLORS[0];
 
   /* ---------- helpers ---------- */
-  function sanitizeCode(v){
-    return String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
-  }
+  function sanitizeCode(v){ return String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6); }
   function genCode(){
     var out="", arr=new Uint8Array(6);
     if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
@@ -378,401 +671,1337 @@
     for (var j=0;j<6;j++) out+=CODE_CHARS[arr[j]%CODE_CHARS.length];
     return out;
   }
-  function peerId(code, slot){ return "pubgvoice-"+code.toLowerCase()+"-"+slot; }
-  function inviteLink(){
+  function peerId(code, slot){ return "kalemnyshukran-"+code.toLowerCase()+"-"+slot; }
+  function hashPass(p){
+    if (!p) return "";
+    var h=5381; for (var i=0;i<p.length;i++) h=((h<<5)+h+p.charCodeAt(i))>>>0;
+    return "h"+h.toString(36);
+  }
+  function inviteLink(withPass){
     var base = window.location.href.split("#")[0].split("?")[0];
-    return base + "?room=" + state.code;
+    var link = base + "?room=" + state.code;
+    if (withPass && state.password) link += "&pw=" + encodeURIComponent(state.password);
+    return link;
   }
-  function showError(msg){
-    errorBox.textContent = msg;
-    errorBox.hidden = !msg;
+  function inviteText(){
+    var withPass = state.includePassInInvite && !!state.password;
+    var t = "تعالى نتكلم صوت واحنا بنلعب على «كلمني شكرا». ادخل الأوضة من هنا: " +
+            inviteLink(withPass) + " (كود الأوضة: " + state.code + ")";
+    if (state.password && !withPass) t += " — الأوضة بكلمة سر، هبعتها لك لوحدها.";
+    return t;
   }
+  function showError(msg){ errorBox.textContent = msg; errorBox.hidden = !msg; }
   function toast(msg){
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2600);
+    state.toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2800);
   }
   function setStatus(text, kind){
     statusText.textContent = text;
     statusPill.className = "status-pill" + (kind ? " "+kind : "");
   }
-  function setBusy(btn, busy, busyText){
-    if (busy){
-      btn.dataset.label = btn.querySelector("span") ? btn.querySelector("span").textContent : "";
-      btn.innerHTML = '<span class="spin"></span><span>'+busyText+'</span>';
-      btn.disabled = true;
-    } else {
-      btn.disabled = false;
+  function copyText(text, okMsg){
+    function fallback(){
+      try{
+        var ta=document.createElement("textarea");
+        ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+        document.body.appendChild(ta); ta.select();
+        document.execCommand("copy"); ta.remove(); toast(okMsg);
+      }catch(e){ toast(text); }
     }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }, fallback);
+    else fallback();
   }
-  function restoreBtn(btn, svg, label){
-    btn.innerHTML = svg + "<span>"+label+"</span>";
-    btn.disabled = false;
+  function fmtTime(sec){
+    sec = Math.max(0, Math.floor(sec));
+    var m = Math.floor(sec/60), s = sec%60;
+    return (m<10?"0":"")+m+":"+(s<10?"0":"")+s;
   }
-  var CREATE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>';
-  var JOIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>';
+  function timerSeconds(){
+    var t = state.timer;
+    return t.elapsed + (t.running ? (Date.now()-t.startEpoch)/1000 : 0);
+  }
+  function isHost(){ return state.mySlot === 0; }
+  function effectiveMuted(){ return state.pttMode ? !state.pttHeld : state.muted; }
 
-  /* ---------- prefill from invite link ---------- */
+  /* ---------- lobby prefill ---------- */
+  nameInput.value = load("name","");
+  var lastRoom = load("lastRoom","");
   try{
     var params = new URLSearchParams(window.location.search);
     var roomParam = sanitizeCode(params.get("room"));
+    var pwParam = params.get("pw");
+    if (pwParam) passInput.value = pwParam.slice(0,24);
     if (roomParam.length === 6){
       codeInput.value = roomParam;
       inviteCode.textContent = roomParam;
       inviteBanner.hidden = false;
-    }
-  }catch(e){ /* ignore */ }
+    } else if (lastRoom) codeInput.value = lastRoom;
+  }catch(e){ if (lastRoom) codeInput.value = lastRoom; }
+
+  COLORS.forEach(function(c){
+    var b=document.createElement("button");
+    b.type="button"; b.className="swatch"+(c===state.myColor?" sel":"");
+    b.style.background="linear-gradient(135deg,"+c+","+c+"bb)";
+    b.setAttribute("role","radio");
+    b.setAttribute("aria-checked", c===state.myColor?"true":"false");
+    b.setAttribute("aria-label","لون "+c);
+    b.addEventListener("click", function(){
+      state.myColor=c; store("color",c);
+      Array.prototype.forEach.call(colorRow.children,function(el){
+        el.classList.toggle("sel", el===b);
+        el.setAttribute("aria-checked", el===b?"true":"false");
+      });
+      if (state.inRoom){ broadcast({t:"profile",color:c}); renderPlayers(); }
+    });
+    colorRow.appendChild(b);
+  });
 
   codeInput.addEventListener("input", function(){
-    var v = sanitizeCode(codeInput.value);
-    if (codeInput.value !== v) codeInput.value = v;
+    var v=sanitizeCode(codeInput.value);
+    if (codeInput.value!==v) codeInput.value=v;
   });
-  codeInput.addEventListener("keydown", function(e){ if (e.key === "Enter") joinBtn.click(); });
+  codeInput.addEventListener("keydown", function(e){ if(e.key==="Enter") joinBtn.click(); });
   nameInput.addEventListener("keydown", function(e){
-    if (e.key === "Enter") (codeInput.value.length===6 ? joinBtn : createBtn).click();
+    if(e.key==="Enter") (codeInput.value.length===6?joinBtn:createBtn).click();
   });
 
-  /* ---------- participants UI ---------- */
-  function participantCount(){
-    var n = 1;
-    for (var s in state.peers) if (state.peers[s].present) n++;
-    return n;
-  }
-  function renderPlayers(){
-    playersGrid.innerHTML = "";
-    var all = [{ slot:state.mySlot, name:state.myName, me:true, muted:state.muted, speaking:state.selfSpeaking, present:true }];
-    for (var s in state.peers){
-      var p = state.peers[s];
-      if (p.present) all.push(p);
-    }
-    all.sort(function(a,b){ return a.slot-b.slot; });
-
-    all.forEach(function(p){
-      var card = document.createElement("div");
-      card.className = "player" + (p.me ? " me" : "") + (p.speaking ? " speaking" : "") + (p.muted ? " muted" : "");
-      var av = document.createElement("div");
-      av.className = "avatar";
-      av.textContent = (p.name || "؟").trim().charAt(0) || "؟";
-      var nm = document.createElement("div");
-      nm.className = "player-name";
-      nm.textContent = p.name || "لاعب";
-      var st = document.createElement("div");
-      st.className = "player-state";
-      st.textContent = p.muted ? "المايك مقفول" :
-                       p.speaking ? "بيتكلم…" :
-                       p.me ? "ده انت" :
-                       p.hasAudio ? "متصل" : "بيتصل…";
-      card.appendChild(av); card.appendChild(nm); card.appendChild(st);
-      playersGrid.appendChild(card);
-      p.cardEl = card; p.stateEl = st;
-      if (p.me) state.selfCardEl = card, state.selfStateEl = st;
+  /* ---------- install hint ---------- */
+  (function(){
+    var hint=$("installHint"), btn=$("installBtn");
+    var ua=navigator.userAgent||"";
+    var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    if (standalone){ hint.textContent="انت فاتحها من الشاشة الرئيسية خلاص، تمام كده."; return; }
+    if (/iPhone|iPad|iPod/.test(ua))
+      hint.textContent="في سفاري دوس زرار المشاركة تحت، وبعدين «إضافة إلى الشاشة الرئيسية»، وهتفتح زي التطبيق على طول.";
+    else if (/Android/.test(ua))
+      hint.textContent="في كروم دوس النقط اللي فوق، وبعدين «إضافة إلى الشاشة الرئيسية»، وهتفتح زي التطبيق على طول.";
+    window.addEventListener("beforeinstallprompt", function(e){
+      e.preventDefault(); state.deferredInstall=e; btn.hidden=false;
     });
+    btn.addEventListener("click", function(){
+      if (!state.deferredInstall) return;
+      state.deferredInstall.prompt();
+      state.deferredInstall.userChoice.then(function(){ state.deferredInstall=null; btn.hidden=true; });
+    });
+  })();
 
-    if (all.length === 1){
-      var wait = document.createElement("div");
-      wait.className = "waiting-card";
-      wait.innerHTML = "<b>مستني صحابك يدخلوا</b><br />ابعت لهم لينك الدعوة، وأول ما يدخلوا هتسمعهم على طول.";
-      playersGrid.appendChild(wait);
-    }
-    var n = participantCount();
-    roomCount.textContent = n + " من " + MAX_PLAYERS + " في الأوضة";
-    if (state.inRoom && !state.leaving){
-      setStatus(n > 1 ? "متصل — الصوت شغال" : "متصل — مستني صحابك", "ok");
-    }
+  /* ---------- friends ---------- */
+  function friendInviteText(name){
+    var code = state.inRoom ? state.code : load("lastRoom","");
+    if (!code) return "";
+    var base = window.location.href.split("#")[0].split("?")[0];
+    var link = base + "?room=" + code;
+    if (state.inRoom && state.includePassInInvite && state.password)
+      link += "&pw=" + encodeURIComponent(state.password);
+    return "يا "+name+"، تعالى نتكلم صوت واحنا بنلعب على «كلمني شكرا»: "+link+" (كود الأوضة: "+code+")";
+  }
+  function renderFriends(){
+    [$("friendsList"), $("friendsRoomList")].forEach(function(list){
+      if (!list) return;
+      list.innerHTML="";
+      if (!state.friends.length){
+        var p=document.createElement("p"); p.className="empty-note";
+        p.textContent="لسه ما ضفتش صحاب. ضيف أسماء فريقك عشان تدعيهم بدوسة واحدة.";
+        list.appendChild(p); return;
+      }
+      state.friends.forEach(function(name, idx){
+        var row=document.createElement("div"); row.className="friend-row";
+        var nm=document.createElement("span"); nm.className="friend-name"; nm.textContent=name;
+        var inv=document.createElement("button"); inv.type="button"; inv.className="mini-btn amber";
+        inv.textContent="انسخ الدعوة";
+        inv.addEventListener("click", function(){
+          var t=friendInviteText(name);
+          if (!t){ toast("اعمل أوضة الأول عشان يبقى في لينك تبعته"); return; }
+          copyText(t, "دعوة "+name+" اتنسخت — الزقها له واتساب");
+        });
+        var del=document.createElement("button"); del.type="button"; del.className="mini-btn danger";
+        del.textContent="شيل"; del.setAttribute("aria-label","شيل "+name);
+        del.addEventListener("click", function(){
+          state.friends.splice(idx,1); store("friends",state.friends); renderFriends();
+        });
+        row.appendChild(nm); row.appendChild(inv); row.appendChild(del);
+        list.appendChild(row);
+      });
+    });
+  }
+  $("friendAddBtn").addEventListener("click", function(){
+    var name=($("friendName").value||"").trim().slice(0,20);
+    if (!name){ toast("اكتب اسم صاحبك الأول"); return; }
+    if (state.friends.indexOf(name)>=0){ toast(name+" موجود عندك خلاص"); return; }
+    state.friends.push(name); store("friends",state.friends);
+    $("friendName").value=""; renderFriends();
+    toast(name+" اتضاف لصحابك");
+  });
+  $("friendName").addEventListener("keydown", function(e){ if(e.key==="Enter") $("friendAddBtn").click(); });
+  renderFriends();
+
+  /* ---------- mic test ---------- */
+  (function(){
+    var btn=$("micTestBtn"), fill=$("micMeterFill"), note=$("micTestNote"), audio=$("micTestAudio");
+    var busy=false;
+    btn.addEventListener("click", function(){
+      if (busy) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+        note.textContent="المتصفح ده مش داعم المايك هنا. افتح اللينك في سفاري أو كروم على الموبايل.";
+        return;
+      }
+      busy=true; btn.disabled=true;
+      note.textContent="بيجهّز المايك… اسمح بيه لو طلب إذن.";
+      navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false})
+      .then(function(stream){
+        note.textContent="بيسجّل دلوقتي — اتكلم ٣ ثواني…";
+        var ctx=null, analyser=null, raf=0;
+        try{
+          var AC=window.AudioContext||window.webkitAudioContext;
+          ctx=new AC();
+          var src=ctx.createMediaStreamSource(stream);
+          analyser=ctx.createAnalyser(); analyser.fftSize=512; src.connect(analyser);
+          var buf=new Uint8Array(analyser.fftSize);
+          var tick=function(){
+            analyser.getByteTimeDomainData(buf);
+            var sum=0; for(var i=0;i<buf.length;i++){var v=(buf[i]-128)/128;sum+=v*v;}
+            var lvl=Math.min(1,Math.sqrt(sum/buf.length)*3.2);
+            fill.style.width=Math.round(lvl*100)+"%";
+            raf=requestAnimationFrame(tick);
+          };
+          tick();
+        }catch(e){}
+        var chunks=[], rec=null;
+        try{ rec=new MediaRecorder(stream); }catch(e){}
+        if (rec){
+          rec.ondataavailable=function(e){ if(e.data&&e.data.size) chunks.push(e.data); };
+          rec.onstop=function(){
+            cancelAnimationFrame(raf); fill.style.width="0%";
+            stream.getTracks().forEach(function(t){t.stop();});
+            if(ctx) ctx.close().catch(function(){});
+            var blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});
+            audio.src=URL.createObjectURL(blob); audio.hidden=false;
+            note.textContent="ده صوتك زي ما صحابك هيسمعوك. شغّله واسمعه:";
+            var pr=audio.play(); if(pr&&pr.catch) pr.catch(function(){});
+            busy=false; btn.disabled=false;
+          };
+          rec.start();
+          setTimeout(function(){ if(rec.state!=="inactive") rec.stop(); },3000);
+        } else {
+          setTimeout(function(){
+            cancelAnimationFrame(raf); fill.style.width="0%";
+            stream.getTracks().forEach(function(t){t.stop();});
+            if(ctx) ctx.close().catch(function(){});
+            note.textContent="المتصفح ده مش داعم التسجيل، بس مؤشر الصوت كان بيتحرك وانت بتتكلم يبقى مايكك شغال.";
+            busy=false; btn.disabled=false;
+          },3000);
+        }
+      })
+      .catch(function(err){
+        busy=false; btn.disabled=false; fill.style.width="0%";
+        note.textContent=micErrorMessage(err);
+      });
+    });
+  })();
+
+  function micErrorMessage(err){
+    var name=err&&err.name;
+    if (name==="NotAllowedError"||name==="SecurityError")
+      return "المايك مقفول. اسمح للمتصفح باستخدام المايك (من إعدادات الموقع أو إعدادات الآيفون ← سفاري ← الميكروفون) وبعدين جرّب تاني.";
+    if (name==="NotFoundError"||name==="DevicesNotFoundError")
+      return "مش لاقي مايك على الجهاز ده. وصّل سماعات بمايك وجرّب تاني.";
+    if (name==="NotReadableError"||name==="TrackStartError")
+      return "المايك مشغول في تطبيق تاني. اقفل أي مكالمة شغالة وجرّب تاني.";
+    return "معرفناش نشغّل المايك. اتأكد إنك سامح بيه وجرّب تاني.";
   }
 
-  /* ---------- audio analysis (speaking) ---------- */
-  function makeAnalyser(stream){
-    if (!state.audioCtx || !stream) return null;
+  /* ---------- audio analysis / routing ---------- */
+  function ensureAudioCtx(){
     try{
-      var src = state.audioCtx.createMediaStreamSource(stream);
-      var an = state.audioCtx.createAnalyser();
-      an.fftSize = 512;
-      src.connect(an);
-      return { analyser:an, buf:new Uint8Array(an.fftSize), lastAbove:0 };
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if (!AC) return null;
+      if (!state.audioCtx) state.audioCtx=new AC();
+      if (state.audioCtx.state==="suspended") state.audioCtx.resume().catch(function(){});
+      return state.audioCtx;
+    }catch(e){ return null; }
+  }
+  function makeAnalyser(stream){
+    var ctx=ensureAudioCtx();
+    if (!ctx||!stream) return null;
+    try{
+      var src=ctx.createMediaStreamSource(stream);
+      var an=ctx.createAnalyser(); an.fftSize=512; src.connect(an);
+      return {analyser:an,buf:new Uint8Array(an.fftSize),lastAbove:0,source:src};
     }catch(e){ return null; }
   }
   function levelOf(a){
     if (!a) return 0;
     a.analyser.getByteTimeDomainData(a.buf);
-    var sum = 0;
-    for (var i=0;i<a.buf.length;i++){
-      var v = (a.buf[i]-128)/128;
-      sum += v*v;
-    }
+    var sum=0;
+    for (var i=0;i<a.buf.length;i++){ var v=(a.buf[i]-128)/128; sum+=v*v; }
     return Math.sqrt(sum/a.buf.length);
   }
-  function updateSpeaking(){
-    var now = Date.now(), changed = false;
-    // self
-    var selfSpeak = false;
-    if (!state.muted && state.localAnalyser){
-      if (levelOf(state.localAnalyser) > 0.045) state.localAnalyser.lastAbove = now;
-      selfSpeak = (now - state.localAnalyser.lastAbove) < 280;
-    }
-    if (selfSpeak !== !!state.selfSpeaking){ state.selfSpeaking = selfSpeak; changed = true; }
-    for (var s in state.peers){
-      var p = state.peers[s];
-      if (!p.present) continue;
-      var sp = false;
-      if (!p.muted && p.analyser){
-        if (levelOf(p.analyser) > 0.045) p.analyser.lastAbove = now;
-        sp = (now - p.analyser.lastAbove) < 280;
-      }
-      if (sp !== !!p.speaking){ p.speaking = sp; changed = true; }
-    }
-    if (changed) renderPlayers();
+  function hostSpeaking(){
+    if (isHost()) return state.selfSpeaking && !effectiveMuted();
+    var h=state.peers[0];
+    return !!(h&&h.present&&h.speaking&&!h.muted);
   }
+  function applyAudioRouting(){
+    var ducking = state.duck && hostSpeaking();
+    for (var s in state.peers){
+      var p=state.peers[s];
+      if (!p.audioEl) continue;
+      var v=0;
+      if (state.speakerOn && p.channel===state.channel){
+        v=p.volume;
+        if (ducking && p.slot!==0) v*=0.22;
+      }
+      p.audioEl.volume=Math.max(0,Math.min(1,v));
+    }
+  }
+  function applyMic(){
+    var muted=effectiveMuted();
+    if (state.sendStream) state.sendStream.getAudioTracks().forEach(function(t){ t.enabled=!muted; });
+    if (muted) state.selfSpeaking=false;
+    updateMicUI();
+    broadcast({t:"mute",muted:muted});
+    renderPlayers();
+    applyAudioRouting();
+    drawPip();
+  }
+  function updateSpeaking(){
+    var now=Date.now(), changed=false;
+    var selfSpeak=false, lvl=0;
+    if (state.localAnalyser){
+      lvl=levelOf(state.localAnalyser);
+      if (!effectiveMuted() && lvl>0.045) state.localAnalyser.lastAbove=now;
+      selfSpeak=!effectiveMuted() && (now-state.localAnalyser.lastAbove)<280;
+    }
+    if (selfSpeak!==state.selfSpeaking){ state.selfSpeaking=selfSpeak; changed=true; }
+    // noise gate
+    if (state.gateGain){
+      var target=1;
+      if (state.noiseGate && !effectiveMuted()) target = lvl>0.055 ? 1 : 0.04;
+      try{ state.gateGain.gain.setTargetAtTime(target, state.audioCtx.currentTime, 0.03); }catch(e){}
+    }
+    for (var s in state.peers){
+      var p=state.peers[s];
+      if (!p.present) continue;
+      var sp=false;
+      if (!p.muted && p.analyser){
+        if (levelOf(p.analyser)>0.045) p.analyser.lastAbove=now;
+        sp=(now-p.analyser.lastAbove)<280;
+      }
+      if (sp!==!!p.speaking){ p.speaking=sp; changed=true; }
+    }
+    if (changed){ renderPlayers(); applyAudioRouting(); updateMiniSpeaking(); drawPip(); }
+  }
+
+  /* ---------- participants UI ---------- */
+  function participantCount(){
+    var n=1;
+    for (var s in state.peers) if (state.peers[s].present) n++;
+    return n;
+  }
+  function qualityHTML(q){
+    if (!q) return '<span class="bars"><i></i><i></i><i></i><i></i></span><span>بيقيس…</span>';
+    var cls=q.bars<=1?"bars weak":q.bars===2?"bars mid":"bars";
+    var bars="";
+    for (var i=1;i<=4;i++) bars+='<i class="'+(i<=q.bars?"on":"")+'"></i>';
+    return '<span class="'+cls+'">'+bars+'</span><span>'+q.label+(q.rtt!=null?" · "+q.rtt+"ms":"")+'</span>';
+  }
+  function ownQuality(){
+    var worst=null;
+    for (var s in state.peers){
+      var p=state.peers[s];
+      if (p.present&&p.quality&&(!worst||p.quality.bars<worst.bars)) worst=p.quality;
+    }
+    return worst;
+  }
+  function renderPlayers(){
+    if (!state.inRoom) return;
+    playersGrid.innerHTML="";
+    var all=[{slot:state.mySlot,name:state.myName,color:state.myColor,me:true,
+              muted:effectiveMuted(),speaking:state.selfSpeaking,present:true,
+              channel:state.channel,ready:state.ready,hasAudio:true,quality:ownQuality()}];
+    for (var s in state.peers){ var p=state.peers[s]; if (p.present) all.push(p); }
+    all.sort(function(a,b){ return a.slot-b.slot; });
+
+    all.forEach(function(p){
+      var card=document.createElement("div");
+      card.className="player"+(p.speaking?" speaking":"")+(p.muted?" muted":"")+
+                     (p.channel!==state.channel?" other-ch":"");
+      var av=document.createElement("div");
+      av.className="avatar";
+      av.style.background="linear-gradient(135deg,"+(p.color||COLORS[0])+","+(p.color||COLORS[0])+"bb)";
+      av.textContent=(p.name||"؟").trim().charAt(0)||"؟";
+      var nm=document.createElement("div");
+      nm.className="player-name"; nm.textContent=p.name||"لاعب";
+      card.appendChild(av); card.appendChild(nm);
+      if (p.slot===0){
+        var rb=document.createElement("span"); rb.className="role-badge"; rb.textContent="القائد";
+        card.appendChild(rb);
+      }
+      if (p.ready){
+        var rd=document.createElement("span"); rd.className="ready-badge"; rd.textContent="جاهز";
+        card.appendChild(document.createTextNode(" ")); card.appendChild(rd);
+      }
+      var st=document.createElement("div");
+      st.className="player-state";
+      st.textContent=p.muted?"المايك مقفول":
+                     p.speaking?"بيتكلم…":
+                     p.me?"ده انت · "+CHANNELS[p.channel]:
+                     p.hasAudio?CHANNELS[p.channel]:"بيتصل…";
+      card.appendChild(st);
+      var q=document.createElement("div");
+      q.className="quality"; q.innerHTML=qualityHTML(p.quality);
+      card.appendChild(q);
+
+      if (!p.me){
+        var vol=document.createElement("div"); vol.className="vol-row";
+        var lab=document.createElement("label"); lab.textContent="صوته عندك";
+        var range=document.createElement("input");
+        range.type="range"; range.min="0"; range.max="100";
+        range.value=String(Math.round(p.volume*100));
+        range.setAttribute("aria-label","مستوى صوت "+(p.name||"اللاعب"));
+        range.addEventListener("input", function(){
+          p.volume=Number(range.value)/100; applyAudioRouting();
+        });
+        vol.appendChild(lab); vol.appendChild(range); card.appendChild(vol);
+
+        if (isHost()){
+          var acts=document.createElement("div"); acts.className="host-actions";
+          var muteB=document.createElement("button"); muteB.type="button"; muteB.textContent="اكتمه";
+          muteB.addEventListener("click", function(){ sendTo(p.slot,{t:"mute-request"}); toast("بعتنا طلب كتم لـ "+p.name); });
+          var moveB=document.createElement("button"); moveB.type="button"; moveB.textContent="انقله";
+          moveB.addEventListener("click", function(){
+            var order=["main","a","b"];
+            var next=order[(order.indexOf(p.channel)+1)%3];
+            sendTo(p.slot,{t:"move",channel:next});
+            p.channel=next; renderPlayers(); applyAudioRouting();
+            toast(p.name+" اتنقل لـ "+CHANNELS[next]);
+          });
+          var kickB=document.createElement("button"); kickB.type="button"; kickB.className="danger"; kickB.textContent="اطرده";
+          kickB.addEventListener("click", function(){
+            sendTo(p.slot,{t:"kick"});
+            setTimeout(function(){ dropParticipant(p); renderPlayers(); },250);
+            toast(p.name+" اتطرد من الأوضة");
+          });
+          acts.appendChild(muteB); acts.appendChild(moveB); acts.appendChild(kickB);
+          card.appendChild(acts);
+        }
+      }
+      playersGrid.appendChild(card);
+    });
+
+    if (all.length===1){
+      var wait=document.createElement("div");
+      wait.className="waiting-card";
+      wait.innerHTML="<b>مستني صحابك يدخلوا</b><br />ابعت لهم لينك الدعوة، وأول ما يدخلوا هتسمعهم على طول.";
+      playersGrid.appendChild(wait);
+    }
+    var n=participantCount();
+    roomCount.textContent=n+" من "+MAX_PLAYERS+" في الأوضة";
+    var allReady=n>1&&all.every(function(p){return p.ready;});
+    allReadyBanner.hidden=!allReady;
+    readyBtn.querySelector("span").textContent=state.ready?"أنا جاهز — دوس تلغي":"أنا جاهز";
+    if (state.inRoom&&!state.leaving&&!state.reconnecting)
+      setStatus(n>1?"متصل — الصوت شغال":"متصل — مستني صحابك","ok");
+    updateMiniSpeaking();
+  }
+
+  /* ---------- chat / callouts / sounds ---------- */
+  function addChat(name, text, kind, mine){
+    var empty=$("chatEmpty"); if (empty) empty.remove();
+    var div=document.createElement("div");
+    div.className="chat-msg"+(mine?" me":"")+(kind?" "+kind:"");
+    var who=document.createElement("span"); who.className="who";
+    who.textContent=name+(kind==="caption"?" · كلام مكتوب":"");
+    div.appendChild(who);
+    div.appendChild(document.createTextNode(text));
+    chatList.appendChild(div);
+    chatList.scrollTop=chatList.scrollHeight;
+    if (!mine && state.activeTab!=="chat"){
+      state.unread++;
+      chatBadge.textContent=String(state.unread);
+      chatBadge.hidden=false;
+    }
+  }
+  function sendChat(text, kind){
+    text=String(text||"").trim().slice(0,300);
+    if (!text||!state.inRoom) return;
+    addChat(state.myName,text,kind,true);
+    broadcast({t:"chat",name:state.myName,text:text,kind:kind||""});
+  }
+  $("chatSend").addEventListener("click", function(){
+    sendChat(chatInput.value); chatInput.value=""; chatInput.focus();
+  });
+  chatInput.addEventListener("keydown", function(e){ if(e.key==="Enter") $("chatSend").click(); });
+  $("quickRow").addEventListener("click", function(e){
+    var b=e.target.closest("[data-phrase]");
+    if (b) sendChat(b.getAttribute("data-phrase"));
+  });
+
+  function speakArabic(text){
+    if (!state.speakCallouts||!("speechSynthesis" in window)) return;
+    try{
+      var u=new SpeechSynthesisUtterance(text);
+      u.lang="ar-EG"; u.rate=1.05;
+      var voices=window.speechSynthesis.getVoices();
+      for (var i=0;i<voices.length;i++)
+        if (/^ar/i.test(voices[i].lang)){ u.voice=voices[i]; break; }
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  $("calloutRow").addEventListener("click", function(e){
+    var b=e.target.closest("[data-callout]");
+    if (!b||!state.inRoom) return;
+    var text=b.getAttribute("data-callout");
+    addChat(state.myName,text,"callout",true);
+    broadcast({t:"callout",name:state.myName,text:text});
+    speakArabic(text);
+  });
+
+  function playSound(id){
+    var ctx=ensureAudioCtx(); if(!ctx) return;
+    var notes={
+      whistle:[[2200,0,.14],[2200,.18,.2]],
+      alert:[[880,0,.12],[880,.16,.12],[1174,.32,.2]],
+      win:[[523,0,.14],[659,.14,.14],[784,.28,.14],[1046,.42,.3]],
+      danger:[[196,0,.22],[185,.24,.22],[196,.48,.34]]
+    }[id];
+    if (!notes) return;
+    notes.forEach(function(n){
+      try{
+        var o=ctx.createOscillator(), g=ctx.createGain();
+        o.type=id==="danger"?"sawtooth":"sine";
+        o.frequency.value=n[0];
+        var t=ctx.currentTime+n[1];
+        g.gain.setValueAtTime(0.0001,t);
+        g.gain.exponentialRampToValueAtTime(0.22,t+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+n[2]);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t+n[2]+0.05);
+      }catch(e){}
+    });
+  }
+  $("soundRow").addEventListener("click", function(e){
+    var b=e.target.closest("[data-sound]");
+    if (!b||!state.inRoom) return;
+    var id=b.getAttribute("data-sound");
+    playSound(id);
+    broadcast({t:"sound",id:id,name:state.myName});
+  });
+
+  /* ---------- tabs ---------- */
+  document.querySelectorAll(".tabs button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      state.activeTab=btn.getAttribute("data-tab");
+      document.querySelectorAll(".tabs button").forEach(function(b){
+        b.classList.toggle("sel",b===btn);
+      });
+      ["chat","call","settings"].forEach(function(t){
+        $("panel-"+t).hidden = t!==state.activeTab;
+      });
+      if (state.activeTab==="chat"){
+        state.unread=0; chatBadge.hidden=true;
+        chatList.scrollTop=chatList.scrollHeight;
+      }
+    });
+  });
+
+  /* ---------- toggles ---------- */
+  function bindToggle(id, get, set){
+    var el=$(id);
+    el.setAttribute("aria-pressed", get()?"true":"false");
+    el.addEventListener("click", function(){
+      var v=!get(); set(v);
+      el.setAttribute("aria-pressed", v?"true":"false");
+    });
+    return el;
+  }
+  bindToggle("speakToggle", function(){return state.speakCallouts;},
+    function(v){ state.speakCallouts=v; toast(v?"نطق النداءات اشتغل":"نطق النداءات اتقفل"); });
+  bindToggle("duckToggle", function(){return state.duck;},
+    function(v){ state.duck=v; applyAudioRouting(); });
+  bindToggle("lowBwToggle", function(){return state.lowBw;}, function(v){
+    state.lowBw=v; applyBitrate(); applyMicConstraints();
+    toast(v?"وضع توفير النت والبطارية اشتغل":"رجعنا للجودة الكاملة");
+  });
+  bindToggle("noiseToggle", function(){return state.noiseGate;}, function(v){
+    state.noiseGate=v; applyMicConstraints();
+    toast(v?"عزل الضوضاء القوي اشتغل":"عزل الضوضاء القوي اتقفل");
+  });
+  bindToggle("captionToggle", function(){return state.captions;}, function(v){
+    state.captions=v;
+    if (v) startCaptions(); else stopCaptions();
+  });
+  if (!(window.SpeechRecognition||window.webkitSpeechRecognition)){
+    $("captionNote").textContent="المتصفح ده مش داعم تحويل الكلام لكتابة. جرّب كروم على أندرويد أو كمبيوتر.";
+    $("captionToggle").disabled=true;
+    $("captionToggle").style.opacity=".4";
+  }
+  function startCaptions(){
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if (!SR){ toast("تحويل الكلام لكتابة مش مدعوم في المتصفح ده"); state.captions=false; return; }
+    try{
+      var rec=new SR();
+      rec.lang="ar-EG"; rec.continuous=true; rec.interimResults=false;
+      rec.onresult=function(e){
+        for (var i=e.resultIndex;i<e.results.length;i++){
+          if (e.results[i].isFinal){
+            var text=e.results[i][0].transcript.trim();
+            if (text&&!effectiveMuted()) sendChat(text,"caption");
+          }
+        }
+      };
+      rec.onend=function(){
+        if (state.captions&&state.inRoom){
+          try{ rec.start(); }catch(e){}
+        }
+      };
+      rec.onerror=function(e){
+        if (e.error==="not-allowed"){
+          toast("اسمح بالمايك عشان الترجمة تشتغل");
+          state.captions=false;
+          $("captionToggle").setAttribute("aria-pressed","false");
+        }
+      };
+      state.recognition=rec;
+      rec.start();
+      toast("كلامك هيتكتب في الشات وانت بتتكلم");
+    }catch(e){ toast("معرفناش نشغّل الترجمة الصوتية"); }
+  }
+  function stopCaptions(){
+    if (state.recognition){ try{state.recognition.stop();}catch(e){} state.recognition=null; }
+  }
+
+  function applyBitrate(){
+    var max=state.lowBw?12000:40000;
+    for (var s in state.peers){
+      var p=state.peers[s];
+      var pc=p.call&&p.call.peerConnection;
+      if (!pc||!pc.getSenders) continue;
+      pc.getSenders().forEach(function(sender){
+        if (!sender.track||sender.track.kind!=="audio") return;
+        try{
+          var params=sender.getParameters();
+          if (!params.encodings||!params.encodings.length) params.encodings=[{}];
+          params.encodings[0].maxBitrate=max;
+          sender.setParameters(params).catch(function(){});
+        }catch(e){}
+      });
+    }
+  }
+  function applyMicConstraints(){
+    if (!state.localStream) return;
+    var track=state.localStream.getAudioTracks()[0];
+    if (!track||!track.applyConstraints) return;
+    var c={
+      echoCancellation:true,
+      noiseSuppression:true,
+      autoGainControl:!state.noiseGate
+    };
+    if (state.lowBw){ c.sampleRate=16000; c.channelCount=1; }
+    track.applyConstraints(c).catch(function(){});
+  }
+
+  /* ---------- mode / channel / ready / timer ---------- */
+  $("modeRow").addEventListener("click", function(e){
+    var b=e.target.closest("[data-mode]"); if(!b) return;
+    state.pttMode=b.getAttribute("data-mode")==="ptt";
+    state.pttHeld=false;
+    document.querySelectorAll("#modeRow button").forEach(function(x){
+      x.classList.toggle("sel",x===b);
+    });
+    $("modeHint").textContent=state.pttMode
+      ?"المايك مقفول على طول — دوس وافضل دايس على زرار المايك وانت بتتكلم، وسيبه يقفل."
+      :"المايك شغال على طول، ودوسة واحدة تقفله وتفتحه.";
+    applyMic();
+    toast(state.pttMode?"وضع دوس واتكلم اشتغل":"وضع المايك المفتوح اشتغل");
+  });
+  channelRow.addEventListener("click", function(e){
+    var b=e.target.closest("[data-ch]"); if(!b) return;
+    setChannel(b.getAttribute("data-ch"), true);
+  });
+  function setChannel(ch, announce){
+    if (!CHANNELS[ch]) return;
+    state.channel=ch;
+    document.querySelectorAll("#channelRow button").forEach(function(x){
+      x.classList.toggle("sel",x.getAttribute("data-ch")===ch);
+    });
+    if (announce&&state.inRoom){
+      broadcast({t:"channel",channel:ch});
+      toast("انت دلوقتي في قناة "+CHANNELS[ch]);
+    }
+    renderPlayers(); applyAudioRouting();
+  }
+  readyBtn.addEventListener("click", function(){
+    state.ready=!state.ready;
+    broadcast({t:"ready",ready:state.ready});
+    renderPlayers();
+    toast(state.ready?"علّمناك جاهز":"شيلنا علامة جاهز");
+  });
+  function broadcastTimer(){
+    broadcast({t:"timer",running:state.timer.running,
+               startEpoch:state.timer.startEpoch,elapsed:state.timer.elapsed});
+  }
+  $("timerBtn").addEventListener("click", function(){
+    if (state.timer.running){
+      state.timer.elapsed=timerSeconds();
+      state.timer.running=false;
+      this.querySelector("span").textContent="كمّل المؤقّت";
+    } else {
+      state.timer.startEpoch=Date.now();
+      state.timer.running=true;
+      this.querySelector("span").textContent="وقّف المؤقّت";
+    }
+    broadcastTimer(); updateClock();
+  });
+  $("timerResetBtn").addEventListener("click", function(){
+    state.timer={running:false,startEpoch:0,elapsed:0};
+    $("timerBtn").querySelector("span").textContent="ابدأ المؤقّت";
+    broadcastTimer(); updateClock();
+  });
+  function updateClock(){
+    var t=fmtTime(timerSeconds());
+    timerText.textContent=t;
+    $("miniTimer").textContent=t;
+    if (state.timer.running)
+      $("timerBtn").querySelector("span").textContent="وقّف المؤقّت";
+  }
+
+  /* ---------- recording last 30s ---------- */
+  function ensureMix(){
+    var ctx=ensureAudioCtx(); if(!ctx) return null;
+    if (!state.mixDest){
+      try{ state.mixDest=ctx.createMediaStreamDestination(); }catch(e){ return null; }
+    }
+    if (state.localStream&&!state.mixSources.me){
+      try{
+        var src=ctx.createMediaStreamSource(state.localStream);
+        src.connect(state.mixDest); state.mixSources.me=src;
+      }catch(e){}
+    }
+    for (var s in state.peers){
+      var p=state.peers[s];
+      if (p.stream&&!state.mixSources[s]){
+        try{
+          var rs=ctx.createMediaStreamSource(p.stream);
+          rs.connect(state.mixDest); state.mixSources[s]=rs;
+        }catch(e){}
+      }
+    }
+    return state.mixDest;
+  }
+  function startRecorderCycle(){
+    if (!state.recording) return;
+    var dest=ensureMix(); if(!dest) return;
+    var mime="";
+    ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"].forEach(function(m){
+      if (!mime&&window.MediaRecorder&&MediaRecorder.isTypeSupported(m)) mime=m;
+    });
+    try{
+      state.recChunks=[];
+      var rec=new MediaRecorder(dest.stream, mime?{mimeType:mime}:undefined);
+      state.recorder=rec;
+      rec.ondataavailable=function(e){ if(e.data&&e.data.size) state.recChunks.push(e.data); };
+      rec.onstop=function(){
+        if (state.recChunks.length)
+          state.recPrevBlob=new Blob(state.recChunks,{type:rec.mimeType||"audio/webm"});
+        $("downloadRecBtn").disabled=false;
+        if (state.recording) startRecorderCycle();
+      };
+      rec.start(1000);
+      clearTimeout(state.recRestartTimer);
+      state.recRestartTimer=setTimeout(function(){
+        if (rec.state!=="inactive") rec.stop();
+      },30000);
+    }catch(e){
+      state.recording=false;
+      $("recordNote").textContent="المتصفح ده مش داعم التسجيل هنا.";
+    }
+  }
+  $("recordBtn").addEventListener("click", function(){
+    if (!window.MediaRecorder){ toast("التسجيل مش مدعوم في المتصفح ده"); return; }
+    state.recording=!state.recording;
+    this.querySelector("span").textContent=state.recording
+      ?"وقّف حفظ آخر ٣٠ ثانية":"ابدأ حفظ آخر ٣٠ ثانية";
+    if (state.recording){
+      startRecorderCycle();
+      $("recordNote").textContent="بيحتفظ بآخر ٣٠ ثانية دلوقتي — دوس «نزّل المقطع» في أي لحظة.";
+      toast("بدأنا نحتفظ بآخر ٣٠ ثانية");
+    } else {
+      clearTimeout(state.recRestartTimer);
+      if (state.recorder&&state.recorder.state!=="inactive") state.recorder.stop();
+      $("recordNote").textContent="وقفنا الحفظ. آخر مقطع لسه جاهز للتنزيل.";
+    }
+  });
+  $("downloadRecBtn").addEventListener("click", function(){
+    var blob=null;
+    if (state.recorder&&state.recorder.state!=="inactive"&&state.recChunks.length>2)
+      blob=new Blob(state.recChunks,{type:state.recorder.mimeType||"audio/webm"});
+    else blob=state.recPrevBlob;
+    if (!blob){ toast("لسه مفيش مقطع جاهز، استنى ثواني"); return; }
+    var ext=(blob.type.indexOf("mp4")>=0)?"m4a":(blob.type.indexOf("ogg")>=0)?"ogg":"webm";
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="kalemny-shukran-"+state.code+"."+ext;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); },4000);
+    toast("المقطع بينزل دلوقتي");
+  });
+
+  /* ---------- screen share ---------- */
+  (function(){
+    var btn=$("screenBtn"), note=$("screenNote");
+    if (!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){
+      note.textContent="مشاركة الشاشة مش مدعومة على المتصفح ده — على آيفون سفاري مش بيسمح بيها. جرّب من كمبيوتر أو أندرويد، وتقدر تشوف شاشة صاحبك هنا لو هو شاركها.";
+    }
+    btn.addEventListener("click", function(){
+      if (state.screenStream){ stopScreenShare(); return; }
+      if (!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){
+        toast("مشاركة الشاشة مش مدعومة على الجهاز ده"); return;
+      }
+      navigator.mediaDevices.getDisplayMedia({video:true,audio:false})
+      .then(function(stream){
+        state.screenStream=stream;
+        btn.querySelector("span").textContent="وقّف مشاركة الشاشة";
+        showScreen(stream,"شاشتك انت — صحابك شايفينها دلوقتي");
+        stream.getVideoTracks().forEach(function(t){
+          t.addEventListener("ended", stopScreenShare);
+        });
+        for (var s in state.peers){
+          var p=state.peers[s];
+          if (!p.present||!state.peer) continue;
+          try{
+            var call=state.peer.call(peerId(state.code,p.slot),stream,{
+              metadata:{name:state.myName,slot:state.mySlot,room:state.code,kind:"screen"}
+            });
+            if (call) state.screenCalls.push(call);
+          }catch(e){}
+        }
+        broadcast({t:"screen-start",name:state.myName});
+        toast("شاشتك بتتشارك مع الأوضة");
+      })
+      .catch(function(){ toast("مشاركة الشاشة اتلغت أو مش مسموحة"); });
+    });
+  })();
+  function showScreen(stream, who){
+    var v=$("screenVideo");
+    v.srcObject=stream;
+    $("screenVideoWrap").hidden=false;
+    $("screenWho").textContent=who;
+    var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){});
+  }
+  function hideScreen(){
+    var v=$("screenVideo");
+    try{ v.srcObject=null; }catch(e){}
+    $("screenVideoWrap").hidden=true;
+  }
+  function stopScreenShare(){
+    if (state.screenStream){
+      state.screenStream.getTracks().forEach(function(t){t.stop();});
+      state.screenStream=null;
+    }
+    state.screenCalls.forEach(function(c){ try{c.close();}catch(e){} });
+    state.screenCalls=[];
+    $("screenBtn").querySelector("span").textContent="شارك شاشتك";
+    hideScreen();
+    broadcast({t:"screen-stop"});
+  }
+
+  /* ---------- host tools ---------- */
+  $("muteAllBtn").addEventListener("click", function(){
+    broadcast({t:"mute-request"});
+    toast("بعتنا طلب كتم للكل");
+  });
 
   /* ---------- peer mesh ---------- */
   function getParticipant(slot, name){
-    var p = state.peers[slot];
+    var p=state.peers[slot];
     if (!p){
-      p = state.peers[slot] = {
-        slot:slot, name:name||"لاعب", present:false, muted:false, speaking:false,
-        hasAudio:false, dataConn:null, call:null, audioEl:null, analyser:null
+      p=state.peers[slot]={
+        slot:slot,name:name||"لاعب",color:COLORS[slot%COLORS.length],
+        present:false,muted:false,speaking:false,hasAudio:false,
+        channel:"main",ready:false,volume:1,quality:null,stream:null,
+        dataConn:null,call:null,screenCall:null,audioEl:null,analyser:null,lastSeen:0
       };
     }
-    if (name) p.name = name;
+    if (name) p.name=name;
     return p;
   }
   function helloMsg(){
-    var known = [state.mySlot];
+    var known=[state.mySlot];
     for (var s in state.peers) if (state.peers[s].present) known.push(Number(s));
-    return { t:"hello", name:state.myName, slot:state.mySlot, muted:state.muted, peers:known };
+    return {t:"hello",name:state.myName,slot:state.mySlot,color:state.myColor,
+            muted:effectiveMuted(),channel:state.channel,ready:state.ready,
+            passHash:state.passHash,peers:known,
+            timer:{running:state.timer.running,startEpoch:state.timer.startEpoch,elapsed:state.timer.elapsed}};
   }
   function broadcast(msg){
     for (var s in state.peers){
-      var c = state.peers[s].dataConn;
-      if (c && c.open){ try{ c.send(msg); }catch(e){} }
+      var c=state.peers[s].dataConn;
+      if (c&&c.open){ try{c.send(msg);}catch(e){} }
     }
+  }
+  function sendTo(slot,msg){
+    var p=state.peers[slot];
+    if (p&&p.dataConn&&p.dataConn.open){ try{p.dataConn.send(msg);}catch(e){} }
   }
   function maybeCall(slot){
-    // Deterministic rule: lower slot calls higher slot (prevents double calls).
-    if (!state.inRoom || state.mySlot < 0 || state.mySlot > slot) return;
-    var p = state.peers[slot];
-    if (!p || !p.present || p.call || !state.localStream || !state.peer) return;
+    if (!state.inRoom||state.mySlot<0||state.mySlot>slot) return;
+    var p=state.peers[slot];
+    if (!p||!p.present||p.call||!state.sendStream||!state.peer) return;
     try{
-      var call = state.peer.call(peerId(state.code, slot), state.localStream, {
-        metadata:{ name:state.myName, slot:state.mySlot, room:state.code }
+      var call=state.peer.call(peerId(state.code,slot),state.sendStream,{
+        metadata:{name:state.myName,slot:state.mySlot,room:state.code,kind:"audio"}
       });
-      if (call) setupCall(call, slot, p.name, true);
-    }catch(e){ /* discovery timer will retry */ }
+      if (call) setupCall(call,slot,p.name);
+    }catch(e){}
   }
-  function setupCall(call, slot, name, outgoing){
-    var p = getParticipant(slot, name);
-    if (p.call && p.call !== call){
-      // Keep the existing call; drop the duplicate.
-      try{ call.close(); }catch(e){}
-      return;
-    }
-    p.call = call;
-    p.present = true;
-    call.on("stream", function(remoteStream){
-      p.hasAudio = true;
+  function watchIce(call,p){
+    var pc=call.peerConnection;
+    if (!pc) return;
+    pc.oniceconnectionstatechange=function(){
+      var st=pc.iceConnectionState;
+      if (st==="failed"||st==="disconnected"){
+        setStatus("بيرجع يتصل…","bad");
+        setTimeout(function(){
+          if (!state.inRoom||state.leaving) return;
+          if (pc.iceConnectionState==="failed"||pc.iceConnectionState==="disconnected"){
+            if (p.call===call){ try{call.close();}catch(e){} p.call=null; p.hasAudio=false; }
+            if (state.mySlot<p.slot) maybeCall(p.slot);
+            else sendTo(p.slot,{t:"recall"});
+            renderPlayers();
+          }
+        },2500);
+      } else if (st==="connected"||st==="completed"){
+        state.reconnecting=false; state.reconnectAttempts=0;
+        renderPlayers();
+      }
+    };
+  }
+  function setupCall(call,slot,name){
+    var p=getParticipant(slot,name);
+    if (p.call&&p.call!==call){ try{call.close();}catch(e){} return; }
+    p.call=call; p.present=true; p.lastSeen=Date.now();
+    watchIce(call,p);
+    call.on("stream",function(remoteStream){
+      p.hasAudio=true; p.stream=remoteStream; p.lastSeen=Date.now();
       if (!p.audioEl){
-        p.audioEl = document.createElement("audio");
-        p.audioEl.autoplay = true;
+        p.audioEl=document.createElement("audio");
+        p.audioEl.autoplay=true;
         p.audioEl.setAttribute("playsinline","");
         audioBin.appendChild(p.audioEl);
       }
-      p.audioEl.srcObject = remoteStream;
-      p.audioEl.muted = !state.speakerOn;
-      var pr = p.audioEl.play();
-      if (pr && pr.catch) pr.catch(function(){
-        toast("دوس زرار السماعة عشان صوت صحابك يشتغل");
-      });
-      p.analyser = makeAnalyser(remoteStream);
+      p.audioEl.srcObject=remoteStream;
+      applyAudioRouting();
+      var pr=p.audioEl.play();
+      if (pr&&pr.catch) pr.catch(function(){ toast("دوس زرار السماعة عشان صوت صحابك يشتغل"); });
+      p.analyser=makeAnalyser(remoteStream);
+      if (state.recording) ensureMix();
+      applyBitrate();
       renderPlayers();
     });
-    var onGone = function(){
-      if (p.call === call) p.call = null;
-      p.hasAudio = false;
-      p.speaking = false;
-      if (p.audioEl){ try{ p.audioEl.srcObject = null; }catch(e){} }
+    var onGone=function(){
+      if (p.call===call) p.call=null;
+      p.hasAudio=false; p.speaking=false; p.stream=null;
+      if (p.audioEl){ try{p.audioEl.srcObject=null;}catch(e){} }
       checkParticipantGone(p);
-      renderPlayers();
+      renderPlayers(); applyAudioRouting();
     };
-    call.on("close", onGone);
-    call.on("error", onGone);
+    call.on("close",onGone);
+    call.on("error",onGone);
     renderPlayers();
   }
+  function dropParticipant(p){
+    if (p.call){ try{p.call.close();}catch(e){} p.call=null; }
+    if (p.dataConn){ try{p.dataConn.close();}catch(e){} p.dataConn=null; }
+    if (p.audioEl){ p.audioEl.remove(); p.audioEl=null; }
+    p.present=false; p.hasAudio=false; p.speaking=false; p.analyser=null; p.stream=null;
+  }
   function checkParticipantGone(p){
-    var dataOpen = p.dataConn && p.dataConn.open;
-    if (!dataOpen && !p.call && p.present){
-      p.present = false;
-      p.muted = false;
-      if (p.audioEl){ p.audioEl.remove(); p.audioEl = null; }
-      p.analyser = null;
+    var dataOpen=p.dataConn&&p.dataConn.open;
+    if (!dataOpen&&!p.call&&p.present){
+      p.present=false; p.muted=false; p.ready=false;
+      if (p.audioEl){ p.audioEl.remove(); p.audioEl=null; }
+      p.analyser=null;
     }
   }
-  function registerDataConn(slot, conn, initiatorSlot, name){
-    var p = getParticipant(slot, name);
-    if (p.dataConn && p.dataConn !== conn){
-      // Two data connections raced: keep the one started by the lower slot.
-      var existingInitiator = p.dataConn._initiator;
-      if (existingInitiator <= initiatorSlot){
-        try{ conn.close(); }catch(e){}
-        return false;
-      }
-      try{ p.dataConn.close(); }catch(e){}
+  function registerDataConn(slot,conn,initiatorSlot,name){
+    var p=getParticipant(slot,name);
+    if (p.dataConn&&p.dataConn!==conn){
+      if (p.dataConn._initiator<=initiatorSlot){ try{conn.close();}catch(e){} return false; }
+      try{p.dataConn.close();}catch(e){}
     }
-    conn._initiator = initiatorSlot;
-    p.dataConn = conn;
-
-    var openTimeout = setTimeout(function(){
-      if (!conn.open && p.dataConn === conn){
-        p.dataConn = null;
-        try{ conn.close(); }catch(e){}
+    conn._initiator=initiatorSlot;
+    p.dataConn=conn;
+    var openTimeout=setTimeout(function(){
+      if (!conn.open&&p.dataConn===conn){
+        p.dataConn=null;
+        try{conn.close();}catch(e){}
         checkParticipantGone(p);
       }
-    }, 8000);
-
-    conn.on("open", function(){
+    },8000);
+    conn.on("open",function(){
       clearTimeout(openTimeout);
-      p.present = true;
-      try{ conn.send(helloMsg()); }catch(e){}
+      p.present=true; p.lastSeen=Date.now();
+      try{conn.send(helloMsg());}catch(e){}
       maybeCall(slot);
       renderPlayers();
     });
-    conn.on("data", function(msg){
-      if (!msg || typeof msg !== "object") return;
-      if (msg.t === "hello"){
-        p.present = true;
-        if (msg.name) p.name = String(msg.name).slice(0,20);
-        p.muted = !!msg.muted;
-        if (Array.isArray(msg.peers)){
-          msg.peers.forEach(function(other){
-            other = Number(other);
-            if (other >= 0 && other < MAX_PLAYERS && other !== state.mySlot){
-              connectData(other);
-            }
-          });
-        }
-        maybeCall(slot);
-        renderPlayers();
-      } else if (msg.t === "mute"){
-        p.muted = !!msg.muted;
-        renderPlayers();
-      } else if (msg.t === "bye"){
-        p.present = false;
-        if (p.call){ try{ p.call.close(); }catch(e){} p.call = null; }
-        if (p.audioEl){ p.audioEl.remove(); p.audioEl = null; }
-        p.hasAudio = false; p.speaking = false; p.analyser = null;
-        renderPlayers();
-      }
+    conn.on("data",function(msg){
+      p.lastSeen=Date.now();
+      if (!msg||typeof msg!=="object") return;
+      handleData(p,msg);
     });
-    var onClose = function(){
+    var onClose=function(){
       clearTimeout(openTimeout);
-      if (p.dataConn === conn) p.dataConn = null;
+      if (p.dataConn===conn) p.dataConn=null;
       checkParticipantGone(p);
       renderPlayers();
     };
-    conn.on("close", onClose);
-    conn.on("error", onClose);
+    conn.on("close",onClose);
+    conn.on("error",onClose);
     return true;
   }
+  function handleData(p,msg){
+    if (msg.t==="hello"){
+      // password gate: host enforces its own password; others enforce the
+      // room hash they learned from the host after being accepted
+      var expectedHash = isHost() ? state.passHash : state.roomPassHash;
+      if (expectedHash && msg.passHash!==expectedHash){
+        sendTo(p.slot,{t:"authfail"});
+        setTimeout(function(){ dropParticipant(p); renderPlayers(); },300);
+        return;
+      }
+      var wasPresent=p.present&&p.hasAudio;
+      p.present=true;
+      if (msg.name) p.name=String(msg.name).slice(0,20);
+      if (msg.color&&COLORS.indexOf(msg.color)>=0) p.color=msg.color;
+      p.muted=!!msg.muted;
+      if (CHANNELS[msg.channel]) p.channel=msg.channel;
+      p.ready=!!msg.ready;
+      if (msg.timer&&typeof msg.timer.elapsed==="number"){
+        var incoming=msg.timer.elapsed+(msg.timer.running?(Date.now()-msg.timer.startEpoch)/1000:0);
+        if (incoming>timerSeconds()+1||(!state.timer.running&&state.timer.elapsed===0&&incoming>0)){
+          state.timer={running:!!msg.timer.running,startEpoch:msg.timer.startEpoch||0,elapsed:msg.timer.elapsed||0};
+          updateClock();
+        }
+      }
+      sendTo(p.slot,{t:"authok",passHash:expectedHash});
+      if (Array.isArray(msg.peers)){
+        msg.peers.forEach(function(other){
+          other=Number(other);
+          if (other>=0&&other<MAX_PLAYERS&&other!==state.mySlot) connectData(other);
+        });
+      }
+      maybeCall(p.slot);
+      if (!wasPresent) toast(p.name+" دخل الأوضة");
+      renderPlayers(); applyAudioRouting();
+    }
+    else if (msg.t==="authok"){
+      if (p.slot===0){
+        state.roomPassHash=msg.passHash||"";
+        if (!msg.passHash&&state.password){
+          // room has no password; drop the one I typed so invites stay clean
+          state.password=""; state.passHash="";
+          passNote.hidden=true;
+          whatsappBtn.href="https://wa.me/?text="+encodeURIComponent(inviteText());
+        }
+      } else if (msg.passHash&&!state.roomPassHash) state.roomPassHash=msg.passHash;
+      if (msg.passHash) passNote.hidden=false;
+    }
+    else if (msg.t==="authfail"){
+      toast("كلمة سر الأوضة غلط — اتأكد منها وادخل تاني");
+      leaveRoom(true);
+      showError("كلمة سر الأوضة غلط. اكتب كلمة السر الصح وادخل تاني، أو اسأل صاحب الأوضة عليها.");
+    }
+    else if (msg.t==="mute"){ p.muted=!!msg.muted; renderPlayers(); }
+    else if (msg.t==="profile"){
+      if (msg.color&&COLORS.indexOf(msg.color)>=0) p.color=msg.color;
+      renderPlayers();
+    }
+    else if (msg.t==="channel"){
+      if (CHANNELS[msg.channel]) p.channel=msg.channel;
+      renderPlayers(); applyAudioRouting();
+    }
+    else if (msg.t==="ready"){ p.ready=!!msg.ready; renderPlayers(); }
+    else if (msg.t==="chat"){
+      addChat(String(msg.name||p.name).slice(0,20),String(msg.text||"").slice(0,300),
+              msg.kind==="caption"?"caption":"",false);
+    }
+    else if (msg.t==="callout"){
+      var text=String(msg.text||"").slice(0,80);
+      addChat(String(msg.name||p.name).slice(0,20),text,"callout",false);
+      speakArabic(text);
+      toast(p.name+": "+text);
+    }
+    else if (msg.t==="sound"){ playSound(String(msg.id||"")); }
+    else if (msg.t==="timer"){
+      state.timer={running:!!msg.running,startEpoch:msg.startEpoch||0,elapsed:msg.elapsed||0};
+      if (!state.timer.running) $("timerBtn").querySelector("span").textContent="ابدأ المؤقّت";
+      updateClock();
+    }
+    else if (msg.t==="mute-request"){
+      if (state.pttMode){ state.pttHeld=false; }
+      else state.muted=true;
+      applyMic();
+      toast("القائد قفل مايكك");
+    }
+    else if (msg.t==="move"){
+      if (p.slot===0&&CHANNELS[msg.channel]){
+        setChannel(msg.channel,true);
+        toast("القائد نقلك لقناة "+CHANNELS[msg.channel]);
+      }
+    }
+    else if (msg.t==="kick"){
+      if (p.slot===0){
+        toast("القائد طردك من الأوضة");
+        leaveRoom(true);
+        showError("القائد طردك من الأوضة.");
+      }
+    }
+    else if (msg.t==="recall"){
+      if (p.call){ try{p.call.close();}catch(e){} p.call=null; p.hasAudio=false; }
+      setTimeout(function(){ maybeCall(p.slot); },400);
+    }
+    else if (msg.t==="screen-start"){ toast((msg.name||p.name)+" بيشارك شاشته"); }
+    else if (msg.t==="screen-stop"){ hideScreen(); }
+    else if (msg.t==="ping"){ sendTo(p.slot,{t:"pong"}); }
+    else if (msg.t==="pong"){ /* lastSeen already updated */ }
+    else if (msg.t==="bye"){
+      dropParticipant(p);
+      toast(p.name+" خرج من الأوضة");
+      renderPlayers(); applyAudioRouting();
+    }
+  }
   function connectData(slot){
-    if (!state.inRoom || !state.peer || slot === state.mySlot) return;
-    var p = getParticipant(slot);
-    if (p.dataConn) return; // open or connecting
+    if (!state.inRoom||!state.peer||slot===state.mySlot) return;
+    var p=getParticipant(slot);
+    if (p.dataConn) return;
     var conn;
     try{
-      conn = state.peer.connect(peerId(state.code, slot), {
+      conn=state.peer.connect(peerId(state.code,slot),{
         reliable:true,
-        metadata:{ name:state.myName, slot:state.mySlot, room:state.code }
+        metadata:{name:state.myName,slot:state.mySlot,room:state.code}
       });
     }catch(e){ return; }
-    if (conn) registerDataConn(slot, conn, state.mySlot);
+    if (conn) registerDataConn(slot,conn,state.mySlot);
   }
   function discoveryRound(){
-    if (!state.inRoom) return;
-    for (var slot=0; slot<MAX_PLAYERS; slot++){
-      if (slot === state.mySlot) continue;
-      var p = state.peers[slot];
-      if (!p || !p.dataConn) connectData(slot);
-      else if (p.present && p.dataConn.open && !p.call) maybeCall(slot);
+    if (!state.inRoom||state.reconnecting) return;
+    for (var slot=0;slot<MAX_PLAYERS;slot++){
+      if (slot===state.mySlot) continue;
+      var p=state.peers[slot];
+      if (!p||!p.dataConn) connectData(slot);
+      else if (p.present&&p.dataConn.open&&!p.call) maybeCall(slot);
     }
+  }
+  function heartbeatRound(){
+    if (!state.inRoom) return;
+    var now=Date.now();
+    for (var s in state.peers){
+      var p=state.peers[s];
+      if (!p.present||!p.dataConn||!p.dataConn.open) continue;
+      sendTo(p.slot,{t:"ping"});
+      if (p.lastSeen&&now-p.lastSeen>20000){
+        // silent for too long: rebuild this link
+        p.lastSeen=now;
+        setStatus("بيرجع يتصل…","bad");
+        if (p.call){ try{p.call.close();}catch(e){} p.call=null; p.hasAudio=false; }
+        if (p.dataConn){ try{p.dataConn.close();}catch(e){} p.dataConn=null; }
+        setTimeout((function(slot){ return function(){ connectData(slot); }; })(p.slot),600);
+        renderPlayers();
+      }
+    }
+  }
+  function qualityRound(){
+    if (!state.inRoom) return;
+    var any=false;
+    for (var s in state.peers){
+      (function(p){
+        var pc=p.call&&p.call.peerConnection;
+        if (!p.present||!pc||!pc.getStats) return;
+        pc.getStats().then(function(stats){
+          var rtt=null,jitter=null,lost=0,received=0;
+          stats.forEach(function(r){
+            if (r.type==="candidate-pair"&&(r.state==="succeeded"||r.nominated)&&r.currentRoundTripTime!=null)
+              rtt=Math.round(r.currentRoundTripTime*1000);
+            if (r.type==="inbound-rtp"&&r.kind==="audio"){
+              if (r.jitter!=null) jitter=r.jitter*1000;
+              lost=r.packetsLost||0; received=r.packetsReceived||0;
+            }
+            if (r.type==="remote-inbound-rtp"&&r.roundTripTime!=null&&rtt==null)
+              rtt=Math.round(r.roundTripTime*1000);
+          });
+          var lossPct=(lost+received)>0?(lost/(lost+received))*100:0;
+          var score=4;
+          if (rtt!=null){ if(rtt>350)score=1; else if(rtt>200)score=2; else if(rtt>110)score=3; }
+          if (jitter!=null&&jitter>60) score=Math.min(score,2);
+          else if (jitter!=null&&jitter>30) score=Math.min(score,3);
+          if (lossPct>8) score=Math.min(score,1);
+          else if (lossPct>3) score=Math.min(score,2);
+          var label=score>=4?"ممتاز":score===3?"كويس":score===2?"متوسط":"ضعيف";
+          var prev=p.quality;
+          p.quality={bars:score,label:label,rtt:rtt};
+          if (!prev||prev.bars!==score||prev.rtt!==rtt) renderPlayers();
+        }).catch(function(){});
+      })(state.peers[s]);
+      any=true;
+    }
+    return any;
   }
 
   function attachPeerHandlers(peer){
-    peer.on("connection", function(conn){
-      var meta = conn.metadata || {};
-      var slot = Number(meta.slot);
-      if (!(slot >= 0 && slot < MAX_PLAYERS) || slot === state.mySlot) { try{conn.close();}catch(e){} return; }
-      registerDataConn(slot, conn, slot, meta.name ? String(meta.name).slice(0,20) : undefined);
+    peer.on("connection",function(conn){
+      var meta=conn.metadata||{};
+      var slot=Number(meta.slot);
+      if (!(slot>=0&&slot<MAX_PLAYERS)||slot===state.mySlot){ try{conn.close();}catch(e){} return; }
+      registerDataConn(slot,conn,slot,meta.name?String(meta.name).slice(0,20):undefined);
     });
-    peer.on("call", function(call){
-      var meta = call.metadata || {};
-      var slot = Number(meta.slot);
-      if (!(slot >= 0 && slot < MAX_PLAYERS) || slot === state.mySlot || !state.localStream){
-        try{ call.close(); }catch(e){}
+    peer.on("call",function(call){
+      var meta=call.metadata||{};
+      var slot=Number(meta.slot);
+      if (!(slot>=0&&slot<MAX_PLAYERS)||slot===state.mySlot){ try{call.close();}catch(e){} return; }
+      var p=getParticipant(slot,meta.name?String(meta.name).slice(0,20):undefined);
+      if (meta.kind==="screen"){
+        if (p.screenCall){ try{p.screenCall.close();}catch(e){} }
+        p.screenCall=call;
+        try{ call.answer(); }catch(e){ return; }
+        call.on("stream",function(stream){
+          showScreen(stream,"شاشة "+p.name);
+          document.querySelector('[data-tab="settings"]').click();
+        });
+        call.on("close",function(){ if(p.screenCall===call)p.screenCall=null; hideScreen(); });
         return;
       }
-      var p = getParticipant(slot, meta.name ? String(meta.name).slice(0,20) : undefined);
-      if (p.call){ try{ call.close(); }catch(e){} return; }
-      try{ call.answer(state.localStream); }catch(e){ return; }
-      setupCall(call, slot, p.name, false);
+      if (!state.sendStream){ try{call.close();}catch(e){} return; }
+      if (p.call){ try{call.close();}catch(e){} return; }
+      try{ call.answer(state.sendStream); }catch(e){ return; }
+      setupCall(call,slot,p.name);
+      setTimeout(applyBitrate,800);
     });
-    peer.on("disconnected", function(){
-      if (state.leaving || !state.inRoom) return;
-      setStatus("الاتصال اتقطع — بنحاول نرجّعه…", "bad");
-      setTimeout(function(){
-        if (!state.leaving && state.peer && state.peer.disconnected){
-          try{ state.peer.reconnect(); }catch(e){}
+    peer.on("disconnected",function(){
+      if (state.leaving||!state.inRoom) return;
+      scheduleReconnect();
+    });
+    peer.on("error",function(err){
+      if (err&&(err.type==="peer-unavailable"||err.type==="unavailable-id")) return;
+      if (state.inRoom&&!state.leaving&&(err.type==="network"||err.type==="server-error"||err.type==="socket-error"))
+        scheduleReconnect();
+    });
+  }
+  function makePeer(slot){
+    var peer=new Peer(peerId(state.code,slot),{
+      debug:0,
+      config:{iceServers:ICE_SERVERS,iceCandidatePoolSize:4}
+    });
+    state.peer=peer;
+    attachPeerHandlers(peer);
+    return peer;
+  }
+  function claimSlot(slot){
+    return new Promise(function(resolve,reject){
+      if (slot>=MAX_PLAYERS){ reject({type:"full"}); return; }
+      var peer;
+      try{ peer=makePeer(slot); }catch(e){ reject({type:"network"}); return; }
+      var settled=false;
+      var timer=setTimeout(function(){
+        if(settled)return; settled=true;
+        try{peer.destroy();}catch(e){}
+        reject({type:"network"});
+      },15000);
+      peer.on("open",function(){
+        if(settled)return; settled=true; clearTimeout(timer); resolve(slot);
+      });
+      peer.on("error",function(err){
+        if(settled)return;
+        if (err&&err.type==="unavailable-id"){
+          settled=true; clearTimeout(timer);
+          try{peer.destroy();}catch(e){}
+          claimSlot(slot+1).then(resolve,reject);
+        } else if (err&&["network","server-error","socket-error","browser-incompatible"].indexOf(err.type)>=0){
+          settled=true; clearTimeout(timer);
+          try{peer.destroy();}catch(e){}
+          reject({type:"network"});
         }
-      }, 1200);
+      });
     });
-    peer.on("error", function(err){
-      // peer-unavailable = empty slot during discovery; expected, stay quiet.
-      if (err && err.type === "peer-unavailable") return;
-      if (err && err.type === "unavailable-id") return; // handled during slot claim
-      if (state.inRoom && !state.leaving){
-        setStatus("في مشكلة في الاتصال — بنحاول تاني…", "bad");
+  }
+  /* auto-reconnect: same room, same slot, backoff, mic state restored */
+  function scheduleReconnect(){
+    if (!state.inRoom||state.leaving||state.reconnecting) return;
+    state.reconnecting=true;
+    setStatus("بيرجع يتصل…","bad");
+    var attempt=function(){
+      if (!state.inRoom||state.leaving){ state.reconnecting=false; return; }
+      state.reconnectAttempts++;
+      var peer=state.peer;
+      var done=function(ok){
+        if (ok){
+          state.reconnecting=false; state.reconnectAttempts=0;
+          // rebuild links; mic/channel/ready state rides along in hello
+          for (var s in state.peers){
+            var p=state.peers[s];
+            if (p.dataConn){ try{p.dataConn.close();}catch(e){} p.dataConn=null; }
+            if (p.call){ try{p.call.close();}catch(e){} p.call=null; p.hasAudio=false; }
+          }
+          applyMic();
+          discoveryRound();
+          toast("رجعنا اتصلنا بالأوضة");
+          renderPlayers();
+        } else {
+          var wait=Math.min(15000,1200*Math.pow(1.7,state.reconnectAttempts));
+          state.reconnectTimer=setTimeout(attempt,wait);
+        }
+      };
+      if (peer&&peer.disconnected&&!peer.destroyed){
+        var opened=false;
+        var onOpen=function(){ if(!opened){opened=true;done(true);} };
+        peer.once("open",onOpen);
+        try{ peer.reconnect(); }catch(e){}
+        setTimeout(function(){
+          if (!opened){
+            opened=true;
+            // signaling reconnect failed: recreate peer on same slot
+            try{peer.destroy();}catch(e){}
+            recreatePeer(done);
+          }
+        },6000);
+      } else {
+        recreatePeer(done);
+      }
+    };
+    state.reconnectTimer=setTimeout(attempt,800);
+  }
+  function recreatePeer(done){
+    var peer;
+    try{ peer=makePeer(state.mySlot); }catch(e){ done(false); return; }
+    var settled=false;
+    var timer=setTimeout(function(){
+      if(settled)return; settled=true;
+      try{peer.destroy();}catch(e){} done(false);
+    },12000);
+    peer.on("open",function(){
+      if(settled)return; settled=true; clearTimeout(timer); done(true);
+    });
+    peer.on("error",function(err){
+      if(settled)return;
+      if (err&&(err.type==="unavailable-id"||err.type==="network"||err.type==="server-error")){
+        settled=true; clearTimeout(timer);
+        try{peer.destroy();}catch(e){} done(false);
       }
     });
   }
-
-  function claimSlot(code, slot){
-    return new Promise(function(resolve, reject){
-      if (slot >= MAX_PLAYERS){ reject({ type:"full" }); return; }
-      var peer;
-      try{
-        peer = new Peer(peerId(code, slot), {
-          debug:0,
-          config:{ iceServers: ICE_SERVERS, iceCandidatePoolSize: 4 }
-        });
-      }catch(e){ reject({ type:"network" }); return; }
-      state.peer = peer;
-      attachPeerHandlers(peer);
-      var settled = false;
-      var timer = setTimeout(function(){
-        if (settled) return;
-        settled = true;
-        try{ peer.destroy(); }catch(e){}
-        reject({ type:"network" });
-      }, 15000);
-      peer.on("open", function(){
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve(slot);
-      });
-      peer.on("error", function(err){
-        if (settled) return;
-        if (err && err.type === "unavailable-id"){
-          settled = true;
-          clearTimeout(timer);
-          try{ peer.destroy(); }catch(e){}
-          claimSlot(code, slot+1).then(resolve, reject);
-        } else if (err && (err.type === "network" || err.type === "server-error" || err.type === "socket-error" || err.type === "browser-incompatible")){
-          settled = true;
-          clearTimeout(timer);
-          try{ peer.destroy(); }catch(e){}
-          reject({ type:"network" });
-        }
-      });
+  window.addEventListener("online",function(){
+    if (state.inRoom&&!state.leaving){ toast("النت رجع — بنرجع نتصل"); scheduleReconnect(); discoveryRound(); }
+  });
+  window.addEventListener("offline",function(){
+    if (state.inRoom) setStatus("النت قطع — بيرجع يتصل…","bad");
+  });
+  if (navigator.connection&&navigator.connection.addEventListener){
+    navigator.connection.addEventListener("change",function(){
+      if (state.inRoom&&!state.leaving) setTimeout(discoveryRound,1200);
     });
   }
 
@@ -780,253 +2009,421 @@
   function requestWakeLock(){
     if (!("wakeLock" in navigator)) return;
     navigator.wakeLock.request("screen").then(function(lock){
-      state.wakeLock = lock;
-    }).catch(function(){ /* not critical */ });
+      state.wakeLock=lock;
+    }).catch(function(){});
   }
   function releaseWakeLock(){
-    if (state.wakeLock){ try{ state.wakeLock.release(); }catch(e){} state.wakeLock = null; }
+    if (state.wakeLock){ try{state.wakeLock.release();}catch(e){} state.wakeLock=null; }
   }
-  document.addEventListener("visibilitychange", function(){
-    if (document.visibilityState === "visible" && state.inRoom){
+  document.addEventListener("visibilitychange",function(){
+    if (document.visibilityState==="visible"&&state.inRoom){
       requestWakeLock();
       discoveryRound();
-      if (state.audioCtx && state.audioCtx.state === "suspended"){
+      if (state.audioCtx&&state.audioCtx.state==="suspended")
         state.audioCtx.resume().catch(function(){});
-      }
     }
   });
 
   /* ---------- join / leave ---------- */
-  function micErrorMessage(err){
-    var name = err && err.name;
-    if (name === "NotAllowedError" || name === "SecurityError"){
-      return "المايك مقفول. اسمح للمتصفح باستخدام المايك (من إعدادات الموقع أو إعدادات الآيفون ← سفاري ← الميكروفون) وبعدين جرّب تاني.";
-    }
-    if (name === "NotFoundError" || name === "DevicesNotFoundError"){
-      return "مش لاقي مايك على الجهاز ده. وصّل سماعات بمايك وجرّب تاني.";
-    }
-    if (name === "NotReadableError" || name === "TrackStartError"){
-      return "المايك مشغول في تطبيق تاني. اقفل أي مكالمة شغالة وجرّب تاني.";
-    }
-    return "معرفناش نشغّل المايك. اتأكد إنك سامح بيه وجرّب تاني.";
+  function setBusy(btn,busyText){
+    btn.innerHTML='<span class="spin"></span><span>'+busyText+'</span>';
+    btn.disabled=true;
   }
-
+  var CREATE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>';
+  var JOIN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>';
+  function restoreButtons(){
+    createBtn.innerHTML=CREATE_SVG+"<span>اعمل أوضة جديدة وادخل</span>";
+    createBtn.disabled=false;
+    joinBtn.innerHTML=JOIN_SVG+"<span>ادخل</span>";
+    joinBtn.disabled=false;
+  }
   function cleanupSession(){
-    clearInterval(state.discoveryTimer);
-    clearInterval(state.speakTimer);
-    state.discoveryTimer = state.speakTimer = null;
-    for (var s in state.peers){
-      var p = state.peers[s];
-      if (p.call){ try{ p.call.close(); }catch(e){} }
-      if (p.dataConn){ try{ p.dataConn.close(); }catch(e){} }
-      if (p.audioEl) p.audioEl.remove();
+    [state.discoveryTimer,state.speakTimer,state.heartbeatTimer,state.qualityTimer,state.clockTimer]
+      .forEach(function(t){ clearInterval(t); });
+    clearTimeout(state.reconnectTimer);
+    clearTimeout(state.recRestartTimer);
+    stopCaptions();
+    if (state.recording){
+      state.recording=false;
+      if (state.recorder&&state.recorder.state!=="inactive"){ try{state.recorder.stop();}catch(e){} }
+      $("recordBtn").querySelector("span").textContent="ابدأ حفظ آخر ٣٠ ثانية";
     }
-    state.peers = {};
-    if (state.peer){ try{ state.peer.destroy(); }catch(e){} state.peer = null; }
+    if (state.screenStream){
+      state.screenStream.getTracks().forEach(function(t){t.stop();});
+      state.screenStream=null;
+    }
+    state.screenCalls.forEach(function(c){ try{c.close();}catch(e){} });
+    state.screenCalls=[];
+    hideScreen();
+    for (var s in state.peers) dropParticipant(state.peers[s]);
+    state.peers={};
+    if (state.peer){ try{state.peer.destroy();}catch(e){} state.peer=null; }
     if (state.localStream){
-      state.localStream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} });
-      state.localStream = null;
+      state.localStream.getTracks().forEach(function(t){ try{t.stop();}catch(e){} });
+      state.localStream=null;
     }
-    state.localAnalyser = null;
-    state.selfSpeaking = false;
+    state.sendStream=null; state.localAnalyser=null; state.gateGain=null;
+    state.mixDest=null; state.mixSources={};
+    state.selfSpeaking=false; state.reconnecting=false; state.reconnectAttempts=0;
+    exitMini();
     releaseWakeLock();
   }
-
-  function joinRoom(code, btn){
-    if (state.joining || state.inRoom) return;
+  function joinRoom(code,btn,isCreate){
+    if (state.joining||state.inRoom) return;
     showError("");
-    if (typeof Peer === "undefined"){
+    if (typeof Peer==="undefined"){
       showError("الاتصال مش جاهز دلوقتي. اتأكد إن النت شغال وحدّث الصفحة وجرّب تاني.");
       return;
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    if (!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
       showError("المتصفح ده مش داعم المايك هنا. افتح اللينك في سفاري أو كروم على الموبايل.");
       return;
     }
-    state.myName = (nameInput.value || "").trim().slice(0,20) || "لاعب";
-    state.code = code;
-    state.joining = true;
-    state.leaving = false;
-    createBtn.disabled = true; joinBtn.disabled = true;
-    setBusy(btn, true, "بيجهّز المايك…");
+    state.myName=(nameInput.value||"").trim().slice(0,20)||"لاعب";
+    store("name",state.myName);
+    state.code=code;
+    state.password=(passInput.value||"").trim().slice(0,24);
+    state.passHash=hashPass(state.password); state.roomPassHash="";
+    state.includePassInInvite=!!includePass.checked;
+    state.joining=true; state.leaving=false;
+    createBtn.disabled=true; joinBtn.disabled=true;
+    setBusy(btn,"بيجهّز المايك…");
 
-    var constraints = { audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true }, video:false };
+    var constraints={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false};
     navigator.mediaDevices.getUserMedia(constraints)
       .catch(function(err){
-        if (err && (err.name === "OverconstrainedError" || err.name === "ConstraintNotSatisfiedError")){
-          return navigator.mediaDevices.getUserMedia({ audio:true, video:false });
-        }
+        if (err&&(err.name==="OverconstrainedError"||err.name==="ConstraintNotSatisfiedError"))
+          return navigator.mediaDevices.getUserMedia({audio:true,video:false});
         throw err;
       })
       .then(function(stream){
-        state.localStream = stream;
-        setBusy(btn, true, "بيتصل بالأوضة…");
-        // Audio context for speaking detection (created on user gesture).
+        state.localStream=stream;
+        setBusy(btn,"بيتصل بالأوضة…");
+        ensureAudioCtx();
+        state.localAnalyser=makeAnalyser(stream);
+        // processed send stream through a gain node (noise gate lives here)
+        state.sendStream=stream;
         try{
-          var AC = window.AudioContext || window.webkitAudioContext;
-          if (AC){
-            if (!state.audioCtx) state.audioCtx = new AC();
-            if (state.audioCtx.state === "suspended") state.audioCtx.resume().catch(function(){});
+          var ctx=state.audioCtx;
+          if (ctx){
+            var src=ctx.createMediaStreamSource(stream);
+            var gain=ctx.createGain(); gain.gain.value=1;
+            var dest=ctx.createMediaStreamDestination();
+            src.connect(gain); gain.connect(dest);
+            state.gateGain=gain;
+            state.sendStream=dest.stream;
           }
-        }catch(e){ /* speaking indicator just won't light */ }
-        state.localAnalyser = makeAnalyser(stream);
+        }catch(e){ state.sendStream=stream; }
         stream.getAudioTracks().forEach(function(t){
-          t.addEventListener("ended", function(){
+          t.addEventListener("ended",function(){
             if (state.inRoom) toast("المايك وقف — اخرج وادخل تاني");
           });
         });
-        return claimSlot(code, 0);
+        return claimSlot(0);
       })
       .then(function(slot){
-        state.mySlot = slot;
-        state.inRoom = true;
-        state.joining = false;
-        state.muted = false;
-        state.speakerOn = true;
-        updateMuteUI(); updateSpeakerUI();
-
+        state.mySlot=slot;
+        state.inRoom=true; state.joining=false;
+        state.muted=false; state.pttHeld=false; state.speakerOn=true;
+        state.ready=false; state.channel="main"; state.unread=0;
+        chatBadge.hidden=true;
+        store("lastRoom",code);
+        setChannel("main",false);
+        updateSpeakerUI(); updateMicUI();
         try{
-          var url = window.location.pathname + "?room=" + code;
-          window.history.replaceState(null, "", url);
-        }catch(e){ /* sandboxed frame: fine */ }
-
-        roomCodeText.textContent = code;
-        var inviteText = "تعالى نتكلم صوت واحنا بنلعب ببجي. ادخل أوضة الصوت من هنا: " + inviteLink() + " (كود الأوضة: " + code + ")";
-        whatsappBtn.href = "https://wa.me/?text=" + encodeURIComponent(inviteText);
-
-        lobbyEl.hidden = true;
-        roomEl.hidden = false;
+          window.history.replaceState(null,"",window.location.pathname+"?room="+code);
+        }catch(e){}
+        roomCodeText.textContent=code;
+        passNote.hidden=!state.password;
+        $("hostTools").hidden=!isHost();
+        whatsappBtn.href="https://wa.me/?text="+encodeURIComponent(inviteText());
+        lobbyEl.hidden=true; roomEl.hidden=false;
         window.scrollTo(0,0);
-        renderPlayers();
+        renderPlayers(); renderFriends(); updateClock();
         discoveryRound();
-        state.discoveryTimer = setInterval(discoveryRound, 9000);
-        state.speakTimer = setInterval(updateSpeaking, 140);
+        state.discoveryTimer=setInterval(discoveryRound,9000);
+        state.speakTimer=setInterval(updateSpeaking,140);
+        state.heartbeatTimer=setInterval(heartbeatRound,5000);
+        state.qualityTimer=setInterval(qualityRound,4000);
+        state.clockTimer=setInterval(updateClock,500);
         requestWakeLock();
-        toast("انت في الأوضة — ابعت اللينك لصحابك");
+        if (isCreate&&state.password)
+          toast("أوضتك جاهزة ومحمية بكلمة سر — ابعت اللينك لصحابك");
+        else
+          toast("انت في الأوضة — ابعت اللينك لصحابك");
       })
       .catch(function(err){
-        state.joining = false;
+        state.joining=false;
         cleanupSession();
-        state.inRoom = false;
-        state.mySlot = -1;
-        if (err && err.type === "full"){
+        state.inRoom=false; state.mySlot=-1;
+        if (err&&err.type==="full")
           showError("الأوضة دي كاملة (6 لاعبين). استنى حد يخرج أو اعمل أوضة جديدة.");
-        } else if (err && err.type === "network"){
+        else if (err&&err.type==="network")
           showError("معرفناش نوصل لخدمة الاتصال. اتأكد من النت — ولو الـ VPN موقّف كل حاجة غير اللعبة، جرّب تقفله لحظة وانت بتدخل الأوضة.");
-        } else {
+        else
           showError(micErrorMessage(err));
-        }
       })
-      .then(function(){
-        restoreBtn(createBtn, CREATE_SVG, "اعمل أوضة جديدة وادخل");
-        restoreBtn(joinBtn, JOIN_SVG, "ادخل");
-      });
+      .then(restoreButtons);
   }
-
-  function leaveRoom(){
+  function leaveRoom(silent){
     if (!state.inRoom) return;
-    state.leaving = true;
-    broadcast({ t:"bye", slot:state.mySlot });
-    var code = state.code;
+    state.leaving=true;
+    broadcast({t:"bye",slot:state.mySlot});
+    var code=state.code;
     setTimeout(function(){
       cleanupSession();
-      state.inRoom = false;
-      state.leaving = false;
-      state.mySlot = -1;
-      roomEl.hidden = true;
-      lobbyEl.hidden = false;
-      codeInput.value = code;
-      showError("");
+      state.inRoom=false; state.leaving=false; state.mySlot=-1;
+      roomEl.hidden=true; lobbyEl.hidden=false;
+      codeInput.value=code;
+      if (!silent){ showError(""); toast("خرجت من الأوضة"); }
       window.scrollTo(0,0);
-      toast("خرجت من الأوضة");
-    }, 180);
+    },180);
   }
 
-  /* ---------- controls ---------- */
-  function updateMuteUI(){
-    $("micOnIcon").hidden = state.muted;
-    $("micOffIcon").hidden = !state.muted;
-    $("muteLabel").textContent = state.muted ? "المايك مقفول" : "المايك شغال";
-    muteBtn.classList.toggle("off", state.muted);
-    muteBtn.setAttribute("aria-pressed", state.muted ? "true" : "false");
+  /* ---------- controls: mic (open + push-to-talk), speaker ---------- */
+  function updateMicUI(){
+    var muted=effectiveMuted();
+    $("micOnIcon").hidden=muted;
+    $("micOffIcon").hidden=!muted;
+    $("micLabel").textContent=state.pttMode
+      ?(state.pttHeld?"بيسمعوك دلوقتي":"دوس واتكلم")
+      :(muted?"المايك مقفول":"المايك شغال");
+    micBtn.classList.toggle("off",muted);
+    micBtn.classList.toggle("ptt-hold",state.pttMode&&state.pttHeld);
+    micBtn.setAttribute("aria-pressed",muted?"true":"false");
+    // mini mode mirrors the same state
+    $("miniMicOnIcon").hidden=muted;
+    $("miniMicOffIcon").hidden=!muted;
+    miniMicBtn.classList.toggle("off",muted);
+    miniMicBtn.setAttribute("aria-pressed",muted?"true":"false");
+    var lab=$("miniMicLabel");
+    lab.classList.toggle("off",muted);
+    lab.textContent=state.pttMode
+      ?(state.pttHeld?"بيسمعوك دلوقتي — سيب يقفل":"افضل دايس واتكلم")
+      :(muted?"المايك مقفول — دوس تفتحه":"المايك شغال — دوس تقفله");
   }
   function updateSpeakerUI(){
-    $("speakerOnIcon").hidden = !state.speakerOn;
-    $("speakerOffIcon").hidden = state.speakerOn;
-    $("speakerLabel").textContent = state.speakerOn ? "السماعة شغالة" : "السماعة مقفولة";
-    speakerBtn.classList.toggle("off", !state.speakerOn);
-    speakerBtn.setAttribute("aria-pressed", state.speakerOn ? "true" : "false");
+    $("speakerOnIcon").hidden=!state.speakerOn;
+    $("speakerOffIcon").hidden=state.speakerOn;
+    $("speakerLabel").textContent=state.speakerOn?"السماعة شغالة":"السماعة مقفولة";
+    speakerBtn.classList.toggle("off",!state.speakerOn);
+    speakerBtn.setAttribute("aria-pressed",state.speakerOn?"true":"false");
   }
-  muteBtn.addEventListener("click", function(){
-    if (!state.localStream) return;
-    state.muted = !state.muted;
-    state.localStream.getAudioTracks().forEach(function(t){ t.enabled = !state.muted; });
-    if (state.muted) state.selfSpeaking = false;
-    updateMuteUI();
-    broadcast({ t:"mute", muted:state.muted });
-    renderPlayers();
-  });
-  speakerBtn.addEventListener("click", function(){
-    state.speakerOn = !state.speakerOn;
-    for (var s in state.peers){
-      var p = state.peers[s];
-      if (p.audioEl){
-        p.audioEl.muted = !state.speakerOn;
-        if (state.speakerOn){
-          var pr = p.audioEl.play();
-          if (pr && pr.catch) pr.catch(function(){});
-        }
+  function bindMicButton(el){
+    var downAt=0;
+    el.addEventListener("pointerdown",function(e){
+      if (!state.inRoom) return;
+      e.preventDefault();
+      downAt=Date.now();
+      if (state.pttMode&&!state.pttHeld){
+        state.pttHeld=true;
+        try{ el.setPointerCapture(e.pointerId); }catch(err){}
+        applyMic();
+      }
+    });
+    var release=function(e){
+      if (!state.inRoom) return;
+      if (state.pttMode){
+        if (state.pttHeld){ state.pttHeld=false; applyMic(); }
+      } else if (e.type==="pointerup"&&Date.now()-downAt<600){
+        state.muted=!state.muted;
+        applyMic();
+        toast(state.muted?"المايك اتقفل":"المايك اشتغل");
+      }
+    };
+    el.addEventListener("pointerup",release);
+    el.addEventListener("pointercancel",function(){
+      if (state.pttMode&&state.pttHeld){ state.pttHeld=false; applyMic(); }
+    });
+    el.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+    el.addEventListener("keydown",function(e){
+      if ((e.key===" "||e.key==="Enter")&&!e.repeat){
+        e.preventDefault();
+        if (state.pttMode){ state.pttHeld=true; applyMic(); }
+        else { state.muted=!state.muted; applyMic(); }
+      }
+    });
+    el.addEventListener("keyup",function(e){
+      if ((e.key===" "||e.key==="Enter")&&state.pttMode&&state.pttHeld){
+        state.pttHeld=false; applyMic();
+      }
+    });
+  }
+  bindMicButton(micBtn);
+  bindMicButton(miniMicBtn);
+  speakerBtn.addEventListener("click",function(){
+    state.speakerOn=!state.speakerOn;
+    applyAudioRouting();
+    if (state.speakerOn){
+      for (var s in state.peers){
+        var p=state.peers[s];
+        if (p.audioEl){ var pr=p.audioEl.play(); if(pr&&pr.catch)pr.catch(function(){}); }
       }
     }
     updateSpeakerUI();
   });
-  leaveBtn.addEventListener("click", leaveRoom);
-
-  copyBtn.addEventListener("click", function(){
-    var link = inviteLink() + " (كود الأوضة: " + state.code + ")";
-    function done(){ toast("لينك الدعوة اتنسخ — ابعته لصحابك"); }
-    function fallback(){
-      try{
-        var ta = document.createElement("textarea");
-        ta.value = link;
-        ta.style.position = "fixed"; ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        ta.remove();
-        done();
-      }catch(e){
-        toast("انسخ الكود ده: " + state.code);
-      }
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(link).then(done, fallback);
-    } else fallback();
+  leaveBtn.addEventListener("click",function(){ leaveRoom(false); });
+  copyBtn.addEventListener("click",function(){
+    copyText(inviteText(),"لينك الدعوة اتنسخ — ابعته لصحابك");
   });
-
-  createBtn.addEventListener("click", function(){
-    var code = genCode();
-    codeInput.value = code;
-    joinRoom(code, createBtn);
+  createBtn.addEventListener("click",function(){
+    var code=genCode();
+    codeInput.value=code;
+    joinRoom(code,createBtn,true);
   });
-  joinBtn.addEventListener("click", function(){
-    var code = sanitizeCode(codeInput.value);
-    codeInput.value = code;
-    if (code.length !== 6){
+  joinBtn.addEventListener("click",function(){
+    var code=sanitizeCode(codeInput.value);
+    codeInput.value=code;
+    if (code.length!==6){
       showError("اكتب كود الأوضة كامل (6 حروف وأرقام) أو اعمل أوضة جديدة.");
       codeInput.focus();
       return;
     }
-    joinRoom(code, joinBtn);
+    joinRoom(code,joinBtn,false);
   });
 
-  window.addEventListener("pagehide", function(){
+  /* ---------- mini / floating (PiP) mode ---------- */
+  function speakingNames(){
+    var names=[];
+    if (state.selfSpeaking&&!effectiveMuted()) names.push(state.myName+" (انت)");
+    for (var s in state.peers){
+      var p=state.peers[s];
+      if (p.present&&p.speaking&&!p.muted) names.push(p.name);
+    }
+    return names;
+  }
+  function updateMiniSpeaking(){
+    var names=speakingNames();
+    var el=$("miniSpeaking");
+    if (names.length){
+      el.innerHTML="";
+      var b=document.createElement("b");
+      b.textContent=names.join("، ");
+      el.appendChild(b);
+      el.appendChild(document.createTextNode(" بيتكلم دلوقتي"));
+    } else {
+      el.textContent="محدش بيتكلم دلوقتي";
+    }
+  }
+  function enterMini(){
+    if (!state.inRoom) return;
+    miniOverlay.hidden=false;
+    updateMicUI(); updateMiniSpeaking(); updateClock();
+    drawPip();
+  }
+  function exitMini(){
+    miniOverlay.hidden=true;
+    stopPipLoop();
+  }
+  miniBtn.addEventListener("click",enterMini);
+  $("miniCloseBtn").addEventListener("click",exitMini);
+
+  var pipCanvas=$("pipCanvas"), pipVideo=$("pipVideo");
+  function drawPip(){
+    if (!pipCanvas.getContext) return;
+    var ctx=pipCanvas.getContext("2d");
+    if (!ctx) return;
+    var muted=effectiveMuted();
+    ctx.fillStyle="#0a0d12";
+    ctx.fillRect(0,0,360,360);
+    ctx.textAlign="center";
+    ctx.fillStyle="#9aa6ba";
+    ctx.font="700 24px Cairo, sans-serif";
+    ctx.fillText("كلمني شكرا",180,44);
+    // big mic circle
+    ctx.beginPath();
+    ctx.arc(180,168,84,0,Math.PI*2);
+    ctx.fillStyle=muted?"#e02b3c":"#1db954";
+    ctx.fill();
+    ctx.strokeStyle="#ffffff";
+    ctx.lineWidth=7;
+    ctx.lineCap="round";
+    // mic glyph
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(162,116,36,64,18); else ctx.rect(162,116,36,64);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(180,168,52,Math.PI*0.15,Math.PI*0.85);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(180,220); ctx.lineTo(180,240);
+    ctx.stroke();
+    if (muted){
+      ctx.beginPath();
+      ctx.moveTo(122,110); ctx.lineTo(238,226);
+      ctx.stroke();
+    }
+    ctx.fillStyle=muted?"#ff8f9a":"#35e08a";
+    ctx.font="900 30px Cairo, sans-serif";
+    ctx.fillText(muted?"المايك مقفول":"المايك شغال",180,292);
+    ctx.fillStyle="#2fd4e8";
+    ctx.font="900 30px Cairo, sans-serif";
+    ctx.fillText(fmtTime(timerSeconds()),180,332);
+    var names=speakingNames();
+    if (names.length){
+      ctx.fillStyle="#f2f4f8";
+      ctx.font="700 20px Cairo, sans-serif";
+      ctx.fillText(names.join("، ").slice(0,34),180,76);
+    }
+  }
+  function startPipLoop(){
+    stopPipLoop();
+    drawPip();
+    state.pipTimer=setInterval(drawPip,500);
+  }
+  function stopPipLoop(){
+    if (state.pipTimer){ clearInterval(state.pipTimer); state.pipTimer=null; }
+  }
+  $("miniPipBtn").addEventListener("click",function(){
+    drawPip();
+    var stream=null;
+    try{ stream=pipCanvas.captureStream(2); }catch(e){}
+    if (!stream){
+      toast("النافذة العائمة مش مدعومة على المتصفح ده — خليك في الوضع العائم هنا ودوس على زرار المايك الكبير");
+      return;
+    }
+    pipVideo.srcObject=stream;
+    pipVideo.muted=true;
+    var playPromise=pipVideo.play();
+    var go=function(){
+      startPipLoop();
+      if (document.pictureInPictureEnabled&&pipVideo.requestPictureInPicture){
+        pipVideo.requestPictureInPicture().then(function(){
+          toast("النافذة العائمة اشتغلت — دوس عليها ترجع لزرار المايك الكبير");
+        }).catch(function(){
+          toast("معرفناش نفتح النافذة العائمة — خليك في الوضع العائم هنا");
+          stopPipLoop();
+        });
+      } else if (pipVideo.webkitSetPresentationMode){
+        try{
+          pipVideo.webkitSetPresentationMode("picture-in-picture");
+          toast("النافذة العائمة اشتغلت — دوس عليها ترجع لزرار المايك الكبير");
+        }catch(e){
+          toast("النافذة العائمة مش مدعومة هنا — خليك في الوضع العائم ده");
+          stopPipLoop();
+        }
+      } else {
+        toast("النافذة العائمة مش مدعومة على المتصفح ده — خليك في الوضع العائم هنا");
+        stopPipLoop();
+      }
+    };
+    if (playPromise&&playPromise.then) playPromise.then(go).catch(go);
+    else go();
+  });
+  pipVideo.addEventListener("leavepictureinpicture",function(){
+    stopPipLoop();
+    if (state.inRoom) enterMini();
+  });
+
+  window.addEventListener("pagehide",function(){
     if (state.inRoom){
-      broadcast({ t:"bye", slot:state.mySlot });
+      broadcast({t:"bye",slot:state.mySlot});
       cleanupSession();
-      state.inRoom = false;
+      state.inRoom=false;
     }
   });
+
+  updateClock();
 })();
 </script>
 </body>
