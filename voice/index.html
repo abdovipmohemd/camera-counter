@@ -232,6 +232,17 @@
     border-radius:50%;background:#5d6a82;transition:transform .15s ease,background .15s ease}
   .toggle[aria-pressed="true"]{background:rgba(53,224,138,.25);border-color:rgba(53,224,138,.6)}
   .toggle[aria-pressed="true"]::after{transform:translateX(-24px);background:var(--green)}
+  .game-box{background:#0d1119;border:1px solid var(--line);border-radius:12px;padding:14px;margin:4px 0 8px}
+  .game-slider-head{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    font-weight:800;font-size:14px}
+  .game-slider-head output{color:var(--amber);font-weight:900;direction:ltr}
+  .game-box input[type=range]{width:100%;accent-color:var(--amber);height:36px;margin:4px 0 2px}
+  .game-tips{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+  .game-tips li{color:var(--muted);font-weight:600;font-size:13px;line-height:1.65;
+    padding-inline-start:16px;position:relative}
+  .game-tips li::before{content:"";position:absolute;inset-inline-start:0;top:9px;
+    width:7px;height:7px;border-radius:50%;background:var(--amber)}
+  .game-tips b{color:var(--text)}
   .btn-row{display:flex;gap:10px;margin-top:14px}
   .btn-row .btn{flex:1;min-width:0}
   video.screen{width:100%;border-radius:12px;border:1px solid var(--line);background:#000;margin-top:12px}
@@ -519,6 +530,25 @@
         <button type="button" class="toggle" id="captionToggle" aria-pressed="false" aria-label="ترجمة صوتك لكتابة"></button>
       </div>
 
+      <div class="toggle-row">
+        <div class="toggle-txt"><b>وضع اللعب</b><span>بيوازن صوت الفريق مع صوت اللعبة: عزل صدى وضوضاء أقوى، وصوت فريق مضغوط ما يزعقش فوق أصوات الجيم.</span></div>
+        <button type="button" class="toggle" id="gameModeToggle" aria-pressed="false" aria-label="وضع اللعب"></button>
+      </div>
+      <div class="game-box" id="gameModeBox" hidden>
+        <div class="game-slider-head">
+          <label for="teamVolumeSlider">صوت الفريق مقابل اللعبة</label>
+          <output id="teamVolumeVal" for="teamVolumeSlider">70%</output>
+        </div>
+        <input type="range" id="teamVolumeSlider" min="0" max="100" step="5" value="70"
+               aria-label="صوت الفريق مقابل اللعبة" />
+        <p class="hint" style="margin-top:0">وطّيه لو صوت الفريق مغطي على خطوات العدو، وعلّيه لو مش سامع صحابك. البداية الحلوة ٧٠٪.</p>
+        <ul class="game-tips">
+          <li><b>البس سماعات</b> سلك أو بلوتوث، عشان صوت اللعبة ما يدخلش المايك ويرجع صدى.</li>
+          <li><b>اقفل مايك اللعبة نفسها</b> من إعدادات ببجي، عشان صوتك ما يوصلش مرتين ويعمل صدى مزدوج.</li>
+          <li>خلّي <b>صوت الفريق ٧٠٪</b> وصوت اللعبة زي ما هو، وعدّل من السلايدر ده بس.</li>
+        </ul>
+      </div>
+
       <p class="panel-h">مؤقّت الجيم</p>
       <div class="btn-row" style="margin-top:0">
         <button class="btn btn-ghost small" id="timerBtn" type="button"><span>ابدأ المؤقّت</span></button>
@@ -551,7 +581,7 @@
       <div id="friendsRoomList"></div>
     </div>
 
-    <p class="room-tip">على آيفون: خلي الصفحة دي مفتوحة وانت بتلعب، لأن سفاري ممكن يوقف الصوت لو الصفحة راحت في الخلفية فترة طويلة. جرّب «الوضع العائم» تحت.</p>
+    <p class="room-tip">على آيفون: فعّل «وضع اللعب» من الإعدادات، وجرّب «الوضع العائم» تحت — في النافذة العائمة أزرار التشغيل/الإيقاف هي فتح وقفل المايك وانت جوه اللعبة.</p>
 
     <div class="controls">
       <button class="ctl" id="speakerBtn" type="button" aria-pressed="true">
@@ -599,7 +629,7 @@
       <button class="btn btn-cyan small" id="miniPipBtn" type="button"><span>نافذة عائمة فوق اللعبة</span></button>
       <button class="btn btn-ghost small" id="miniCloseBtn" type="button"><span>ارجع للأوضة</span></button>
     </div>
-    <p class="mini-note" id="miniNote">النافذة العائمة على آيفون للعرض بس ومفيهاش زرار يتداس — دوس عليها ترجع هنا على طول، وتلاقي زرار المايك الكبير ده قدامك تفتح وتقفل منه بسرعة. الصوت بيكمل شغال وانت في اللعبة.</p>
+    <p class="mini-note" id="miniNote">في النافذة العائمة دوس على النافذة هتظهر أزرار التشغيل/الإيقاف = فتح/قفل المايك: إيقاف يقفل المايك وتشغيل يفتحه، وانت جوه اللعبة من غير ما ترجع هنا. ولو دوست على النافذة نفسها ورجعت هنا، هتلاقي زرار المايك الكبير ده قدامك. الصوت بيكمل شغال وانت في اللعبة.</p>
   </div>
 
   <canvas id="pipCanvas" width="360" height="360" hidden></canvas>
@@ -658,7 +688,12 @@
     clockTimer:null, wakeLock:null, toastTimer:null, reconnectAttempts:0, reconnectTimer:null,
     recorder:null, recChunks:[], recPrevBlob:null, recRestartTimer:null, recording:false,
     screenStream:null, screenCalls:[], recognition:null,
-    pipTimer:null, deferredInstall:null, friends:load("friends",[])
+    pipTimer:null, deferredInstall:null, friends:load("friends",[]),
+    pipActive:false, pipLastActionAt:0, pipSuppressPlay:false, pipPendingTimer:null,
+    artworkOn:"", artworkOff:"",
+    gameMode:load("gameMode",false)===true,
+    teamVolume:(function(){ var v=Number(load("teamVolume",70));
+      return isNaN(v)?0.7:Math.max(0,Math.min(1,v/100)); })()
   };
   if (COLORS.indexOf(state.myColor) < 0) state.myColor = COLORS[0];
 
@@ -850,7 +885,7 @@
       }
       busy=true; btn.disabled=true;
       note.textContent="بيجهّز المايك… اسمح بيه لو طلب إذن.";
-      navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false})
+      navigator.mediaDevices.getUserMedia({audio:{echoCancellation:{ideal:true},noiseSuppression:{ideal:true},autoGainControl:{ideal:true},channelCount:{ideal:1}},video:false})
       .then(function(stream){
         note.textContent="بيسجّل دلوقتي — اتكلم ٣ ثواني…";
         var ctx=null, analyser=null, raf=0;
@@ -946,16 +981,59 @@
   }
   function applyAudioRouting(){
     var ducking = state.duck && hostSpeaking();
+    var team = state.gameMode ? state.teamVolume : 1;
     for (var s in state.peers){
       var p=state.peers[s];
-      if (!p.audioEl) continue;
+      if (!p.audioEl && !p.chain) continue;
       var v=0;
       if (state.speakerOn && p.channel===state.channel){
-        v=p.volume;
+        v=p.volume*team;
         if (ducking && p.slot!==0) v*=0.22;
       }
-      p.audioEl.volume=Math.max(0,Math.min(1,v));
+      if (p.chain){
+        // الصوت ماشي في سلسلة المعالجة، والعنصر ساكت بس شغال
+        if (p.audioEl) p.audioEl.muted=true;
+        var g=Math.min(1.25, v*1.35);
+        try{ p.chain.gain.gain.setTargetAtTime(g, state.audioCtx.currentTime, 0.03); }
+        catch(e){ p.chain.gain.gain.value=g; }
+      } else if (p.audioEl){
+        p.audioEl.muted=false;
+        p.audioEl.volume=Math.max(0,Math.min(1,v));
+      }
     }
+  }
+  // وضع اللعب: صوت كل لاعب يعدي على دمج مونو + ضاغط/محدد
+  // عشان ما يزعقش ولا يقطع فوق صوت اللعبة
+  function buildRemoteChain(p){
+    if (!p || p.chain || !p.stream) return;
+    var ctx=ensureAudioCtx(); if (!ctx) return;
+    try{
+      var src=ctx.createMediaStreamSource(p.stream);
+      var mono=ctx.createGain();
+      mono.channelCount=1;
+      mono.channelCountMode="explicit";
+      mono.channelInterpretation="speakers";
+      var comp=ctx.createDynamicsCompressor();
+      comp.threshold.value=-18; comp.knee.value=0; comp.ratio.value=20;
+      comp.attack.value=0.002; comp.release.value=0.2;
+      var gain=ctx.createGain(); gain.gain.value=0;
+      src.connect(mono); mono.connect(comp); comp.connect(gain);
+      gain.connect(ctx.destination);
+      p.chain={src:src,mono:mono,comp:comp,gain:gain};
+      if (p.audioEl) p.audioEl.muted=true;
+    }catch(e){ p.chain=null; }
+  }
+  function teardownRemoteChain(p){
+    if (!p || !p.chain) return;
+    [p.chain.src,p.chain.mono,p.chain.comp,p.chain.gain].forEach(function(n){
+      try{ n.disconnect(); }catch(e){}
+    });
+    p.chain=null;
+    if (p.audioEl) p.audioEl.muted=false;
+  }
+  function syncGameModeUI(){
+    var box=$("gameModeBox");
+    if (box) box.hidden=!state.gameMode;
   }
   function applyMic(){
     var muted=effectiveMuted();
@@ -1222,6 +1300,41 @@
     function(v){ state.speakCallouts=v; toast(v?"نطق النداءات اشتغل":"نطق النداءات اتقفل"); });
   bindToggle("duckToggle", function(){return state.duck;},
     function(v){ state.duck=v; applyAudioRouting(); });
+  bindToggle("gameModeToggle", function(){return state.gameMode;}, function(v){
+    state.gameMode=v; store("gameMode",v);
+    syncGameModeUI();
+    for (var s in state.peers){
+      if (v) buildRemoteChain(state.peers[s]);
+      else teardownRemoteChain(state.peers[s]);
+    }
+    applyMicConstraints(); applyAudioRouting();
+    toast(v?"وضع اللعب اشتغل — صوت الفريق متوازن مع اللعبة":"وضع اللعب اتقفل");
+  });
+  (function(){
+    var slider=$("teamVolumeSlider"), out=$("teamVolumeVal");
+    slider.value=String(Math.round(state.teamVolume*100));
+    out.textContent=slider.value+"%";
+    slider.addEventListener("input", function(){
+      state.teamVolume=Number(slider.value)/100;
+      out.textContent=slider.value+"%";
+      store("teamVolume",Number(slider.value));
+      applyAudioRouting();
+    });
+    syncGameModeUI();
+    // الصفحة في الخلفية (جوه اللعبة): رجّع الصوت للعنصر نفسه
+    // عشان سفاري ما يوقفش معالجة الويب أوديو، والسلايدر يفضل شغال
+    document.addEventListener("visibilitychange", function(){
+      if (!state.gameMode) return;
+      var s;
+      if (document.hidden){
+        for (s in state.peers) teardownRemoteChain(state.peers[s]);
+      } else {
+        ensureAudioCtx();
+        for (s in state.peers) buildRemoteChain(state.peers[s]);
+      }
+      applyAudioRouting();
+    });
+  })();
   bindToggle("lowBwToggle", function(){return state.lowBw;}, function(v){
     state.lowBw=v; applyBitrate(); applyMicConstraints();
     toast(v?"وضع توفير النت والبطارية اشتغل":"رجعنا للجودة الكاملة");
@@ -1296,11 +1409,12 @@
     var track=state.localStream.getAudioTracks()[0];
     if (!track||!track.applyConstraints) return;
     var c={
-      echoCancellation:true,
-      noiseSuppression:true,
-      autoGainControl:!state.noiseGate
+      echoCancellation:{ideal:true},
+      noiseSuppression:{ideal:true},
+      autoGainControl:{ideal:state.gameMode?true:!state.noiseGate},
+      channelCount:{ideal:1}
     };
-    if (state.lowBw){ c.sampleRate=16000; c.channelCount=1; }
+    if (state.lowBw){ c.sampleRate=16000; }
     track.applyConstraints(c).catch(function(){});
   }
 
@@ -1523,7 +1637,7 @@
         slot:slot,name:name||"لاعب",color:COLORS[slot%COLORS.length],
         present:false,muted:false,speaking:false,hasAudio:false,
         channel:"main",ready:false,volume:1,quality:null,stream:null,
-        dataConn:null,call:null,screenCall:null,audioEl:null,analyser:null,lastSeen:0
+        dataConn:null,call:null,screenCall:null,audioEl:null,analyser:null,chain:null,lastSeen:0
       };
     }
     if (name) p.name=name;
@@ -1594,6 +1708,7 @@
         audioBin.appendChild(p.audioEl);
       }
       p.audioEl.srcObject=remoteStream;
+      if (state.gameMode && !document.hidden) buildRemoteChain(p);
       applyAudioRouting();
       var pr=p.audioEl.play();
       if (pr&&pr.catch) pr.catch(function(){ toast("دوس زرار السماعة عشان صوت صحابك يشتغل"); });
@@ -1605,6 +1720,7 @@
     var onGone=function(){
       if (p.call===call) p.call=null;
       p.hasAudio=false; p.speaking=false; p.stream=null;
+      teardownRemoteChain(p);
       if (p.audioEl){ try{p.audioEl.srcObject=null;}catch(e){} }
       checkParticipantGone(p);
       renderPlayers(); applyAudioRouting();
@@ -1616,6 +1732,7 @@
   function dropParticipant(p){
     if (p.call){ try{p.call.close();}catch(e){} p.call=null; }
     if (p.dataConn){ try{p.dataConn.close();}catch(e){} p.dataConn=null; }
+    teardownRemoteChain(p);
     if (p.audioEl){ p.audioEl.remove(); p.audioEl=null; }
     p.present=false; p.hasAudio=false; p.speaking=false; p.analyser=null; p.stream=null;
   }
@@ -1623,6 +1740,7 @@
     var dataOpen=p.dataConn&&p.dataConn.open;
     if (!dataOpen&&!p.call&&p.present){
       p.present=false; p.muted=false; p.ready=false;
+      teardownRemoteChain(p);
       if (p.audioEl){ p.audioEl.remove(); p.audioEl=null; }
       p.analyser=null;
     }
@@ -2065,6 +2183,7 @@
     state.sendStream=null; state.localAnalyser=null; state.gateGain=null;
     state.mixDest=null; state.mixSources={};
     state.selfSpeaking=false; state.reconnecting=false; state.reconnectAttempts=0;
+    closePip(); clearMediaSession();
     exitMini();
     releaseWakeLock();
   }
@@ -2089,7 +2208,7 @@
     createBtn.disabled=true; joinBtn.disabled=true;
     setBusy(btn,"بيجهّز المايك…");
 
-    var constraints={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false};
+    var constraints={audio:{echoCancellation:{ideal:true},noiseSuppression:{ideal:true},autoGainControl:{ideal:true},channelCount:{ideal:1}},video:false};
     navigator.mediaDevices.getUserMedia(constraints)
       .catch(function(err){
         if (err&&(err.name==="OverconstrainedError"||err.name==="ConstraintNotSatisfiedError"))
@@ -2201,6 +2320,7 @@
     lab.textContent=state.pttMode
       ?(state.pttHeld?"بيسمعوك دلوقتي — سيب يقفل":"افضل دايس واتكلم")
       :(muted?"المايك مقفول — دوس تفتحه":"المايك شغال — دوس تقفله");
+    updateMediaSession();
   }
   function updateSpeakerUI(){
     $("speakerOnIcon").hidden=!state.speakerOn;
@@ -2313,7 +2433,7 @@
   }
   function exitMini(){
     miniOverlay.hidden=true;
-    stopPipLoop();
+    if (!state.pipActive) stopPipLoop();
   }
   miniBtn.addEventListener("click",enterMini);
   $("miniCloseBtn").addEventListener("click",exitMini);
@@ -2329,10 +2449,16 @@
     ctx.textAlign="center";
     ctx.fillStyle="#9aa6ba";
     ctx.font="700 24px Cairo, sans-serif";
-    ctx.fillText("كلمني شكرا",180,44);
+    ctx.fillText("كلمني شكرا",180,40);
+    var names=speakingNames();
+    if (names.length){
+      ctx.fillStyle="#f2f4f8";
+      ctx.font="700 20px Cairo, sans-serif";
+      ctx.fillText(names.join("، ").slice(0,34),180,70);
+    }
     // big mic circle
     ctx.beginPath();
-    ctx.arc(180,168,84,0,Math.PI*2);
+    ctx.arc(180,158,80,0,Math.PI*2);
     ctx.fillStyle=muted?"#e02b3c":"#1db954";
     ctx.fill();
     ctx.strokeStyle="#ffffff";
@@ -2340,31 +2466,29 @@
     ctx.lineCap="round";
     // mic glyph
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(162,116,36,64,18); else ctx.rect(162,116,36,64);
+    if (ctx.roundRect) ctx.roundRect(163,108,34,60,17); else ctx.rect(163,108,34,60);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(180,168,52,Math.PI*0.15,Math.PI*0.85);
+    ctx.arc(180,160,50,Math.PI*0.15,Math.PI*0.85);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(180,220); ctx.lineTo(180,240);
+    ctx.moveTo(180,210); ctx.lineTo(180,228);
     ctx.stroke();
     if (muted){
       ctx.beginPath();
-      ctx.moveTo(122,110); ctx.lineTo(238,226);
+      ctx.moveTo(124,102); ctx.lineTo(236,214);
       ctx.stroke();
     }
     ctx.fillStyle=muted?"#ff8f9a":"#35e08a";
     ctx.font="900 30px Cairo, sans-serif";
-    ctx.fillText(muted?"المايك مقفول":"المايك شغال",180,292);
+    ctx.fillText(muted?"المايك مقفول":"المايك شغال",180,278);
+    ctx.fillStyle="#f2f4f8";
+    ctx.font="700 18px Cairo, sans-serif";
+    ctx.fillText(muted?"دوس على النافذة: تشغيل يفتح المايك"
+                      :"دوس على النافذة: إيقاف يقفل المايك",180,308);
     ctx.fillStyle="#2fd4e8";
-    ctx.font="900 30px Cairo, sans-serif";
-    ctx.fillText(fmtTime(timerSeconds()),180,332);
-    var names=speakingNames();
-    if (names.length){
-      ctx.fillStyle="#f2f4f8";
-      ctx.font="700 20px Cairo, sans-serif";
-      ctx.fillText(names.join("، ").slice(0,34),180,76);
-    }
+    ctx.font="900 26px Cairo, sans-serif";
+    ctx.fillText(fmtTime(timerSeconds()),180,342);
   }
   function startPipLoop(){
     stopPipLoop();
@@ -2374,8 +2498,126 @@
   function stopPipLoop(){
     if (state.pipTimer){ clearInterval(state.pipTimer); state.pipTimer=null; }
   }
+  /* أزرار التشغيل/الإيقاف بتاعة النافذة العائمة = فتح وقفل المايك.
+     تشغيل يفتح المايك وإيقاف يقفله، ولو الأيقونة فضلت إيقاف بعد
+     ما رجعنا تشغيل الفيديو فورًا، دوسة إيقاف تانية تفتح المايك. */
+  function micArtwork(muted){
+    var key=muted?"artworkOff":"artworkOn";
+    if (state[key]) return state[key];
+    try{
+      var c=document.createElement("canvas"); c.width=512; c.height=512;
+      var x=c.getContext("2d");
+      x.fillStyle="#0a0d12"; x.fillRect(0,0,512,512);
+      x.beginPath(); x.arc(256,256,190,0,Math.PI*2);
+      x.fillStyle=muted?"#e02b3c":"#1db954"; x.fill();
+      x.strokeStyle="#ffffff"; x.lineWidth=26; x.lineCap="round";
+      x.beginPath();
+      if (x.roundRect) x.roundRect(216,130,80,150,40); else x.rect(216,130,80,150);
+      x.stroke();
+      x.beginPath(); x.arc(256,262,108,Math.PI*0.15,Math.PI*0.85); x.stroke();
+      x.beginPath(); x.moveTo(256,370); x.lineTo(256,412); x.stroke();
+      if (muted){ x.beginPath(); x.moveTo(140,140); x.lineTo(372,372); x.stroke(); }
+      state[key]=c.toDataURL("image/png");
+    }catch(e){ state[key]=""; }
+    return state[key];
+  }
+  function updateMediaSession(){
+    if (!("mediaSession" in navigator)) return;
+    if (!state.inRoom && !state.pipActive) return;
+    try{
+      var muted=effectiveMuted();
+      if (window.MediaMetadata){
+        var art=micArtwork(muted);
+        navigator.mediaSession.metadata=new MediaMetadata({
+          title:muted?"المايك مقفول — دوس تشغيل تفتحه"
+                     :"المايك شغال — دوس إيقاف تقفله",
+          artist:"كلمني شكرا"+(state.code?" — أوضة "+state.code:""),
+          album:"أزرار التشغيل والإيقاف = فتح وقفل المايك",
+          artwork:art?[{src:art,sizes:"512x512",type:"image/png"}]:[]
+        });
+      }
+      navigator.mediaSession.playbackState=muted?"paused":"playing";
+    }catch(e){}
+  }
+  function clearMediaSession(){
+    if (!("mediaSession" in navigator)) return;
+    try{
+      navigator.mediaSession.metadata=null;
+      navigator.mediaSession.playbackState="none";
+    }catch(e){}
+  }
+  function setMicFromPip(on){
+    if (!state.inRoom) return;
+    if (state.pttMode) state.pttHeld=on; else state.muted=!on;
+    applyMic();
+    toast(on?"المايك اشتغل":"المايك اتقفل");
+  }
+  function handlePipControl(kind){
+    if (!state.inRoom) return;
+    var now=Date.now();
+    // دوسة واحدة ممكن توصل من زرار النظام ومن حدث الفيديو مع بعض
+    if (now-state.pipLastActionAt<700) return;
+    state.pipLastActionAt=now;
+    if (kind==="play") setMicFromPip(true);
+    else if (kind==="stop") setMicFromPip(false);
+    else setMicFromPip(effectiveMuted());
+  }
+  function setupMediaSession(){
+    if (!("mediaSession" in navigator) || !navigator.mediaSession.setActionHandler) return;
+    ["play","pause","stop"].forEach(function(action){
+      try{
+        navigator.mediaSession.setActionHandler(action,function(){
+          handlePipControl(action);
+        });
+      }catch(e){}
+    });
+    updateMediaSession();
+  }
+  function resumePipVideo(){
+    state.pipSuppressPlay=true;
+    try{
+      var pr=pipVideo.play();
+      if (pr&&pr.catch) pr.catch(function(){});
+    }catch(e){}
+    setTimeout(function(){ state.pipSuppressPlay=false; },700);
+  }
+  function closePip(){
+    state.pipActive=false;
+    clearTimeout(state.pipPendingTimer);
+    try{
+      if (document.pictureInPictureElement===pipVideo && document.exitPictureInPicture)
+        document.exitPictureInPicture().catch(function(){});
+    }catch(e){}
+    try{
+      if (pipVideo.webkitPresentationMode==="picture-in-picture" &&
+          pipVideo.webkitSetPresentationMode)
+        pipVideo.webkitSetPresentationMode("inline");
+    }catch(e){}
+  }
+  pipVideo.addEventListener("enterpictureinpicture",function(){
+    state.pipActive=true;
+    startPipLoop(); updateMediaSession(); drawPip();
+  });
+  pipVideo.addEventListener("webkitpresentationmodechanged",function(){
+    state.pipActive=pipVideo.webkitPresentationMode==="picture-in-picture";
+    if (state.pipActive){ startPipLoop(); updateMediaSession(); drawPip(); }
+  });
+  pipVideo.addEventListener("pause",function(){
+    if (!state.pipActive) return;
+    // رجّع الفيديو يشتغل فورًا عشان النافذة تفضل عائمة،
+    // واستنى لحظة نتأكد إن النافذة لسه مفتوحة قبل ما نبدّل المايك
+    resumePipVideo();
+    clearTimeout(state.pipPendingTimer);
+    state.pipPendingTimer=setTimeout(function(){
+      if (state.pipActive) handlePipControl("pause");
+    },300);
+  });
+  pipVideo.addEventListener("play",function(){
+    if (state.pipSuppressPlay){ state.pipSuppressPlay=false; return; }
+    if (state.pipActive) handlePipControl("play");
+  });
   $("miniPipBtn").addEventListener("click",function(){
-    drawPip();
+    drawPip(); setupMediaSession();
     var stream=null;
     try{ stream=pipCanvas.captureStream(2); }catch(e){}
     if (!stream){
@@ -2384,21 +2626,28 @@
     }
     pipVideo.srcObject=stream;
     pipVideo.muted=true;
+    state.pipSuppressPlay=true;
     var playPromise=pipVideo.play();
     var go=function(){
       startPipLoop();
       if (document.pictureInPictureEnabled&&pipVideo.requestPictureInPicture){
         pipVideo.requestPictureInPicture().then(function(){
-          toast("النافذة العائمة اشتغلت — دوس عليها ترجع لزرار المايك الكبير");
+          state.pipActive=true;
+          updateMediaSession(); drawPip();
+          toast("النافذة العائمة اشتغلت — دوس عليها: إيقاف يقفل المايك وتشغيل يفتحه");
         }).catch(function(){
+          state.pipActive=false;
           toast("معرفناش نفتح النافذة العائمة — خليك في الوضع العائم هنا");
           stopPipLoop();
         });
       } else if (pipVideo.webkitSetPresentationMode){
         try{
           pipVideo.webkitSetPresentationMode("picture-in-picture");
-          toast("النافذة العائمة اشتغلت — دوس عليها ترجع لزرار المايك الكبير");
+          state.pipActive=true;
+          updateMediaSession(); drawPip();
+          toast("النافذة العائمة اشتغلت — دوس عليها: إيقاف يقفل المايك وتشغيل يفتحه");
         }catch(e){
+          state.pipActive=false;
           toast("النافذة العائمة مش مدعومة هنا — خليك في الوضع العائم ده");
           stopPipLoop();
         }
@@ -2411,9 +2660,13 @@
     else go();
   });
   pipVideo.addEventListener("leavepictureinpicture",function(){
+    state.pipActive=false;
+    clearTimeout(state.pipPendingTimer);
     stopPipLoop();
+    updateMediaSession();
     if (state.inRoom) enterMini();
   });
+  setupMediaSession();
 
   window.addEventListener("pagehide",function(){
     if (state.inRoom){
