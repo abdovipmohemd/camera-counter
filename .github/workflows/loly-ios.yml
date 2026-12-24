@@ -1,0 +1,66 @@
+name: Build Loly iOS (unsigned IPA)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'kartak/ios/**'
+      - '.github/workflows/loly-ios.yml'
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: kartak/ios
+        run: xcodegen generate
+
+      - name: Build (unsigned)
+        working-directory: kartak/ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Loly.xcodeproj \
+            -scheme Loly \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log
+
+      - name: Package IPA
+        working-directory: kartak/ios
+        run: |
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -name "Loly.app" -path "*Release-iphoneos*" | head -n 1)
+          echo "App: $APP"
+          if [ -z "$APP" ]; then echo "Loly.app not found"; ls -R ~/Library/Developer/Xcode/DerivedData | head -n 100; exit 1; fi
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -r Loly-unsigned.ipa Payload
+          ls -lh Loly-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Loly-unsigned-ipa
+          path: kartak/ios/Loly-unsigned.ipa
+          retention-days: 30
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: kartak/ios/build.log
+          retention-days: 14
