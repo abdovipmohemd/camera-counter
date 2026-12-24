@@ -6,12 +6,12 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const DB_KEY = 'kartak-db-v1', SESSION_KEY = 'kartak-session-v1', WALLET_KEY = 'kartak-wallet-key-v1';
 const OWNER_KEY = 'loly-owner-key-v1', OWNER_SESSION = 'loly-owner-session-v1';
 const WALLET_API = 'https://api.walletwallet.dev';
-const SITE_CFG_KEY = 'loly-site-config-v1';
+const SITE_CFG_KEY = 'loly-site-config-v2';
 /* إعدادات البيع: رقم واتساب المالك وأسعار الباقات بالجنيه.
    بتتظبط من لوحة المالك (#/owner). لحد ما المشروع يتنقل لاستضافة مركزية،
    الإعداد بيتحفظ على جهاز المالك؛ والرقم النهائي يتحط هنا كقيمة افتراضية
    عشان يظهر لكل الزوار على أي جهاز. */
-const SITE_DEFAULTS = { whatsapp: '01013299581', prices: { starter: 299, growth: 599, pro: 999 } };
+const SITE_DEFAULTS = { whatsapp: '01013299581', prices: { starter: 999, growth: 1999, pro: 3999 } };
 function siteConfig() {
   let cfg = {};
   try { cfg = JSON.parse(localStorage.getItem(SITE_CFG_KEY)) || {}; } catch { cfg = {}; }
@@ -271,7 +271,7 @@ function walletError(status, body) {
   const serverMsg = (body && (body.error || body.message)) || '';
   if (status === 401) return 'المفتاح مرفوض من الخدمة (401). اتأكد إنك نسخته كامل من لوحة WalletWallet، ولو كنت غيّرته أو عملت Rotate استخدم الجديد.';
   if (status === 400) return 'الخدمة رفضت بيانات الكارت (400)' + (serverMsg ? ': ' + serverMsg : '') + '. جرّب تاني، ولو اتكررت ابعت سكرين شوت بالرسالة دي.';
-  if (status === 403) return 'الخدمة رفضت الطلب (403)' + (serverMsg ? ': ' + serverMsg : '') + '. ممكن الخطة المجانية وصلت لحدها أو الميزة محتاجة خطة أعلى (Pro).';
+  if (status === 403) return 'الخدمة رفضت الطلب (403)' + (serverMsg ? ': ' + serverMsg : '') + '. ممكن الخطة الحالية وصلت لحدها أو الميزة محتاجة خطة أعلى (Pro).';
   if (status === 404) return 'الكارت ده مش موجود عند خدمة المحفظة (404). غالبًا اتصدر بمفتاح تاني أو اتلغى؛ اصدر كارت محفظة جديد للعميل.';
   if (status === 429) return 'وصلت لحد الاستخدام (429)' + (body && body.resetDate ? '، وبيتجدد يوم ' + body.resetDate : '') + '. استنى وحاول تاني.';
   if (status >= 500) return 'خدمة المحفظة فيها عطل مؤقت (' + status + '). حاول بعد دقايق.';
@@ -427,7 +427,7 @@ function passPayload(user, customer, opts = {}) {
     // Apple Wallet draws primaryFields ON TOP of stripURL, so with the strip
     // artwork there is deliberately NO primary field: the seals + SCAN TO
     // STAMP stay fully visible and REWARD sits in secondaryFields below the
-    // strip. On the free plan (no strip) the stamp row is the primary field.
+    // strip. Without strip artwork the stamp row is the primary field.
     primaryFields: rich ? [] : [
       { label: ready ? '🎁 REWARD READY' : 'SCAN TO STAMP · امسح واختم',
         value: stampRowText(customer.stamps, needed, d.icon || '★') }
@@ -475,7 +475,7 @@ function isProRejection(e) {
 }
 async function walletWrite(path, method, user, customer, opts = {}) {
   // Try the rich branded card first (works on trial/Pro). If the plan refuses
-  // the branding fields, remember that and re-issue the strong free version —
+  // the branding fields, remember that and re-issue the strong standard version —
   // the customer still gets a card, never a dead error.
   const richOff = localStorage.getItem('loly-wallet-rich') === 'off';
   if (!richOff) {
@@ -661,7 +661,7 @@ function homeView(user) {
   <section class="reveal">
     <div class="sec-head"><span class="eyebrow">أسئلة شائعة</span><h2>قبل ما تبدأ</h2></div>
     <details class="faq"><summary>العميل محتاج ينزّل تطبيق؟</summary><p>لا. الكارت بيتضاف على Apple Wallet في الآيفون أو Google Wallet في الأندرويد من لينك أو QR، والمحفظة موجودة أصلًا على الموبايل.</p></details>
-    <details class="faq"><summary>الكارت بيطلع ازاي فعليًا؟</summary><p>من لوحة التحكم بعد ربط مفتاح خدمة الكروت WalletWallet (حساب مجاني). زرار «كارت المحفظة» عند كل عميل بيولّد لينك وQR العميل يمسحه فيتضاف الكارت على موبايله، والأختام بتتحدّث عليه بعد كده.</p></details>
+    <details class="faq"><summary>الكارت بيطلع ازاي فعليًا؟</summary><p>من لوحة التحكم بعد ربط مفتاح خدمة الكروت WalletWallet. زرار «كارت المحفظة» عند كل عميل بيولّد لينك وQR العميل يمسحه فيتضاف الكارت على موبايله، والأختام بتتحدّث عليه بعد كده.</p></details>
     <details class="faq"><summary>ينفع لأي محل؟</summary><p>أيوه، Loly Card معمول لأي محل عادي: كافيه، مطعم، سوبر ماركت، ملابس، حلويات أو خدمات. انت بتحدد المكافأة وعدد الأختام وشكل الكارت.</p></details>
   </section>
 
@@ -1619,9 +1619,9 @@ function renderDashBody(db, user) {
   if (dashTab === 'wallet') {
     const linked = !!walletKey();
     body.innerHTML = `<div class="panel"><h3>${icon('wallet')} ربط Apple وGoogle Wallet</h3>
-      <p class="sub">الكروت بتطلع عن طريق خدمة <strong>WalletWallet</strong> اللي بتوقّع الكارت بشهادتها، فمش محتاج حساب Apple Developer المدفوع. خطتها المجانية بتكفي للبداية.</p>
+      <p class="sub">الكروت بتطلع عن طريق خدمة <strong>WalletWallet</strong> اللي بتوقّع الكارت بشهادتها وتضيفه لمحفظة العميل.</p>
       <ol style="line-height:2.1;color:var(--ink2);padding-inline-start:22px;margin:0 0 18px">
-        <li>اعمل حساب مجاني على <a href="https://www.walletwallet.dev/signup/" target="_blank" rel="noopener" style="color:var(--violet);font-weight:800">walletwallet.dev</a></li>
+        <li>اعمل حساب على <a href="https://www.walletwallet.dev/signup/" target="_blank" rel="noopener" style="color:var(--violet);font-weight:800">walletwallet.dev</a></li>
         <li>من لوحتهم انسخ مفتاح API اللي بيبدأ بـ <code dir="ltr">ww_live_</code></li>
         <li>الصقه هنا واضغط «اربط واختبر» — هنختبره مع الخدمة فورًا</li>
         <li>بعدها زرار «كارت المحفظة» عند أي عميل هيطلّع لينك وQR يضيف الكارت على موبايله</li>
