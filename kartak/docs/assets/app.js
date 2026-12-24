@@ -6,6 +6,41 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const DB_KEY = 'kartak-db-v1', SESSION_KEY = 'kartak-session-v1', WALLET_KEY = 'kartak-wallet-key-v1';
 const OWNER_KEY = 'loly-owner-key-v1', OWNER_SESSION = 'loly-owner-session-v1';
 const WALLET_API = 'https://api.walletwallet.dev';
+const SITE_CFG_KEY = 'loly-site-config-v1';
+/* إعدادات البيع: رقم واتساب المالك وأسعار الباقات بالجنيه.
+   بتتظبط من لوحة المالك (#/owner). لحد ما المشروع يتنقل لاستضافة مركزية،
+   الإعداد بيتحفظ على جهاز المالك؛ والرقم النهائي يتحط هنا كقيمة افتراضية
+   عشان يظهر لكل الزوار على أي جهاز. */
+const SITE_DEFAULTS = { whatsapp: '', prices: { starter: 299, growth: 599, pro: 999 } };
+function siteConfig() {
+  let cfg = {};
+  try { cfg = JSON.parse(localStorage.getItem(SITE_CFG_KEY)) || {}; } catch { cfg = {}; }
+  return { whatsapp: String(cfg.whatsapp || SITE_DEFAULTS.whatsapp || ''),
+    prices: { ...SITE_DEFAULTS.prices, ...(cfg.prices || {}) } };
+}
+function saveSiteConfig(cfg) { localStorage.setItem(SITE_CFG_KEY, JSON.stringify(cfg)); }
+function waNumber(raw) {
+  let d = String(raw || '').replace(/[^0-9]/g, '');
+  if (d.startsWith('0020')) d = d.slice(2);
+  else if (d.startsWith('0')) d = '20' + d.slice(1);
+  return d;
+}
+function waLink(number, text) {
+  const d = waNumber(number);
+  return d.length >= 11 ? 'https://wa.me/' + d + '?text=' + encodeURIComponent(text) : '';
+}
+const PLANS = [
+  { id: 'starter', name: 'البداية', tag: 'لمحل واحد بيبدأ', popular: false,
+    features: ['كارت ولاء واحد بتصميم محلك', 'عملاء وأختام بلا حدود', 'Apple وGoogle Wallet', 'QR كاونتر جاهز للطباعة', 'وضع كاشير بـ PIN', 'تنبيهات وإشعارات للعملاء', 'تقارير آخر ٧ أيام'] },
+  { id: 'growth', name: 'النمو', tag: 'للمحلات اللي بتكبر', popular: true,
+    features: ['كل اللي في باقة البداية', 'حتى ٣ كروت ومكافآت مختلفة', 'تصدير بيانات العملاء', 'تحليلات وتقارير كاملة', 'حملات إشعارات للغايبين والعروض', 'أولوية في الدعم'] },
+  { id: 'pro', name: 'الاحترافية', tag: 'للفروع والبراندات', popular: false,
+    features: ['كل اللي في باقة النمو', 'حتى ١٠ كروت وبرامج ولاء', 'فروع متعددة على نفس الحساب', 'تنبيه قرب المحل لكل فرع', 'دعم مخصص وإعداد معاك خطوة بخطوة'] },
+];
+function planWaText(plan) {
+  return 'أهلًا، أنا مهتم بباقة «' + plan.name + '» في Loly Card (' +
+    siteConfig().prices[plan.id] + ' جنيه/شهر). عايز أعرف تفاصيل الاشتراك وابدأ ازاي.';
+}
 
 const PRESETS = [
   { name: 'كرزي', c1: '#B01E30', c2: '#E0643C', preset: 'red' },
@@ -103,12 +138,64 @@ function activationLink(user) {
     stampsNeeded: user.stampsNeeded, design: user.design, salt: user.salt, passwordHash: user.passwordHash };
   return location.origin + location.pathname + '#/activate/' + b64urlEncode(payload);
 }
+/* لينك انضمام العميل من QR الكاونتر: بيحمل بيانات عرض المحل بس
+   (اسم، مكافأة، أختام، ألوان، واتساب المحل) من غير أي سر.
+   العميل يطلب كرته واتساب، والمحل يصدر له كارت المحفظة من لوحته. */
+function joinLink(user) {
+  const payload = { v: 1, shop: user.shop, reward: user.reward, stampsNeeded: user.stampsNeeded,
+    c1: user.design.c1, c2: user.design.c2, preset: user.design.preset, icon: user.design.icon,
+    phone: (user.settings && user.settings.phone) || '' };
+  return location.origin + location.pathname + '#/join/' + b64urlEncode(payload);
+}
+function joinView(payloadStr) {
+  let d = null;
+  try { d = b64urlDecode(payloadStr); } catch { d = null; }
+  if (!d || !d.shop) {
+    return `${authTop()}<section class="owner-wrap"><div class="panel owner-panel">
+      <h3>لينك الكارت مش سليم</h3><p class="sub">امسح QR الكاونتر تاني من المحل، أو اطلب كارتك من الكاشير.</p></div></section>`;
+  }
+  const design = { ...defaultDesign(), c1: d.c1 || defaultDesign().c1, c2: d.c2 || defaultDesign().c2,
+    preset: d.preset || 'red', icon: d.icon || '★' };
+  return `${authTop()}<section class="owner-wrap">
+    <span class="eyebrow">كارت ولاء ${esc(d.shop)}</span>
+    <h2 style="margin:12px 0 6px">كارتك على موبايلك، من غير تطبيق</h2>
+    <p class="sub">اجمع ${d.stampsNeeded || 5} أختام وخد «${esc(d.reward || 'هدية')}». اكتب اسمك ورقمك وابعت الطلب واتساب للمحل، وهيبعتلك لينك تضيف بيه الكارت على Apple Wallet أو Google Wallet.</p>
+    <div class="join-card">${cardHTML({ shop: d.shop, reward: d.reward, stampsNeeded: d.stampsNeeded || 5,
+      stamps: 0, design, customerName: 'اسمك هنا', code: 'K-NEW', qrId: 'join-qr' })}</div>
+    <div class="panel owner-panel">
+      <form id="join-form">
+        <label>اسمك<input name="name" required placeholder="مثال: أحمد محمد" autocomplete="name"></label>
+        <label>رقم موبايلك<input name="phone" required inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
+        <button class="btn full" type="submit" style="margin-top:18px">${icon('message')} اطلب كارتك واتساب</button>
+        <p class="field-hint" id="join-hint"></p>
+      </form>
+    </div>
+    <p class="field-hint center">الكارت بيشتغل على Apple Wallet وGoogle Wallet، والأختام بتتحدّث على موبايلك مع كل زيارة.</p>
+  </section>`;
+}
+function bindJoin(payloadStr) {
+  paintQR('join-qr', location.href);
+  let d = null;
+  try { d = b64urlDecode(payloadStr); } catch { d = null; }
+  $('#join-form')?.addEventListener('submit', e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    const name = String(f.get('name') || '').trim(), phone = String(f.get('phone') || '').trim();
+    const msg = 'أهلًا ' + (d ? d.shop : '') + '، أنا ' + name + ' (' + phone + ') وعايز كارت ولاء Loly Card بتاع المحل.';
+    const link = d ? waLink(d.phone, msg) : '';
+    const hint = $('#join-hint');
+    if (link) { window.open(link, '_blank'); hint.textContent = 'فتحنا واتساب المحل، ابعت الرسالة وهيوصلك لينك الكارت.'; }
+    else {
+      hint.textContent = 'المحل لسه مظبطش رقم واتساب. انسخ الرسالة دي وابعتهاله: ' + msg;
+      if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(() => {});
+    }
+  });
+}
 function load() {
   let db;
   try { db = JSON.parse(localStorage.getItem(DB_KEY)) || seed(); } catch { db = seed(); }
   db.users = (db.users || []).filter(u => !(u.username === 'admin' && u.password === 'admin1234'));
   db.users.forEach(u => { u.active = u.active !== false; u.design = { ...defaultDesign(), ...(u.design || {}) };
-    u.settings = { absentDays: 30, alerts: true, phone: '', address: '', lat: '', lng: '', radius: 300, nearMsg: 'انت قريب مننا، تعالى اختم كارتك!', ...(u.settings || {}) }; });
+    u.settings = { absentDays: 30, alerts: true, phone: '', address: '', lat: '', lng: '', radius: 300, nearMsg: 'انت قريب مننا، تعالى اختم كارتك!', cashierPinHash: '', cashierPinSalt: '', ...(u.settings || {}) }; });
   db.events = db.events || [];
   return db;
 }
@@ -156,6 +243,11 @@ function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName
       ${qrId ? `<div class="lc-qr" id="${qrId}"></div>` : '<div class="lc-chip" aria-hidden="true"></div>'}
     </div>
   </div>`;
+}
+function paintQRSize(elId, text, size) {
+  const el = document.getElementById(elId); if (!el) return;
+  if (window.QRCode) { el.innerHTML = ''; new QRCode(el, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.M }); }
+  else el.innerHTML = '<span style="display:grid;place-items:center;width:' + size + 'px;height:' + size + 'px;color:#191410">' + icon('qr') + '</span>';
 }
 function paintQR(elId, text) {
   const el = document.getElementById(elId);
@@ -456,7 +548,7 @@ function renderChrome(user) {
   $('#topbar').innerHTML = `
     <a class="brand" href="#/">${logoMark('brand-mark')}<span dir="ltr">Loly Card<small>LOYALTY BUSINESS</small></span></a>
     <nav class="main">
-      <a href="#/">الرئيسية</a><a href="#/features">المميزات</a><a href="#/designer">صمّم الكارت</a>
+      <a href="#/">الرئيسية</a><a href="#/features">المميزات</a><a href="#/pricing">الباقات</a><a href="#/designer">صمّم الكارت</a>
       ${user
         ? `<a href="#/dashboard">لوحة التحكم</a><a class="btn small" href="#/dashboard">${esc(user.shop)}</a>`
         : `<a href="#/login">تسجيل الدخول</a><a class="btn small" href="#/login">دخول البزنس</a>`}
@@ -549,6 +641,23 @@ function homeView(user) {
     </div>
   </section>
 
+  <section id="pricing" class="reveal">
+    <div class="sec-head"><span class="eyebrow">الباقات والأسعار</span><h2>باقة على قد محلك، بالجنيه المصري</h2>
+    <p>اشتراك شهري بسيط من غير تعقيد. اختار الباقة وكلّمنا واتساب، وحساب محلك بيطلع جاهز من الإدارة.</p></div>
+    <div class="plans">${PLANS.map(plan => {
+      const link = waLink(siteConfig().whatsapp, planWaText(plan));
+      return `<article class="plan ${plan.popular ? 'popular' : ''}">
+        ${plan.popular ? '<span class="plan-badge">الأكثر اختيارًا</span>' : ''}
+        <h3>${plan.name}</h3><p class="plan-tag">${plan.tag}</p>
+        <p class="plan-price"><strong>${siteConfig().prices[plan.id]}</strong> جنيه<span>/شهر</span></p>
+        <ul>${plan.features.map(f => `<li>${icon('check')}${f}</li>`).join('')}</ul>
+        ${link
+          ? `<a class="btn ${plan.popular ? '' : 'ghost'} full wa-btn" href="${link}" target="_blank" rel="noopener">${icon('message')} اشترك واتساب</a>`
+          : `<button class="btn ${plan.popular ? '' : 'ghost'} full wa-btn" type="button" data-plan-wa="${plan.id}">${icon('message')} اشترك واتساب</button>`}
+      </article>`; }).join('')}</div>
+    <p class="field-hint center" style="margin-top:18px">الدفع والاشتراك بيتموا بالتواصل المباشر واتساب، وحسابك بيوصلك يوزر وباسورد جاهزين. مفيش تسجيل عام على الموقع.</p>
+  </section>
+
   <section class="reveal">
     <div class="sec-head"><span class="eyebrow">أسئلة شائعة</span><h2>قبل ما تبدأ</h2></div>
     <details class="faq"><summary>العميل محتاج ينزّل تطبيق؟</summary><p>لا. الكارت بيتضاف على Apple Wallet في الآيفون أو Google Wallet في الأندرويد من لينك أو QR، والمحفظة موجودة أصلًا على الموبايل.</p></details>
@@ -558,10 +667,17 @@ function homeView(user) {
 
   <section class="cta reveal">${logoMark()}<h2>جاهز عميلك يرجعلك؟</h2>
     <p>ادخل بالحساب اللي وصلك من إدارة Loly Card، صمّم الكارت، واصدر أول كارت لعميلك.</p>
-    <a class="btn lime" href="${user ? '#/dashboard' : '#/login'}">${user ? 'افتح لوحة التحكم' : 'تسجيل دخول البزنس'}</a>
+    <div class="row wrap" style="justify-content:center">
+      <a class="btn lime" href="${user ? '#/dashboard' : '#/login'}">${user ? 'افتح لوحة التحكم' : 'تسجيل دخول البزنس'}</a>
+      ${waLink(siteConfig().whatsapp, 'أهلًا، عايز أشترك في Loly Card لمحلي. ممكن التفاصيل؟')
+        ? `<a class="btn ghost" href="${waLink(siteConfig().whatsapp, 'أهلًا، عايز أشترك في Loly Card لمحلي. ممكن التفاصيل؟')}" target="_blank" rel="noopener">${icon('message')} كلّمنا واتساب</a>`
+        : `<button class="btn ghost" type="button" data-plan-wa="growth">${icon('message')} كلّمنا واتساب</button>`}
+    </div>
   </section>`;
 }
 function bindHome() {
+  $$('[data-plan-wa]').forEach(b => b.onclick = () =>
+    toast('رقم واتساب الاشتراك لسه بيتظبط من إدارة Loly Card. جرّب كمان شوية.'));
   paintQR('hero-qr', 'K-DEMO1'); paintQR('hero-qr-back', 'K-DEMO1');
   const scene = $('#scene3d'), card3d = $('#card3d');
   if (scene && card3d) {
@@ -764,9 +880,25 @@ function designerPage(user) {
 }
 
 /* ---------- dashboard ---------- */
+let cashierMode = false;
+const CASHIER_LOCK = 'loly-cashier-lock-v1';
+function cashierLocked(user) { return !!user && sessionStorage.getItem(CASHIER_LOCK) === user.username; }
+async function verifyCashierPin(user, pin) {
+  if (!user.settings?.cashierPinHash) return false;
+  return (await sha256(user.settings.cashierPinSalt + ':' + pin)) === user.settings.cashierPinHash;
+}
 let dashTab = 'overview';
 function dashboardView(user, db) {
-  const tabs = [['overview', 'home', 'نظرة عامة'], ['scan', 'scan', 'مسح QR'], ['customers', 'users', 'العملاء'], ['design', 'sliders', 'تصميم الكارت'], ['notifications', 'bell', 'التنبيهات'], ['reports', 'chart', 'تقارير'], ['settings', 'gear', 'إعدادات البزنس'], ['wallet', 'wallet', 'ربط المحفظة']];
+  if (cashierMode) {
+    return `<section class="cashier-shell">
+      <div class="cashier-head">${logoMark('brand-mark')}
+        <div><strong>${esc(user.shop)}</strong><small>وضع الكاشير — مسح وختم بس</small></div>
+        <button class="btn small ghost" id="exit-cashier" type="button">${icon('lock')} خروج بـ PIN</button>
+      </div>
+      <div id="dash-body"></div>
+    </section>`;
+  }
+  const tabs = [['overview', 'home', 'نظرة عامة'], ['scan', 'scan', 'مسح QR'], ['counter', 'qr', 'QR الكاونتر'], ['customers', 'users', 'العملاء'], ['design', 'sliders', 'تصميم الكارت'], ['notifications', 'bell', 'التنبيهات'], ['reports', 'chart', 'تقارير'], ['settings', 'gear', 'إعدادات البزنس'], ['wallet', 'wallet', 'ربط المحفظة']];
   const mine = db ? db.customers.filter(c => c.owner === user.username) : [];
   const monthAgo = Date.now() - (user.settings?.absentDays || 30) * 24 * 3600 * 1000;
   const alerts = mine.filter(c => c.lastVisit < monthAgo || c.stamps >= user.stampsNeeded).length;
@@ -777,6 +909,7 @@ function dashboardView(user, db) {
         <div><strong>${esc(user.shop)}</strong><small dir="ltr">@${esc(user.username)}</small></div></div>
       <nav class="dash-nav">${tabs.map(([id, ic, label]) => `<button data-tab="${id}" class="${dashTab === id || (id === 'notifications' && dashTab === 'messages') ? 'on' : ''}">${icon(ic)}${label}${id === 'notifications' && alerts ? `<b class="nav-badge">${alerts}</b>` : ''}</button>`).join('')}</nav>
       <div class="dash-side-card">${logoMark('side-mark')}<strong>كارتك على موبايل عميلك</strong><small>${walletKey() ? 'المحفظة مربوطة على الجهاز ده' : 'اربط المحفظة عشان تصدر كروت Apple وGoogle Wallet'}</small></div>
+      <button class="btn ghost full" id="enter-cashier" style="margin-bottom:10px">${icon('lock')} وضع الكاشير بـ PIN</button>
       <button class="btn ghost full" id="logout">تسجيل الخروج</button>
     </aside>
     <div class="dash-main">
@@ -870,8 +1003,143 @@ function openModal(html) {
 }
 function closeModal() { $('#modal-root').innerHTML = ''; }
 
+function scanBody(db, user, body, restricted) {
+  body.innerHTML = `<div class="panel"><h3>${icon('scan')} مسح QR العميل</h3>
+    <p class="sub">وجّه الكاميرا على QR كارت العميل وهنلاقيه فورًا من عملاء محلك، وبعدها اختم أو عدّل أختامه أو سلّم المكافأة.</p>
+    <div class="scan-stage" id="scan-stage">
+      <video id="scan-video" playsinline muted></video>
+      <div class="scan-frame"></div>
+      <p id="scan-hint">اضغط «شغّل الكاميرا» واسمح للمتصفح باستخدامها</p>
+    </div>
+    <canvas id="scan-canvas" hidden></canvas>
+    <div class="row wrap" style="margin-top:16px">
+      <button class="btn" id="scan-start" type="button">${icon('camera')} شغّل الكاميرا</button>
+      <button class="btn ghost" id="scan-stop" type="button" disabled>وقف الكاميرا</button>
+      <label class="btn ghost logo-upload">${icon('image')} امسح من صورة<input id="scan-file" type="file" accept="image/*" hidden></label>
+    </div>
+    <form id="scan-manual" class="inline-form" style="margin-top:16px">
+      <input name="code" placeholder="أو اكتب كود الكارت يدويًا K-XXXXXX" dir="ltr" style="text-align:left">
+      <button class="btn dark" type="submit">ابحث عن العميل</button>
+    </form>
+    <p class="field-hint" id="scan-status"></p>
+    <div id="scan-result" style="margin-top:18px"></div></div>`;
+  let stream = null, raf = 0, scanning = false, lastCode = '', lastAt = 0;
+  const status = t => { const el = $('#scan-status'); if (el) el.textContent = t; };
+  const stopScan = () => {
+    scanning = false; cancelAnimationFrame(raf);
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    const v = $('#scan-video'); if (v) v.srcObject = null;
+    const s = $('#scan-start'), p = $('#scan-stop');
+    if (s) s.disabled = false; if (p) p.disabled = true;
+  };
+  window.__lolyStopScan = stopScan;
+  const showCustomer = raw => {
+    const code = extractCode(raw);
+    const c = db.customers.filter(x => x.owner === user.username).find(x => x.code.toUpperCase() === code);
+    const box = $('#scan-result');
+    if (!c) {
+      box.innerHTML = `<div class="empty"><span class="big">${logoMark('empty-mark')}</span>الكود <strong dir="ltr">${esc(code || '—')}</strong> مش من عملاء محلك. اتأكد إن العميل مسجّل عندك وإن الكارت بتاع محلك.</div>`;
+      status('اتقرأ الكود بس العميل مش موجود عندك.');
+      return;
+    }
+    status('لقينا العميل ' + c.name);
+    if (restricted) {
+      const ready = c.stamps >= user.stampsNeeded;
+      box.innerHTML = `<div class="scan-found"><div class="customer-card">
+        ${cardHTML({ shop: user.shop, reward: user.reward, stampsNeeded: user.stampsNeeded, stamps: c.stamps, design: user.design, customerName: c.name, code: c.code })}
+        <div class="row between wrap"><span>${ready ? `<span class="badge green">${icon('gift')} المكافأة جاهزة</span>` : `<span class="badge">${c.stamps}/${user.stampsNeeded} أختام</span>`}</span>
+        <span class="muted small">${c.phone ? esc(c.phone) : ''}</span></div>
+        <div class="customer-actions">
+          <button class="btn" data-cashier-stamp="${c.code}">+ ختم زيارة</button>
+          <button class="btn ghost" data-cashier-redeem="${c.code}" ${ready ? '' : 'disabled'}>استلام المكافأة</button>
+        </div></div></div>`;
+      const stampBtn = box.querySelector('[data-cashier-stamp]');
+      if (stampBtn) stampBtn.onclick = async () => {
+        c.stamps = Math.min(99, c.stamps + 1); c.totalStamps = (c.totalStamps || 0) + 1; c.lastVisit = Date.now();
+        logEvent(db, user.username, 'edit', 'ختم كاشير لـ ' + c.name + ' بقت ' + c.stamps + '/' + user.stampsNeeded);
+        save(db); toast(c.stamps >= user.stampsNeeded ? c.name + ' مكافأته جاهزة' : 'اتختم لـ ' + c.name + ': ' + c.stamps + '/' + user.stampsNeeded);
+        showCustomer(c.code); await syncWalletPass(db, user, c);
+      };
+      const redeemBtn = box.querySelector('[data-cashier-redeem]');
+      if (redeemBtn) redeemBtn.onclick = async () => {
+        if (c.stamps < user.stampsNeeded) return;
+        c.stamps = Math.max(0, c.stamps - user.stampsNeeded); c.rewards = (c.rewards || 0) + 1; c.lastVisit = Date.now();
+        logEvent(db, user.username, 'redeem', 'استلام مكافأة ' + c.name + ' (كاشير)'); save(db);
+        toast(c.name + ' استلم المكافأة.'); showCustomer(c.code); await syncWalletPass(db, user, c);
+      };
+    } else {
+      box.innerHTML = `<div class="scan-found">${customerCardHTML(user, c)}</div>`;
+      bindCustomerActions(db, user, () => showCustomer(c.code));
+    }
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+  const decodeCanvas = canvas => {
+    if (!window.jsQR) return '';
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const hit = jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
+    return hit ? hit.data : '';
+  };
+  const loop = () => {
+    if (!scanning) return;
+    const v = $('#scan-video'), canvas = $('#scan-canvas');
+    if (v && canvas && v.readyState >= 2 && v.videoWidth) {
+      const scale = Math.min(1, 720 / v.videoWidth);
+      canvas.width = Math.round(v.videoWidth * scale); canvas.height = Math.round(v.videoHeight * scale);
+      canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
+      const text = decodeCanvas(canvas);
+      if (text && (text !== lastCode || Date.now() - lastAt > 2500)) {
+        lastCode = text; lastAt = Date.now();
+        if (navigator.vibrate) navigator.vibrate(60);
+        showCustomer(text);
+      }
+    }
+    raf = requestAnimationFrame(loop);
+  };
+  $('#scan-start').onclick = async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      status('المتصفح ده مش بيدعم الكاميرا هنا. جرّب صورة QR أو اكتب الكود يدويًا.'); return;
+    }
+    if (!window.jsQR) { status('مكتبة قراءة QR لسه بتحمّل. استنى ثواني وحاول تاني، أو اكتب الكود يدويًا.'); return; }
+    try {
+      status('بنفتح الكاميرا…');
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      const v = $('#scan-video'); v.srcObject = stream; await v.play();
+      scanning = true;
+      $('#scan-start').disabled = true; $('#scan-stop').disabled = false;
+      $('#scan-hint').textContent = 'وجّه الكاميرا على QR الكارت';
+      status('الكاميرا شغالة، قرّب QR من الإطار.');
+      loop();
+    } catch (e) {
+      status('الكاميرا اترفضت أو مش متاحة. اسمح بالكاميرا من إعدادات الموقع، أو امسح من صورة، أو اكتب الكود يدويًا.');
+    }
+  };
+  $('#scan-stop').onclick = () => { stopScan(); status('وقفت الكاميرا.'); };
+  $('#scan-file').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const canvas = $('#scan-canvas');
+      const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+      canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      const text = decodeCanvas(canvas);
+      if (text) showCustomer(text); else status('مش لاقي QR واضح في الصورة دي. جرّب صورة أقرب وأوضح.');
+    };
+    img.onerror = () => status('مش عارف أقرأ الصورة دي.');
+    img.src = url;
+  });
+  $('#scan-manual').addEventListener('submit', e => {
+    e.preventDefault();
+    showCustomer(String(new FormData(e.target).get('code') || ''));
+  });
+  return;
+}
+
 function renderDashBody(db, user) {
   const body = $('#dash-body');
+  if (cashierMode) { scanBody(db, user, body, true); return; }
   const mine = () => db.customers.filter(c => c.owner === user.username);
   const monthAgo = Date.now() - (user.settings?.absentDays || 30) * 24 * 3600 * 1000;
 
@@ -942,114 +1210,73 @@ function renderDashBody(db, user) {
     return;
   }
 
-  if (dashTab === 'scan') {
-    body.innerHTML = `<div class="panel"><h3>${icon('scan')} مسح QR العميل</h3>
-      <p class="sub">وجّه الكاميرا على QR كارت العميل وهنلاقيه فورًا من عملاء محلك، وبعدها اختم أو عدّل أختامه أو سلّم المكافأة.</p>
-      <div class="scan-stage" id="scan-stage">
-        <video id="scan-video" playsinline muted></video>
-        <div class="scan-frame"></div>
-        <p id="scan-hint">اضغط «شغّل الكاميرا» واسمح للمتصفح باستخدامها</p>
+  if (dashTab === 'scan') { scanBody(db, user, body, false); return; }
+
+  if (dashTab === 'counter') {
+    const link = joinLink(user);
+    const hasPhone = waNumber(user.settings?.phone || '').length >= 11;
+    body.innerHTML = `<div class="panel"><h3>${icon('qr')} QR الكاونتر الجاهز للطباعة</h3>
+      <p class="sub">اطبع الستاند ده وحطه على الكاونتر أو الترابيزة. العميل يمسح QR بكاميرا موبايله، يطلب كرته واتساب، وانت تصدر له كارت المحفظة من تبويب العملاء وتبعتله اللينك.</p>
+      ${hasPhone ? '' : '<p class="error">لسه مفيش رقم واتساب للمحل، فطلب العميل مش هيوصل واتساب. حط رقم موبايل المحل من «إعدادات البزنس» الأول وبعدين اطبع.</p>'}
+      <div class="standee" id="standee">
+        <div class="standee-head">${logoMark('standee-mark')}<div><strong dir="ltr">Loly Card</strong><small>كارت ولاء ${esc(user.shop)}</small></div></div>
+        <h4>امسح واطلب كارتك</h4>
+        <p>اجمع ${user.stampsNeeded} أختام وخد «${esc(user.reward)}»<br>الكارت على Apple Wallet وGoogle Wallet، من غير تطبيق</p>
+        <div class="standee-qr" id="counter-qr"></div>
+        <p class="standee-foot">وجّه كاميرا موبايلك على الكود · SCAN TO JOIN</p>
       </div>
-      <canvas id="scan-canvas" hidden></canvas>
-      <div class="row wrap" style="margin-top:16px">
-        <button class="btn" id="scan-start" type="button">${icon('camera')} شغّل الكاميرا</button>
-        <button class="btn ghost" id="scan-stop" type="button" disabled>وقف الكاميرا</button>
-        <label class="btn ghost logo-upload">${icon('image')} امسح من صورة<input id="scan-file" type="file" accept="image/*" hidden></label>
+      <div class="row wrap" style="margin-top:18px">
+        <button class="btn" id="counter-download" type="button">${icon('download')} نزّل صورة طباعة عالية الجودة</button>
+        <button class="btn ghost" id="counter-print" type="button">اطبع الستاند</button>
+        <button class="btn ghost" id="counter-copy" type="button">انسخ لينك الانضمام</button>
       </div>
-      <form id="scan-manual" class="inline-form" style="margin-top:16px">
-        <input name="code" placeholder="أو اكتب كود الكارت يدويًا K-XXXXXX" dir="ltr" style="text-align:left">
-        <button class="btn dark" type="submit">ابحث عن العميل</button>
-      </form>
-      <p class="field-hint" id="scan-status"></p>
-      <div id="scan-result" style="margin-top:18px"></div></div>`;
-    let stream = null, raf = 0, scanning = false, lastCode = '', lastAt = 0;
-    const status = t => { const el = $('#scan-status'); if (el) el.textContent = t; };
-    const stopScan = () => {
-      scanning = false; cancelAnimationFrame(raf);
-      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-      const v = $('#scan-video'); if (v) v.srcObject = null;
-      const s = $('#scan-start'), p = $('#scan-stop');
-      if (s) s.disabled = false; if (p) p.disabled = true;
+      <label style="margin-top:16px">لينك الانضمام اللي جوه الـ QR<input readonly dir="ltr" style="text-align:left" value="${esc(link)}" onclick="this.select()"></label>
+      <p class="field-hint">لو غيّرت اسم المحل أو المكافأة أو رقم الواتساب، اطبع نسخة جديدة عشان الـ QR يبقى محدّث.</p></div>`;
+    paintQRSize('counter-qr', link, 280);
+    $('#counter-copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(link); toast('اتنسخ لينك الانضمام.'); }
+      catch { toast('النسخ اترفض، انسخ اللينك يدويًا.'); }
     };
-    window.__lolyStopScan = stopScan;
-    const showCustomer = raw => {
-      const code = extractCode(raw);
-      const c = mine().find(x => x.code.toUpperCase() === code);
-      const box = $('#scan-result');
-      if (!c) {
-        box.innerHTML = `<div class="empty"><span class="big">${logoMark('empty-mark')}</span>الكود <strong dir="ltr">${esc(code || '—')}</strong> مش من عملاء محلك. اتأكد إن العميل مسجّل عندك وإن الكارت بتاع محلك.</div>`;
-        status('اتقرأ الكود بس العميل مش موجود عندك.');
-        return;
-      }
-      status('لقينا العميل ' + c.name);
-      box.innerHTML = `<div class="scan-found">${customerCardHTML(user, c)}</div>`;
-      bindCustomerActions(db, user, () => showCustomer(c.code));
-      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    };
-    const decodeCanvas = canvas => {
-      if (!window.jsQR) return '';
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const hit = jsQR(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' });
-      return hit ? hit.data : '';
-    };
-    const loop = () => {
-      if (!scanning) return;
-      const v = $('#scan-video'), canvas = $('#scan-canvas');
-      if (v && canvas && v.readyState >= 2 && v.videoWidth) {
-        const scale = Math.min(1, 720 / v.videoWidth);
-        canvas.width = Math.round(v.videoWidth * scale); canvas.height = Math.round(v.videoHeight * scale);
-        canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
-        const text = decodeCanvas(canvas);
-        if (text && (text !== lastCode || Date.now() - lastAt > 2500)) {
-          lastCode = text; lastAt = Date.now();
-          if (navigator.vibrate) navigator.vibrate(60);
-          showCustomer(text);
-        }
-      }
-      raf = requestAnimationFrame(loop);
-    };
-    $('#scan-start').onclick = async () => {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        status('المتصفح ده مش بيدعم الكاميرا هنا. جرّب صورة QR أو اكتب الكود يدويًا.'); return;
-      }
-      if (!window.jsQR) { status('مكتبة قراءة QR لسه بتحمّل. استنى ثواني وحاول تاني، أو اكتب الكود يدويًا.'); return; }
-      try {
-        status('بنفتح الكاميرا…');
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-        const v = $('#scan-video'); v.srcObject = stream; await v.play();
-        scanning = true;
-        $('#scan-start').disabled = true; $('#scan-stop').disabled = false;
-        $('#scan-hint').textContent = 'وجّه الكاميرا على QR الكارت';
-        status('الكاميرا شغالة، قرّب QR من الإطار.');
-        loop();
-      } catch (e) {
-        status('الكاميرا اترفضت أو مش متاحة. اسمح بالكاميرا من إعدادات الموقع، أو امسح من صورة، أو اكتب الكود يدويًا.');
-      }
-    };
-    $('#scan-stop').onclick = () => { stopScan(); status('وقفت الكاميرا.'); };
-    $('#scan-file').addEventListener('change', e => {
-      const file = e.target.files && e.target.files[0]; if (!file) return;
-      const img = new Image(); const url = URL.createObjectURL(file);
-      img.onload = () => {
-        const canvas = $('#scan-canvas');
-        const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
-        canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
-        const text = decodeCanvas(canvas);
-        if (text) showCustomer(text); else status('مش لاقي QR واضح في الصورة دي. جرّب صورة أقرب وأوضح.');
+    $('#counter-print').onclick = () => window.print();
+    $('#counter-download').onclick = () => {
+      const qrCanvas = $('#counter-qr canvas'), qrImg = $('#counter-qr img');
+      const draw = qrSource => {
+        const W = 1240, H = 1754, cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        const x = cv.getContext('2d');
+        x.fillStyle = '#FAF6EE'; x.fillRect(0, 0, W, H);
+        x.fillStyle = '#191410'; x.fillRect(0, 0, W, 300);
+        x.fillStyle = '#D92B3F'; x.fillRect(0, 300, W, 14);
+        x.textAlign = 'center';
+        x.fillStyle = '#FFFDF8'; x.font = '800 92px Alexandria, sans-serif';
+        x.fillText('Loly Card', W / 2, 140);
+        x.fillStyle = '#F6D492'; x.font = '600 54px Alexandria, sans-serif';
+        x.fillText('كارت ولاء ' + user.shop, W / 2, 235);
+        x.fillStyle = '#191410'; x.font = '800 96px Alexandria, sans-serif';
+        x.fillText('امسح واطلب كارتك', W / 2, 480);
+        x.fillStyle = '#5C5142'; x.font = '500 52px Alexandria, sans-serif';
+        x.fillText('اجمع ' + user.stampsNeeded + ' أختام وخد «' + user.reward + '»', W / 2, 580);
+        x.fillText('Apple Wallet وGoogle Wallet، من غير تطبيق', W / 2, 660);
+        const qs = 760, qx = (W - qs) / 2, qy = 740;
+        x.fillStyle = '#FFFFFF';
+        x.beginPath(); x.roundRect(qx - 36, qy - 36, qs + 72, qs + 72, 48); x.fill();
+        x.strokeStyle = '#E7DCC4'; x.lineWidth = 4; x.stroke();
+        if (qrSource) x.drawImage(qrSource, qx, qy, qs, qs);
+        x.fillStyle = '#191410'; x.font = '700 50px Alexandria, sans-serif';
+        x.fillText('وجّه كاميرا موبايلك على الكود', W / 2, 1640);
+        x.fillStyle = '#8A6D2F'; x.font = '600 40px Alexandria, sans-serif';
+        x.fillText('SCAN TO JOIN', W / 2, 1705);
+        const a = document.createElement('a');
+        a.href = cv.toDataURL('image/png');
+        a.download = 'loly-card-counter-qr.png'; a.click();
+        toast('اتنزّلت صورة الستاند جاهزة للطباعة.');
       };
-      img.onerror = () => status('مش عارف أقرأ الصورة دي.');
-      img.src = url;
-    });
-    $('#scan-manual').addEventListener('submit', e => {
-      e.preventDefault();
-      showCustomer(String(new FormData(e.target).get('code') || ''));
-    });
+      if (qrCanvas) draw(qrCanvas);
+      else if (qrImg && qrImg.src) { const im = new Image(); im.onload = () => draw(im); im.onerror = () => draw(null); im.src = qrImg.src; }
+      else { toast('الـ QR لسه بيتحمّل، استنى ثواني وحاول تاني.'); }
+    };
     return;
   }
-
 
   if (dashTab === 'design') {
     const state = { shop: user.shop, reward: user.reward, stampsNeeded: user.stampsNeeded, design: { ...user.design } };
@@ -1280,6 +1507,21 @@ function renderDashBody(db, user) {
           </div><p class="field-hint" id="loc-status"></p>
         </form></div>
 
+      <div class="panel"><h3>${icon('lock')} وضع الكاشير بـ PIN</h3>
+        <p class="sub">سلّم الموبايل أو التابلت للكاشير وانت مطمّن: وضع الكاشير بيفتح المسح والختم واستلام المكافأة بس، من غير إعدادات ولا عملاء ولا تقارير ولا مفتاح محفظة. الخروج منه بالـ PIN، وبيفضل مقفول حتى لو الصفحة اتحدّثت.</p>
+        <p>${s.cashierPinHash ? `<span class="badge green">${icon('check')} PIN الكاشير متظبط</span>` : '<span class="badge">لسه مفيش PIN</span>'}</p>
+        <form id="cashier-pin-form">
+          <div class="grid2">
+            <label>${s.cashierPinHash ? 'PIN جديد (٤ لـ ٦ أرقام)' : 'PIN الكاشير (٤ لـ ٦ أرقام)'}<input name="pin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4,6}" required placeholder="••••"></label>
+            <label>كلمة مرور حساب المحل للتأكيد<input name="password" type="password" autocomplete="current-password" required></label>
+          </div>
+          <div class="row wrap" style="margin-top:18px">
+            <button class="btn" type="submit">${icon('save')} ${s.cashierPinHash ? 'غيّر الـ PIN' : 'احفظ الـ PIN'}</button>
+            ${s.cashierPinHash ? '<button class="btn ghost" type="button" id="cashier-pin-remove">شيل الـ PIN</button>' : ''}
+          </div>
+          <p class="field-hint">بعد الحفظ، فعّل الوضع من زرار «وضع الكاشير بـ PIN» في القايمة الجانبية. الـ PIN بيتحفظ مشفّر ومش بيطلع في النسخة الاحتياطية.</p>
+        </form></div>
+
       <div class="panel"><h3>${icon('lock')} حسابي</h3>
         <p class="sub">اسم المستخدم: <strong dir="ltr">${esc(user.username)}</strong></p>
         <div class="row wrap" style="margin-bottom:18px">
@@ -1335,7 +1577,7 @@ function renderDashBody(db, user) {
       logEvent(db,user.username,'location','تحديث كروت المحفظة بموقع المحل ('+r.ok+'/'+r.total+')');save(db); };
     $('#backup-export').onclick=()=>{
       const data={app:'Loly Card',version:6,exportedAt:new Date().toISOString(),
-        user:{shop:user.shop,reward:user.reward,stampsNeeded:user.stampsNeeded,design:user.design,settings:user.settings},
+        user:{shop:user.shop,reward:user.reward,stampsNeeded:user.stampsNeeded,design:user.design,settings:{...user.settings,cashierPinHash:'',cashierPinSalt:''}},
         customers:mine()};
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
       a.download='loly-card-backup.json';a.click();URL.revokeObjectURL(a.href);toast('اتنزّلت النسخة الاحتياطية');};
@@ -1353,6 +1595,21 @@ function renderDashBody(db, user) {
           user.settings={...user.settings,...(data.user.settings||{})};}
         logEvent(db,user.username,'backup','استرجاع نسخة احتياطية');save(db);toast('اتسترجعت النسخة');render();
       }).catch(()=>toast('الملف ده مش نسخة Loly Card صحيحة.'));});
+    $('#cashier-pin-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);
+      const pin=String(f.get('pin')||'');
+      if(!/^[0-9]{4,6}$/.test(pin)){toast('الـ PIN لازم ٤ لـ ٦ أرقام.');return;}
+      if(!(await verifyPassword(user,String(f.get('password'))))){toast('كلمة مرور الحساب غلط، الـ PIN ما اتحفظش.');return;}
+      user.settings.cashierPinSalt=newSalt();
+      user.settings.cashierPinHash=await sha256(user.settings.cashierPinSalt+':'+pin);
+      logEvent(db,user.username,'cashier','تظبيط PIN الكاشير');save(db);toast('اتحفظ PIN الكاشير. فعّل الوضع من القايمة الجانبية.');render();});
+    const pinRemove=$('#cashier-pin-remove');
+    if(pinRemove)pinRemove.onclick=async()=>{
+      const pw=prompt('اكتب كلمة مرور حساب المحل عشان تشيل PIN الكاشير');
+      if(pw===null)return;
+      if(!(await verifyPassword(user,pw))){toast('كلمة المرور غلط، الـ PIN لسه موجود.');return;}
+      user.settings.cashierPinHash='';user.settings.cashierPinSalt='';
+      sessionStorage.removeItem(CASHIER_LOCK);
+      logEvent(db,user.username,'cashier','إلغاء PIN الكاشير');save(db);toast('اتشال PIN الكاشير.');render();};
     $('#pass-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);
       if(!(await verifyPassword(user,String(f.get('current'))))){toast('كلمة المرور الحالية غلط.');return;}
       await setUserPassword(user,String(f.get('next')));logEvent(db,user.username,'password','تغيير كلمة المرور');save(db);e.target.reset();toast('اتغيرت كلمة المرور');});
@@ -1540,6 +1797,20 @@ function ownerView(db) {
       ${rows || '<p class="sub">لسه مفيش حسابات. اطلع أول حساب من فوق.</p>'}
     </div>
     <div class="panel owner-panel">
+      <h3>${icon('message')} الباقات وتواصل واتساب</h3>
+      <p class="sub">رقم واتساب اللي زرار «اشترك واتساب» في قسم الباقات بيفتح عليه، وأسعار الباقات بالجنيه في الشهر. بصراحة: الإعداد ده بيتحفظ على الجهاز ده لحد ما المشروع يتنقل لاستضافة مركزية؛ عشان الرقم يظهر لكل الزوار على أي جهاز، ابعته للإدارة يتحط ثابت في الموقع.</p>
+      <form id="owner-site-form">
+        <label>رقم واتساب الاشتراك<input name="whatsapp" value="${esc(siteConfig().whatsapp)}" inputmode="tel" dir="ltr" style="text-align:left" placeholder="01xxxxxxxxx"></label>
+        <div class="grid2">
+          <label>باقة البداية (جنيه/شهر)<input name="starter" type="number" min="0" value="${siteConfig().prices.starter}"></label>
+          <label>باقة النمو (جنيه/شهر)<input name="growth" type="number" min="0" value="${siteConfig().prices.growth}"></label>
+        </div>
+        <label>الباقة الاحترافية (جنيه/شهر)<input name="pro" type="number" min="0" value="${siteConfig().prices.pro}"></label>
+        <button class="btn full" type="submit" style="margin-top:18px">احفظ الباقات ورقم الواتساب</button>
+      </form>
+      <p class="field-hint">${siteConfig().whatsapp ? 'الرقم الحالي شغال على الجهاز ده: <strong dir="ltr">' + esc(siteConfig().whatsapp) + '</strong>' : 'لسه مفيش رقم محطوط، فزرار الواتساب في الباقات بيقول للزائر إن الرقم بيتظبط.'}</p>
+    </div>
+    <div class="panel owner-panel">
       <h3>${icon('key')} مفتاح المالك</h3>
       <form id="owner-change-key" class="inline-form">
         <input name="next" type="password" required minlength="8" placeholder="مفتاح مالك جديد (٨+)">
@@ -1630,6 +1901,16 @@ function bindOwner(db) {
   };
   $$('[data-owner-pass]').forEach(b => b.onclick = () => resetPass(b.dataset.ownerPass, false));
   $$('[data-owner-link]').forEach(b => b.onclick = () => resetPass(b.dataset.ownerLink, true));
+  $('#owner-site-form')?.addEventListener('submit', e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    const num = String(f.get('whatsapp') || '').trim();
+    if (num && waNumber(num).length < 11) { err('رقم الواتساب مش كامل. اكتبه زي 01xxxxxxxxx.'); return; }
+    saveSiteConfig({ whatsapp: num, prices: {
+      starter: Math.max(0, Number(f.get('starter')) || 0),
+      growth: Math.max(0, Number(f.get('growth')) || 0),
+      pro: Math.max(0, Number(f.get('pro')) || 0) } });
+    render(); toast('اتحفظت الباقات ورقم الواتساب على الجهاز ده.');
+  });
   $('#owner-change-key')?.addEventListener('submit', async e => {
     e.preventDefault(); const f = new FormData(e.target);
     await setOwnerKey(String(f.get('next'))); e.target.reset(); toast('اتغيّر مفتاح المالك.');
@@ -1678,7 +1959,7 @@ function render() {
   const route = (location.hash || '#/').replace('#', '') || '/';
   const db = load(); const user = currentUser(db);
   activeUsername = user ? user.username : '';
-  const standalone = route === '/login' || route === '/owner' || route.startsWith('/activate/');
+  const standalone = route === '/login' || route === '/owner' || route.startsWith('/activate/') || route.startsWith('/join/');
   document.body.classList.toggle('auth-page', standalone);
   if (standalone) { $('#topbar').innerHTML = ''; $('#site-footer').innerHTML = ''; }
   else renderChrome(user);
@@ -1693,6 +1974,11 @@ function render() {
 
   if (route.startsWith('/activate/')) {
     app.innerHTML = activateView(route.slice('/activate/'.length), db); return;
+  }
+
+  if (route.startsWith('/join/')) {
+    const payload = route.slice('/join/'.length);
+    app.innerHTML = joinView(payload); bindJoin(payload); return;
   }
 
   if (route === '/login') {
@@ -1760,8 +2046,48 @@ function render() {
 
   if (route === '/dashboard') {
     if (!user) { location.hash = '#/login'; return; }
+    cashierMode = cashierLocked(user);
     app.innerHTML = dashboardView(user, db);
-    $('#logout').onclick = () => { clearSession(); location.hash = '#/'; toast('اتسجل خروجك، نشوفك قريب'); };
+    const logoutBtn = $('#logout');
+    if (logoutBtn) logoutBtn.onclick = () => { clearSession(); location.hash = '#/'; toast('اتسجل خروجك، نشوفك قريب'); };
+    const enterCashier = $('#enter-cashier');
+    if (enterCashier) enterCashier.onclick = () => {
+      if (!user.settings?.cashierPinHash) {
+        dashTab = 'settings'; render();
+        toast('حط PIN الكاشير الأول من إعدادات البزنس، وبعدين فعّل وضع الكاشير.');
+        return;
+      }
+      sessionStorage.setItem(CASHIER_LOCK, user.username);
+      logEvent(db, user.username, 'cashier', 'تفعيل وضع الكاشير'); save(db);
+      render(); toast('وضع الكاشير شغال: مسح وختم بس. الخروج بالـ PIN.');
+    };
+    const exitCashier = $('#exit-cashier');
+    if (exitCashier) exitCashier.onclick = () => {
+      openModal(`<h3>${icon('lock')} الخروج من وضع الكاشير</h3>
+        <p class="muted" style="line-height:1.9">اكتب PIN الكاشير عشان ترجع للوحة التحكم الكاملة.</p>
+        <form id="cashier-exit-form">
+          <label>PIN الكاشير<input name="pin" type="password" inputmode="numeric" autocomplete="off" required placeholder="••••"></label>
+          <p class="error" id="cashier-exit-error" hidden></p>
+          <button class="btn full" type="submit" style="margin-top:16px">اخرج للوحة التحكم</button>
+        </form>`);
+      $('#cashier-exit-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const pin = String(new FormData(e.target).get('pin') || '');
+        const lockUntil = Number(sessionStorage.getItem('loly-cashier-lock-until') || 0);
+        const er = $('#cashier-exit-error');
+        if (Date.now() < lockUntil) { er.textContent = 'محاولات كتير غلط. استنى ' + Math.ceil((lockUntil - Date.now()) / 1000) + ' ثانية.'; er.hidden = false; return; }
+        if (!(await verifyCashierPin(user, pin))) {
+          const tries = Number(sessionStorage.getItem('loly-cashier-tries') || 0) + 1;
+          sessionStorage.setItem('loly-cashier-tries', tries);
+          if (tries >= 5) { sessionStorage.setItem('loly-cashier-lock-until', Date.now() + 60000); sessionStorage.setItem('loly-cashier-tries', 0); }
+          er.textContent = 'الـ PIN غلط.'; er.hidden = false; return;
+        }
+        sessionStorage.removeItem(CASHIER_LOCK);
+        sessionStorage.removeItem('loly-cashier-tries');
+        logEvent(db, user.username, 'cashier', 'الخروج من وضع الكاشير'); save(db);
+        closeModal(); render(); toast('رجعت للوحة التحكم الكاملة.');
+      });
+    };
     $$('[data-tab]').forEach(b => b.onclick = () => { dashTab = b.dataset.tab; render(); });
     renderDashBody(db, user);
     return;
@@ -1769,7 +2095,7 @@ function render() {
 
   app.innerHTML = homeView(user);
   bindHome(); initReveal();
-  if (route === '/features') setTimeout(() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' }), 60);
+  if (route === '/features' || route === '/pricing') setTimeout(() => document.getElementById(route.slice(1))?.scrollIntoView({ behavior: 'smooth' }), 60);
   else window.scrollTo({ top: 0 });
 }
 
