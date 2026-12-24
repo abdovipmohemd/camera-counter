@@ -1,0 +1,35 @@
+name: LolyCard
+options:
+  bundleIdPrefix: com.abdovipmohemd
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+targets:
+  LolyCard:
+    type: application
+    platform: iOS
+    sources:
+      - path: LolyCard
+        excludes:
+          - Info.plist
+    info:
+      path: LolyCard/Info.plist
+      properties:
+        CFBundleDisplayName: "Loly Card"
+        UILaunchStoryboardName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSFaceIDUsageDescription: "Loly Card بيستخدم بصمة الوجه عشان يفتح لوحة تحكم المالك بسرعة وأمان."
+        UIRequiresFullScreen: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.abdovipmohemd.lolycard
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO

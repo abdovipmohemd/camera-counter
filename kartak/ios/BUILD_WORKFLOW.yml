@@ -1,0 +1,84 @@
+name: Build Loly Card Owner iOS (unsigned IPA)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "kartak/ios/**"
+      - ".github/workflows/loly-ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Generate app icon (repo stays text-only)
+        run: |
+          set -euo pipefail
+          python3 kartak/ios/scripts/make_icon.py
+          ls -lh kartak/ios/LolyCard/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        working-directory: kartak/ios
+        run: |
+          set -euo pipefail
+          xcodegen generate
+          ls -la
+
+      - name: Build unsigned app
+        working-directory: kartak/ios
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -project LolyCard.xcodeproj \
+            -scheme LolyCard \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            2>&1 | tee build.log | tail -n 80
+
+      - name: Package unsigned IPA
+        working-directory: kartak/ios
+        run: |
+          set -euo pipefail
+          APP=$(find build/Build/Products -name "LolyCard.app" -maxdepth 3 | head -n 1)
+          echo "App: $APP"
+          test -n "$APP"
+          rm -rf Payload LolyCard-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry LolyCard-unsigned.ipa Payload
+          ls -lh LolyCard-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LolyCard-unsigned-ipa
+          path: kartak/ios/LolyCard-unsigned.ipa
+          retention-days: 30
+
+      - name: Publish IPA to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="loly-ios-v1.0.0-${{ github.run_number }}"
+          gh release create "$TAG" kartak/ios/LolyCard-unsigned.ipa \
+            --title "Loly Card Owner iOS $TAG" \
+            --notes "Unsigned IPA for personal sideloading with Sideloadly (sign with your own Apple ID). See kartak/ios/README_AR.md."
