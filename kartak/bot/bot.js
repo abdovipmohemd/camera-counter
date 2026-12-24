@@ -29,10 +29,13 @@ async function adminCall(path, options = {}) {
 }
 
 const HELP = [
-  'أوامر إدارة كارتك:',
+  'أوامر إدارة Loly Card (المالك بس):',
   '/newuser يوزر باسورد اسم-المحل — إنشاء حساب محل',
   '/setpass يوزر باسورد-جديد — تغيير كلمة المرور',
   '/setreward يوزر عدد-الأختام نص-المكافأة — تعديل المكافأة',
+  '/disable يوزر — إيقاف حساب',
+  '/enable يوزر — تشغيل حساب',
+  '/delete يوزر — حذف حساب نهائيًا',
   '/users — قائمة المحلات',
   '/stats — إحصائيات سريعة'
 ].join('\n');
@@ -71,10 +74,27 @@ async function handle(msg) {
       });
       return send(chatId, status < 300 ? `اتعدّلت مكافأة ${username}: ${data.user.stampsNeeded} أختام = ${data.user.reward} ✓` : 'غلط: ' + (data.error || status));
     }
+    if (cmd === '/disable' || cmd === '/enable') {
+      const [username] = args;
+      if (!username) return send(chatId, 'الصيغة: ' + cmd + ' يوزر');
+      const { status, data } = await adminCall('/api/admin/users/status', {
+        method: 'POST', body: JSON.stringify({ username, active: cmd === '/enable' })
+      });
+      return send(chatId, status < 300 ? (cmd === '/enable' ? `اتشغّل حساب ${username} ✓` : `اتوقف حساب ${username} ⛔`) : 'غلط: ' + (data.error || status));
+    }
+    if (cmd === '/delete') {
+      const [username, confirm] = args;
+      if (!username) return send(chatId, 'الصيغة: /delete يوزر تأكيد — الحذف نهائي.');
+      if (confirm !== 'تأكيد') return send(chatId, `متأكد تحذف ${username} وعملاؤه نهائيًا؟ اكتب: /delete ${username} تأكيد`);
+      const { status, data } = await adminCall('/api/admin/users/delete', {
+        method: 'POST', body: JSON.stringify({ username })
+      });
+      return send(chatId, status < 300 ? `اتحذف حساب ${username} نهائيًا ✓` : 'غلط: ' + (data.error || status));
+    }
     if (cmd === '/users' || cmd === '/stats') {
       const { status, data } = await adminCall('/api/admin/stats');
       if (status >= 300) return send(chatId, 'غلط: ' + (data.error || status));
-      const lines = data.users.map(u => `• ${u.username} — ${u.shop} (${u.stampsNeeded} أختام = ${u.reward})`);
+      const lines = data.users.map(u => `• ${u.username} — ${u.shop} (${u.stampsNeeded} أختام = ${u.reward}) ${u.active === false ? '⛔ موقوف' : '✓ شغال'}`);
       return send(chatId, `المحلات: ${data.users.length}، العملاء: ${data.customers}\n` + (lines.join('\n') || 'لسه مفيش محلات.'));
     }
     return send(chatId, HELP);

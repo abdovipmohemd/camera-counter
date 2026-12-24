@@ -34,7 +34,7 @@ function body(req) {
     req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); } });
   });
 }
-const publicUser = u => ({ username: u.username, shop: u.shop, reward: u.reward, stampsNeeded: u.stampsNeeded });
+const publicUser = u => ({ username: u.username, shop: u.shop, reward: u.reward, stampsNeeded: u.stampsNeeded, active: u.active !== false });
 
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return json(res, 204, {});
@@ -43,26 +43,21 @@ const server = http.createServer(async (req, res) => {
   const authUser = () => {
     const token = (req.headers.authorization || '').replace(/^Bearer /, '');
     const username = db.sessions[token];
-    return db.users.find(u => u.username === username) || null;
+    const u = db.users.find(u => u.username === username); return (u && u.active !== false) ? u : null;
   };
   const isAdmin = () => ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY;
 
   if (url.pathname === '/api/health') return json(res, 200, { ok: true, walletLinked: Boolean(WALLET_API_KEY) });
 
-  if (url.pathname === '/api/register' && req.method === 'POST') {
-    const { username, password, shop, reward, stampsNeeded } = await body(req);
-    if (!username || !password || password.length < 8 || !shop)
-      return json(res, 400, { error: 'بيانات ناقصة أو كلمة المرور قصيرة (٨+).' });
-    if (db.users.some(u => u.username === username)) return json(res, 409, { error: 'اسم المستخدم مستخدم.' });
-    const user = { username, passwordHash: hash(password), shop, reward: reward || 'هدية', stampsNeeded: Number(stampsNeeded) || 4 };
-    db.users.push(user); save(db);
-    return json(res, 201, { user: publicUser(user) });
+  if (url.pathname === '/api/register') {
+    return json(res, 410, { error: 'مفيش تسجيل عام. الحساب بيطلع من إدارة Loly Card بس.' });
   }
 
   if (url.pathname === '/api/login' && req.method === 'POST') {
     const { username, password } = await body(req);
     const user = db.users.find(u => u.username === username);
     if (!user || !verify(password || '', user.passwordHash)) return json(res, 401, { error: 'بيانات الدخول غلط.' });
+    if (user.active === false) return json(res, 403, { error: 'الحساب موقوف من إدارة Loly Card.' });
     const token = crypto.randomBytes(32).toString('hex');
     db.sessions[token] = username; save(db);
     return json(res, 200, { token, user: publicUser(user) });
@@ -81,7 +76,7 @@ const server = http.createServer(async (req, res) => {
       if (stampsNeeded) existing.stampsNeeded = Number(stampsNeeded);
       save(db); return json(res, 200, { user: publicUser(existing), updated: true });
     }
-    const user = { username, passwordHash: hash(password), shop: shop || username, reward: reward || 'هدية', stampsNeeded: Number(stampsNeeded) || 4 };
+    const user = { username, passwordHash: hash(password), shop: shop || username, reward: reward || 'هدية', stampsNeeded: Number(stampsNeeded) || 4, active: true, createdBy: 'owner' };
     db.users.push(user); save(db);
     return json(res, 201, { user: publicUser(user), created: true });
   }
@@ -94,6 +89,24 @@ const server = http.createServer(async (req, res) => {
     if (reward) existing.reward = reward;
     if (stampsNeeded) existing.stampsNeeded = Number(stampsNeeded);
     save(db); return json(res, 200, { user: publicUser(existing), updated: true });
+  }
+  if (url.pathname === '/api/admin/users/status' && req.method === 'POST') {
+    if (!isAdmin()) return json(res, 403, { error: 'مفتاح الإدارة غلط أو مش مضبوط.' });
+    const { username, active } = await body(req);
+    const existing = db.users.find(u => u.username === username);
+    if (!existing) return json(res, 404, { error: 'اليوزر مش موجود.' });
+    existing.active = active !== false;
+    if (!existing.active) for (const t of Object.keys(db.sessions)) if (db.sessions[t] === username) delete db.sessions[t];
+    save(db); return json(res, 200, { user: publicUser(existing), updated: true });
+  }
+  if (url.pathname === '/api/admin/users/delete' && req.method === 'POST') {
+    if (!isAdmin()) return json(res, 403, { error: 'مفتاح الإدارة غلط أو مش مضبوط.' });
+    const { username } = await body(req);
+    if (!db.users.some(u => u.username === username)) return json(res, 404, { error: 'اليوزر مش موجود.' });
+    db.users = db.users.filter(u => u.username !== username);
+    db.customers = db.customers.filter(c => c.owner !== username);
+    for (const t of Object.keys(db.sessions)) if (db.sessions[t] === username) delete db.sessions[t];
+    save(db); return json(res, 200, { deleted: username });
   }
   if (url.pathname === '/api/admin/stats' && req.method === 'GET') {
     if (!isAdmin()) return json(res, 403, { error: 'مفتاح الإدارة غلط أو مش مضبوط.' });

@@ -4,6 +4,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const DB_KEY = 'kartak-db-v1', SESSION_KEY = 'kartak-session-v1', WALLET_KEY = 'kartak-wallet-key-v1';
+const OWNER_KEY = 'loly-owner-key-v1', OWNER_SESSION = 'loly-owner-session-v1';
 const WALLET_API = 'https://api.walletwallet.dev';
 
 const PRESETS = [
@@ -69,16 +70,40 @@ function extractCode(text) {
 function defaultDesign() {
   return { c1: PRESETS[0].c1, c2: PRESETS[0].c2, preset: 'red', icon: '★', pattern: 'circles', bg: 'aurora', type: 'محل عادي', logo: '', logoEmoji: '★', finish: 'glossy', tagline: 'اختم واكسب' };
 }
-function seed() {
-  return {
-    users: [{ username: 'admin', password: 'admin1234', shop: 'محل تجريبي', reward: 'الخامس هدية', stampsNeeded: 4, design: defaultDesign() }],
-    customers: [], events: []
-  };
+function seed() { return { users: [], customers: [], events: [] }; }
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function newSalt() { return [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function hashPassword(pw, salt) { return sha256(salt + ':' + pw); }
+async function verifyPassword(user, pw) {
+  if (user.passwordHash && user.salt) return (await hashPassword(pw, user.salt)) === user.passwordHash;
+  return user.password !== undefined && user.password === pw; // حساب قديم قبل التشفير
+}
+async function setUserPassword(user, pw) {
+  user.salt = newSalt(); user.passwordHash = await hashPassword(pw, user.salt); delete user.password;
+}
+function genPassword() {
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  return [...crypto.getRandomValues(new Uint8Array(10))].map(b => chars[b % chars.length]).join('');
+}
+function b64urlEncode(obj) {
+  return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlDecode(str) {
+  return JSON.parse(decodeURIComponent(escape(atob(str.replace(/-/g, '+').replace(/_/g, '/')))));
+}
+function activationLink(user) {
+  const payload = { v: 1, username: user.username, shop: user.shop, reward: user.reward,
+    stampsNeeded: user.stampsNeeded, design: user.design, salt: user.salt, passwordHash: user.passwordHash };
+  return location.origin + location.pathname + '#/activate/' + b64urlEncode(payload);
 }
 function load() {
   let db;
   try { db = JSON.parse(localStorage.getItem(DB_KEY)) || seed(); } catch { db = seed(); }
-  db.users.forEach(u => { u.design = { ...defaultDesign(), ...(u.design || {}) };
+  db.users = (db.users || []).filter(u => !(u.username === 'admin' && u.password === 'admin1234'));
+  db.users.forEach(u => { u.active = u.active !== false; u.design = { ...defaultDesign(), ...(u.design || {}) };
     u.settings = { absentDays: 30, alerts: true, phone: '', address: '', lat: '', lng: '', radius: 300, nearMsg: 'انت قريب مننا، تعالى اختم كارتك!', ...(u.settings || {}) }; });
   db.events = db.events || [];
   return db;
@@ -88,7 +113,7 @@ function session() { return localStorage.getItem(SESSION_KEY) || sessionStorage.
 function setSession(u, remember=true){ localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); (remember?localStorage:sessionStorage).setItem(SESSION_KEY,u); }
 function clearSession(){ localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); }
 function logEvent(db, owner, type, text){ db.events=db.events||[]; db.events.unshift({owner,type,text,at:Date.now()}); db.events=db.events.slice(0,300); }
-function currentUser(db) { return db.users.find(u => u.username === session()) || null; }
+function currentUser(db) { const u = db.users.find(u => u.username === session()); return (u && u.active !== false) ? u : null; }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function newCode() { return 'K-' + Math.random().toString(36).slice(2, 8).toUpperCase(); }
 function toast(msg) {
@@ -279,7 +304,7 @@ function renderChrome(user) {
       <a href="#/">الرئيسية</a><a href="#/features">المميزات</a><a href="#/designer">صمّم الكارت</a>
       ${user
         ? `<a href="#/dashboard">لوحة التحكم</a><a class="btn small" href="#/dashboard">${esc(user.shop)}</a>`
-        : `<a href="#/login">تسجيل الدخول</a><a class="btn small" href="#/register">ابدأ مجانًا</a>`}
+        : `<a href="#/login">تسجيل الدخول</a><a class="btn small" href="#/login">دخول البزنس</a>`}
     </nav>`;
   $('#site-footer').innerHTML = `
     <span class="footer-brand">${logoMark('footer-mark')}<strong dir="ltr">Loly Card</strong> © ${new Date().getFullYear()} — كروت ولاء رقمية لأي محل عادي.</span>
@@ -295,7 +320,7 @@ function homeView(user) {
       <h1>عميلك يرجعلك تاني…<br>بكارت <span class="hl">على موبايله</span> مش في جيبه.</h1>
       <p class="lead">كارت بـ QR يتضاف على Apple Wallet أو Google Wallet في ثانية، ختم مع كل زيارة، ومكافأة لما يكمّل. وتنبيه لما العميل يغيب شهر، ورسالة جاهزة لما المحل يبقى فاضي.</p>
       <div class="hero-cta">
-        <a class="btn" href="${user ? '#/dashboard' : '#/register'}">${user ? 'افتح لوحة التحكم' : 'اعمل حساب محلك مجانًا'}</a>
+        <a class="btn" href="${user ? '#/dashboard' : '#/login'}">${user ? 'افتح لوحة التحكم' : 'ادخل بحساب محلك'}</a>
         <a class="btn ghost" href="#/designer">جرّب تصميم الكارت</a>
       </div>
       <ul class="ticks"><li>من غير تطبيق للعميل</li><li>Apple وGoogle Wallet</li><li>أختام ومكافآت</li><li>تصميم على ذوقك</li></ul>
@@ -361,9 +386,9 @@ function homeView(user) {
 
   <section class="reveal">
     <div class="sec-head"><span class="eyebrow">ابدأ ببساطة</span><h2>جرّب بنفسك قبل ما تعتمد</h2>
-    <p>اعمل حساب محلك، صمّم الكارت، واصدر أول كارت. ربط Apple وGoogle Wallet بيتم من لوحة التحكم بمفتاح خدمة الكروت، وخطتها المجانية تكفي للبداية.</p></div>
+    <p>حساب محلك بيطلع من إدارة Loly Card بس، وبيوصلك يوزر وباسورد جاهزين. صمّم الكارت، واصدر أول كارت لعميلك.</p></div>
     <div class="steps">
-      <article><h3>حساب مجاني</h3><p>اسم المحل والمكافأة وعدد الأختام، وكارتك يتصمم قدامك.</p></article>
+      <article><h3>حساب من الإدارة</h3><p>مفيش تسجيل عام: حسابك بيطلع من لوحة مالك Loly Card وبيوصلك جاهز.</p></article>
       <article><h3>كارت على المحفظة</h3><p>QR واحد يضيف الكارت على Apple Wallet أو Google Wallet.</p></article>
       <article><h3>تنبيهات وتقارير</h3><p>تابع الغايبين والمكافآت الجاهزة وابعت إشعار في الوقت الصح.</p></article>
     </div>
@@ -377,8 +402,8 @@ function homeView(user) {
   </section>
 
   <section class="cta reveal">${logoMark()}<h2>جاهز عميلك يرجعلك؟</h2>
-    <p>اعمل حساب محلك، صمّم الكارت، واصدر أول كارت لعميلك النهاردة.</p>
-    <a class="btn lime" href="${user ? '#/dashboard' : '#/register'}">${user ? 'افتح لوحة التحكم' : 'ابدأ مجانًا دلوقتي'}</a>
+    <p>ادخل بالحساب اللي وصلك من إدارة Loly Card، صمّم الكارت، واصدر أول كارت لعميلك.</p>
+    <a class="btn lime" href="${user ? '#/dashboard' : '#/login'}">${user ? 'افتح لوحة التحكم' : 'تسجيل دخول البزنس'}</a>
   </section>`;
 }
 function bindHome() {
@@ -436,43 +461,14 @@ function loginView() {
         <label>كلمة المرور<span class="pass-wrap"><input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"><button type="button" data-show-pass>إظهار</button></span></label>
         <div class="row between" style="margin-top:16px">
           <label class="check-row"><input type="checkbox" name="remember" checked> افتكرني على الجهاز ده</label>
-          <button type="button" class="link-btn" id="forgot-pass">نسيت كلمة المرور؟</button>
+          <span class="field-hint">نسيت كلمة المرور؟ كلّم إدارة Loly Card.</span>
         </div>
         <p class="error" id="login-error" hidden></p>
         <button class="btn full" type="submit" id="login-submit" style="margin-top:22px">دخول لوحة التحكم ←</button>
         <p class="field-hint center">${icon('lock')} حسابك خاص بمحلك، وعملاؤك وكروتك مش بيظهروا لأي محل تاني.</p>
       </form>
-      <div class="demo-box"><strong>للتجربة السريعة:</strong> ادخل بـ <code dir="ltr">admin / admin1234</code> وشوف كل حاجة شغالة.
-        <br><button class="btn small ghost" id="demo-fill" type="button">املأ بيانات التجربة</button></div>
-      <p class="auth-switch">لسه معندكش حساب؟ <a href="#/register">اعمل حساب محلك</a></p>
+      <div class="demo-box"><strong>الحسابات بتطلع من إدارة Loly Card بس.</strong> مفيش تسجيل عام على الموقع: لو معندكش يوزر وباسورد، اطلب حساب محلك من الإدارة وهيوصلك لينك تفعيل.</div>
     </div>
-  </section>`;
-}
-function registerView() {
-  return `${authTop()}<section class="auth-wrap auth-standalone">
-    <div class="auth-form">
-      <h2>اعمل حساب محلك</h2><p class="sub">دقيقة واحدة، والكارت بيتصمم قدامك وانت بتكتب.</p>
-      <form id="register-form">
-        <div class="grid2">
-          <label>اسم المحل<input name="shop" required placeholder="مثال: محل النور"></label>
-          <label>نوع المحل<select name="type">${SHOP_TYPES.map(t => `<option>${t}</option>`).join('')}</select></label>
-        </div>
-        <div class="grid2">
-          <label>اسم المستخدم<input name="username" required autocomplete="username" placeholder="elnour-shop"></label>
-          <label>كلمة المرور<span class="pass-wrap"><input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="٨ حروف على الأقل"><button type="button" data-show-pass>إظهار</button></span></label>
-        </div>
-        <div class="grid2">
-          <label>المكافأة<input name="reward" required placeholder="مثال: الخامس هدية"></label>
-          <label>عدد الأختام للمكافأة<input name="stamps" type="number" min="2" max="12" value="5" required></label>
-        </div>
-        <label>لون الكارت</label>
-        <div class="preset-grid" id="reg-presets">${PRESETS.map((p, i) => `<button type="button" class="preset ${i === 0 ? 'on' : ''}" data-reg-preset="${i}" title="${p.name}" aria-label="${p.name}" style="background:linear-gradient(135deg,${p.c1},${p.c2})"></button>`).join('')}</div>
-        <p class="error" id="register-error" hidden></p>
-        <button class="btn full" type="submit" style="margin-top:24px">إنشاء الحساب وابدأ</button>
-      </form>
-      <p class="auth-switch">عندك حساب؟ <a href="#/login">سجّل دخول</a></p>
-    </div>
-    ${authSide(defaultDesign(), 'محلّك هنا', 'الخامس هدية', 5)}
   </section>`;
 }
 function bindShowPass() {
@@ -602,7 +598,7 @@ function bindDesigner(state, prefix, onChange) {
 function designerPage(user) {
   return `<section>
     <div class="sec-head"><span class="eyebrow">استوديو تصميم الكارت</span><h2>صمّم كارت محلك بنفسك</h2>
-    <p>جرّب الألوان والنقشات وشكل الختم بمعاينة حية، وبعدين اعمل حسابك عشان تصدره لعملائك.</p></div>
+    <p>جرّب الألوان والنقشات وشكل الختم بمعاينة حية، وادخل بحساب محلك عشان تصدره لعملائك.</p></div>
     <div id="designer-slot"></div>
   </section>`;
 }
@@ -1186,9 +1182,9 @@ function renderDashBody(db, user) {
           user.settings={...user.settings,...(data.user.settings||{})};}
         logEvent(db,user.username,'backup','استرجاع نسخة احتياطية');save(db);toast('اتسترجعت النسخة');render();
       }).catch(()=>toast('الملف ده مش نسخة Loly Card صحيحة.'));});
-    $('#pass-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);
-      if(String(f.get('current'))!==user.password){toast('كلمة المرور الحالية غلط.');return;}
-      user.password=String(f.get('next'));logEvent(db,user.username,'password','تغيير كلمة المرور');save(db);e.target.reset();toast('اتغيرت كلمة المرور');});
+    $('#pass-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);
+      if(!(await verifyPassword(user,String(f.get('current'))))){toast('كلمة المرور الحالية غلط.');return;}
+      await setUserPassword(user,String(f.get('next')));logEvent(db,user.username,'password','تغيير كلمة المرور');save(db);e.target.reset();toast('اتغيرت كلمة المرور');});
     return;
   }
 
@@ -1288,6 +1284,212 @@ async function walletFlow(db, user, customer) {
   }
 }
 
+
+/* ---------- owner control (المالك بس) ---------- */
+function ownerRecord() { try { return JSON.parse(localStorage.getItem(OWNER_KEY)); } catch { return null; } }
+function ownerUnlocked() { return sessionStorage.getItem(OWNER_SESSION) === '1' && !!ownerRecord(); }
+async function setOwnerKey(key) {
+  const salt = newSalt();
+  localStorage.setItem(OWNER_KEY, JSON.stringify({ salt, hash: await sha256(salt + ':' + key) }));
+}
+async function checkOwnerKey(key) {
+  const rec = ownerRecord(); if (!rec) return false;
+  return (await sha256(rec.salt + ':' + key)) === rec.hash;
+}
+function ownerShell(inner) {
+  return `${authTop()}<section class="owner-wrap">
+    <span class="eyebrow" dir="ltr">Loly Card Owner</span>
+    <h2 style="margin:12px 0 6px">لوحة تحكم المالك</h2>
+    <p class="sub">من هنا بس بتطلع حسابات المحلات: يوزر وباسورد لكل عميل، وإيقاف وحذف وتغيير باسورد. الموقع نفسه مفيهوش تسجيل عام.</p>
+    ${inner}</section>`;
+}
+function ownerView(db) {
+  if (!ownerRecord()) {
+    return ownerShell(`<div class="panel owner-panel">
+      <h3>${icon('key')} أول مرة: اختار مفتاح المالك</h3>
+      <p class="sub">المفتاح ده بتاعك انت بس، بيفتح لوحة التحكم على تليفونك. اختاره ٨ حروف على الأقل واحفظه في مكان آمن — مفيش استرجاع لو ضاع، ومش بيتبعت لأي مكان.</p>
+      <form id="owner-setup-form">
+        <label>مفتاح المالك<input name="key" type="password" required minlength="8" autocomplete="new-password" placeholder="٨ حروف على الأقل"></label>
+        <label>اكتبه تاني<input name="key2" type="password" required minlength="8" autocomplete="new-password"></label>
+        <p class="error" id="owner-error" hidden></p>
+        <button class="btn full" type="submit" style="margin-top:18px">اعمل مفتاح المالك وافتح اللوحة</button>
+      </form></div>`);
+  }
+  if (!ownerUnlocked()) {
+    return ownerShell(`<div class="panel owner-panel">
+      <h3>${icon('lock')} افتح لوحة المالك</h3>
+      <form id="owner-unlock-form">
+        <label>مفتاح المالك<input name="key" type="password" required autocomplete="current-password"></label>
+        <p class="error" id="owner-error" hidden></p>
+        <button class="btn full" type="submit" style="margin-top:18px">فتح اللوحة</button>
+      </form></div>`);
+  }
+  const rows = db.users.map(u => {
+    const cust = db.customers.filter(c => c.owner === u.username).length;
+    return `<div class="owner-row">
+      <div class="owner-row-main"><strong>${esc(u.shop)}</strong>
+        <span dir="ltr">${esc(u.username)}</span>
+        <small>${cust} عميل · ${u.stampsNeeded} أختام = ${esc(u.reward)}</small></div>
+      <span class="owner-status ${u.active ? 'on' : 'off'}">${u.active ? 'شغال' : 'موقوف'}</span>
+      <div class="owner-actions">
+        <button class="btn small ghost" data-owner-link="${esc(u.username)}">لينك تفعيل جديد</button>
+        <button class="btn small ghost" data-owner-pass="${esc(u.username)}">باسورد جديد</button>
+        <button class="btn small ghost" data-owner-toggle="${esc(u.username)}">${u.active ? 'إيقاف' : 'تشغيل'}</button>
+        <button class="btn small ghost danger" data-owner-del="${esc(u.username)}">حذف</button>
+      </div></div>`;
+  }).join('');
+  return ownerShell(`
+    <div class="owner-stats">
+      <div class="panel"><strong>${db.users.length}</strong><span>حساب محل</span></div>
+      <div class="panel"><strong>${db.users.filter(u => u.active).length}</strong><span>شغال</span></div>
+      <div class="panel"><strong>${db.customers.length}</strong><span>عميل على الجهاز ده</span></div>
+    </div>
+    <div class="panel owner-panel">
+      <h3>${icon('plus')} اطلع حساب محل جديد</h3>
+      <form id="owner-create-form">
+        <div class="grid2">
+          <label>اسم المحل<input name="shop" required placeholder="مثال: محل النور"></label>
+          <label>نوع المحل<select name="type">${SHOP_TYPES.map(t => `<option>${t}</option>`).join('')}</select></label>
+        </div>
+        <div class="grid2">
+          <label>اسم المستخدم<input name="username" required dir="ltr" style="text-align:left" placeholder="elnour-shop"></label>
+          <label>كلمة المرور<span class="pass-wrap"><input name="password" required minlength="8" dir="ltr" style="text-align:left"><button type="button" id="owner-gen-pass">ولّد</button></span></label>
+        </div>
+        <div class="grid2">
+          <label>المكافأة<input name="reward" required placeholder="مثال: الخامس هدية"></label>
+          <label>عدد الأختام<input name="stamps" type="number" min="2" max="12" value="5" required></label>
+        </div>
+        <p class="error" id="owner-error" hidden></p>
+        <button class="btn full" type="submit" style="margin-top:18px">اعمل الحساب وطلّع لينك التفعيل</button>
+      </form>
+      <div id="owner-created"></div>
+    </div>
+    <div class="panel owner-panel">
+      <h3>${icon('users')} حسابات المحلات</h3>
+      ${rows || '<p class="sub">لسه مفيش حسابات. اطلع أول حساب من فوق.</p>'}
+    </div>
+    <div class="panel owner-panel">
+      <h3>${icon('key')} مفتاح المالك</h3>
+      <form id="owner-change-key" class="inline-form">
+        <input name="next" type="password" required minlength="8" placeholder="مفتاح مالك جديد (٨+)">
+        <button class="btn small" type="submit">غيّر المفتاح</button>
+        <button class="btn small ghost" type="button" id="owner-lock">اقفل اللوحة</button>
+      </form>
+      <p class="field-hint">بصراحة: نسخة GitHub Pages بياناتها على الجهاز ده، ولينك التفعيل بينقل الحساب لتليفون العميل. الإيقاف والحذف من هنا بيأثروا على نسخة الجهاز ده؛ التحكم المركزي الفوري على كل الأجهزة بيشتغل لما السيرفر والبوت يتنشروا على استضافة دائمة.</p>
+    </div>`);
+}
+function showActivation(db, user, password) {
+  const link = activationLink(user);
+  const msg = `حساب محلك على Loly Card جاهز 🎉\nافتح لينك التفعيل ده على تليفونك الأول:\n${link}\nوبعدين سجّل دخول:\nاليوزر: ${user.username}\nالباسورد: ${password}`;
+  const box = $('#owner-created');
+  if (box) box.innerHTML = `<div class="demo-box owner-created">
+    <strong>اتعمل حساب ${esc(user.shop)} ✓</strong>
+    <p>ابعت للعميل لينك التفعيل + اليوزر والباسورد في رسالة خاصة. العميل يفتح اللينك على تليفونه مرة واحدة، وبعدين يدخل باليوزر والباسورد.</p>
+    <label>لينك التفعيل<input readonly dir="ltr" style="text-align:left" value="${esc(link)}" onclick="this.select()"></label>
+    <div class="row wrap" style="margin-top:12px">
+      <button class="btn small" id="owner-copy" type="button">انسخ الرسالة كاملة</button>
+      <a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">ابعت واتساب</a>
+    </div></div>`;
+  const copy = $('#owner-copy');
+  if (copy) copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(msg); toast('اتنسخت الرسالة، الصقها للعميل في رسالة خاصة.'); }
+    catch { toast('النسخ اترفض من المتصفح، انسخ اللينك يدويًا.'); }
+  };
+  box?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function bindOwner(db) {
+  const err = m => { const e = $('#owner-error'); if (e) { e.textContent = m; e.hidden = false; } };
+  $('#owner-setup-form')?.addEventListener('submit', async e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    if (String(f.get('key')) !== String(f.get('key2'))) return err('المفتاحين مش زي بعض.');
+    await setOwnerKey(String(f.get('key')));
+    sessionStorage.setItem(OWNER_SESSION, '1'); render(); toast('اتعمل مفتاح المالك، اللوحة مفتوحة.');
+  });
+  $('#owner-unlock-form')?.addEventListener('submit', async e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    if (!(await checkOwnerKey(String(f.get('key'))))) return err('مفتاح المالك غلط.');
+    sessionStorage.setItem(OWNER_SESSION, '1'); render();
+  });
+  $('#owner-gen-pass')?.addEventListener('click', () => {
+    $('#owner-create-form').password.value = genPassword();
+  });
+  const createForm = $('#owner-create-form');
+  if (createForm && !createForm.password.value) createForm.password.value = genPassword();
+  createForm?.addEventListener('submit', async e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    const username = String(f.get('username')).trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,32}$/.test(username)) return err('اسم المستخدم لازم ٣ لـ ٣٢ حرف إنجليزي صغير أو أرقام أو . _ - من غير مسافات.');
+    if (db.users.some(u => u.username.toLowerCase() === username)) return err('اسم المستخدم ده موجود قبل كده.');
+    const user = { username, shop: String(f.get('shop')).trim(), reward: String(f.get('reward')).trim(),
+      stampsNeeded: Math.min(12, Math.max(2, Number(f.get('stamps')) || 5)), active: true, createdBy: 'owner',
+      design: { ...defaultDesign(), type: String(f.get('type') || 'محل عادي') } };
+    await setUserPassword(user, String(f.get('password')));
+    db.users.push(user); logEvent(db, username, 'owner-create', 'المالك عمل حساب المحل'); save(db);
+    render(); showActivation(db, db.users.find(u => u.username === username), String(f.get('password')));
+    toast('اتعمل حساب ' + user.shop);
+  });
+  $$('[data-owner-toggle]').forEach(b => b.onclick = () => {
+    const u = db.users.find(x => x.username === b.dataset.ownerToggle); if (!u) return;
+    u.active = !u.active;
+    if (!u.active && session() === u.username) clearSession();
+    logEvent(db, u.username, 'owner-toggle', u.active ? 'تشغيل الحساب' : 'إيقاف الحساب'); save(db); render();
+    toast(u.active ? 'اتشغّل حساب ' + u.shop : 'اتوقف حساب ' + u.shop);
+  });
+  $$('[data-owner-del]').forEach(b => b.onclick = () => {
+    const u = db.users.find(x => x.username === b.dataset.ownerDel); if (!u) return;
+    openModal(`<h3>${icon('trash')} حذف حساب ${esc(u.shop)}؟</h3>
+      <p class="muted" style="line-height:1.9">هيتمسح الحساب وعملاؤه من الجهاز ده نهائيًا. متأكد؟</p>
+      <div class="row wrap" style="margin-top:16px"><button class="btn" id="owner-del-yes">أيوه، احذف</button>
+      <button class="btn ghost" id="owner-del-no">لأ، خليه</button></div>`);
+    $('#owner-del-no').onclick = closeModal;
+    $('#owner-del-yes').onclick = () => {
+      db.users = db.users.filter(x => x.username !== u.username);
+      db.customers = db.customers.filter(c => c.owner !== u.username);
+      if (session() === u.username) clearSession();
+      logEvent(db, u.username, 'owner-delete', 'حذف الحساب'); save(db); closeModal(); render(); toast('اتحذف حساب ' + u.shop);
+    };
+  });
+  const resetPass = async (username, withLink) => {
+    const u = db.users.find(x => x.username === username); if (!u) return;
+    const pw = genPassword();
+    await setUserPassword(u, pw); u.active = true;
+    logEvent(db, u.username, 'owner-password', 'المالك غيّر كلمة المرور'); save(db); render();
+    showActivation(db, db.users.find(x => x.username === username), pw);
+    toast(withLink ? 'اتعمل لينك تفعيل جديد بباسورد جديد لـ ' + u.shop : 'اتغيّر باسورد ' + u.shop);
+  };
+  $$('[data-owner-pass]').forEach(b => b.onclick = () => resetPass(b.dataset.ownerPass, false));
+  $$('[data-owner-link]').forEach(b => b.onclick = () => resetPass(b.dataset.ownerLink, true));
+  $('#owner-change-key')?.addEventListener('submit', async e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    await setOwnerKey(String(f.get('next'))); e.target.reset(); toast('اتغيّر مفتاح المالك.');
+  });
+  $('#owner-lock')?.addEventListener('click', () => {
+    sessionStorage.removeItem(OWNER_SESSION); render(); toast('اتقفلت لوحة المالك.');
+  });
+}
+function activateView(payloadStr, db) {
+  let payload = null;
+  try { payload = b64urlDecode(payloadStr); } catch { payload = null; }
+  if (!payload || !payload.username || !payload.passwordHash) {
+    return `${authTop()}<section class="owner-wrap"><div class="panel owner-panel">
+      <h3>لينك التفعيل مش سليم</h3><p class="sub">اطلب لينك تفعيل جديد من إدارة Loly Card.</p>
+      <a class="btn" href="#/login">روح لتسجيل الدخول</a></div></section>`;
+  }
+  const existing = db.users.find(u => u.username === payload.username);
+  const user = { username: payload.username, shop: payload.shop || payload.username,
+    reward: payload.reward || 'هدية', stampsNeeded: payload.stampsNeeded || 5,
+    design: { ...defaultDesign(), ...(payload.design || {}) },
+    salt: payload.salt, passwordHash: payload.passwordHash, active: true, createdBy: 'owner',
+    settings: existing?.settings };
+  if (existing) Object.assign(existing, user); else db.users.push(user);
+  logEvent(db, user.username, 'activate', 'تفعيل الحساب من لينك المالك'); save(db);
+  return `${authTop()}<section class="owner-wrap"><div class="panel owner-panel center">
+    ${logoMark('brand-mark')}<h3 style="margin-top:14px">اتفعّل حساب ${esc(user.shop)} ✓</h3>
+    <p class="sub">دلوقتي سجّل دخول باليوزر والباسورد اللي وصلوك من إدارة Loly Card.</p>
+    <p>اليوزر: <code dir="ltr">${esc(user.username)}</code></p>
+    <a class="btn full" href="#/login" style="margin-top:16px">تسجيل الدخول</a></div></section>`;
+}
+
 /* ---------- router ---------- */
 function initReveal() {
   const els = $$('.reveal');
@@ -1303,97 +1505,46 @@ function render() {
   const route = (location.hash || '#/').replace('#', '') || '/';
   const db = load(); const user = currentUser(db);
   activeUsername = user ? user.username : '';
-  const standalone = route === '/login' || route === '/register';
+  const standalone = route === '/login' || route === '/owner' || route.startsWith('/activate/');
   document.body.classList.toggle('auth-page', standalone);
   if (standalone) { $('#topbar').innerHTML = ''; $('#site-footer').innerHTML = ''; }
   else renderChrome(user);
   const app = $('#app');
   closeModal();
 
+  if (route === '/register') { location.hash = '#/login'; toast('مفيش تسجيل عام. الحساب بيطلع من إدارة Loly Card.'); return; }
+
+  if (route === '/owner') {
+    app.innerHTML = ownerView(db); bindOwner(db); bindShowPass(); return;
+  }
+
+  if (route.startsWith('/activate/')) {
+    app.innerHTML = activateView(route.slice('/activate/'.length), db); return;
+  }
+
   if (route === '/login') {
     if (user) { location.hash = '#/dashboard'; return; }
     app.innerHTML = loginView(); paintQR('auth-qr', 'K-DEMO1'); bindShowPass();
-    $('#demo-fill').onclick = () => {
-      const f = $('#login-form'); f.username.value = 'admin'; f.password.value = 'admin1234';
-      toast('اتملت بيانات التجربة، اضغط دخول.');
-    };
-    $('#forgot-pass').onclick = () => {
-      openModal(`<h3>${icon('key')} استرجاع كلمة المرور</h3>
-        <p class="muted" style="line-height:1.9">اكتب اسم المستخدم واسم المحل زي ما سجلتهم، وحط كلمة مرور جديدة.</p>
-        <form id="reset-form">
-          <label>اسم المستخدم<input name="username" required></label>
-          <label>اسم المحل<input name="shop" required></label>
-          <label>كلمة المرور الجديدة<input name="password" type="password" required minlength="8"></label>
-          <p class="error" id="reset-error" hidden></p>
-          <button class="btn full" type="submit" style="margin-top:18px">غيّر كلمة المرور</button>
-        </form>`);
-      $('#reset-form').addEventListener('submit', ev => {
-        ev.preventDefault(); const rf = new FormData(ev.target);
-        const target = db.users.find(x => x.username === String(rf.get('username')).trim() && x.shop.trim() === String(rf.get('shop')).trim());
-        if (!target) { const er=$('#reset-error'); er.textContent='البيانات مش مطابقة لأي حساب.'; er.hidden=false; return; }
-        target.password = String(rf.get('password')); logEvent(db,target.username,'password','تغيير كلمة المرور'); save(db);
-        closeModal(); toast('اتغيرت كلمة المرور سجّل دخول بيها دلوقتي.');
-      });
-    };
-    $('#login-form').addEventListener('submit', e => {
+    $('#login-form').addEventListener('submit', async e => {
       e.preventDefault();
       const lockUntil = Number(localStorage.getItem('loly-login-lock') || 0);
       const er0 = $('#login-error');
       if (Date.now() < lockUntil) { er0.textContent = 'محاولات كتير غلط. استنى ' + Math.ceil((lockUntil-Date.now())/1000) + ' ثانية وحاول تاني.'; er0.hidden=false; return; }
       const btn=$('#login-submit'); btn.disabled=true; btn.textContent='بنفتح حساب محلك…';
       const f = new FormData(e.target);
-      const u = db.users.find(x => x.username.toLowerCase() === String(f.get('username')).trim().toLowerCase() && x.password === String(f.get('password')));
-      if (!u) { const tries=Number(localStorage.getItem('loly-login-tries')||0)+1; localStorage.setItem('loly-login-tries',tries);
+      const u = db.users.find(x => x.username.toLowerCase() === String(f.get('username')).trim().toLowerCase());
+      const ok = u && await verifyPassword(u, String(f.get('password')));
+      if (!ok) { const tries=Number(localStorage.getItem('loly-login-tries')||0)+1; localStorage.setItem('loly-login-tries',tries);
         if(tries>=5){localStorage.setItem('loly-login-lock',Date.now()+60000);localStorage.setItem('loly-login-tries',0);}
         const er = $('#login-error'); er.textContent = 'بيانات الدخول غلط، راجع اسم المستخدم وكلمة المرور.'; er.hidden = false;
         btn.disabled=false; btn.textContent='دخول لوحة التحكم ←'; return; }
+      if (u.active === false) {
+        const er = $('#login-error'); er.textContent = 'الحساب ده موقوف من إدارة Loly Card. كلّم الإدارة.'; er.hidden = false;
+        btn.disabled=false; btn.textContent='دخول لوحة التحكم ←'; return; }
+      if (u.password !== undefined) { await setUserPassword(u, String(f.get('password'))); }
       localStorage.removeItem('loly-login-tries'); localStorage.removeItem('loly-login-lock');
-      setSession(u.username, new FormData(e.target).get('remember')==='on'); logEvent(db,u.username,'login','تسجيل دخول'); save(db); dashTab = 'overview'; location.hash = '#/dashboard';
-      toast('أهلًا بيك في ' + u.shop + '');
-    });
-    return;
-  }
-
-  if (route === '/register') {
-    if (user) { location.hash = '#/dashboard'; return; }
-    app.innerHTML = registerView(); paintQR('auth-qr', 'K-DEMO1'); bindShowPass();
-    let chosen = PRESETS[0];
-    const form = $('#register-form');
-    const repaint = () => {
-      const f = new FormData(form);
-      $('#auth-preview').innerHTML = cardHTML({
-        shop: String(f.get('shop') || '').trim() || 'محلّك هنا',
-        reward: String(f.get('reward') || '').trim() || 'الخامس هدية',
-        stampsNeeded: Math.min(12, Math.max(2, Number(f.get('stamps')) || 5)),
-        stamps: 3,
-        design: { ...defaultDesign(), c1: chosen.c1, c2: chosen.c2, preset: chosen.preset, type: String(f.get('type') || 'محل عادي') },
-        customerName: 'عميلك', code: 'K-DEMO1', qrId: 'auth-qr'
-      });
-      paintQR('auth-qr', 'K-DEMO1');
-    };
-    form.addEventListener('input', repaint);
-    $$('[data-reg-preset]').forEach(b => b.onclick = () => {
-      $$('[data-reg-preset]').forEach(x => x.classList.remove('on')); b.classList.add('on');
-      chosen = PRESETS[Number(b.dataset.regPreset)]; repaint();
-    });
-    form.addEventListener('submit', e => {
-      e.preventDefault();
-      const f = new FormData(e.target);
-      const username = String(f.get('username')).trim().toLowerCase();
-      if (!/^[a-z0-9._-]{3,32}$/.test(username)) {
-        const er = $('#register-error'); er.textContent = 'اسم المستخدم لازم ٣ لـ ٣٢ حرف إنجليزي صغير أو أرقام أو . _ - من غير مسافات.'; er.hidden = false; return;
-      }
-      if (db.users.some(u => u.username.toLowerCase() === username)) {
-        const er = $('#register-error'); er.textContent = 'اسم المستخدم ده مستخدم قبل كده، اختار اسم تاني.'; er.hidden = false; return;
-      }
-      db.users.push({
-        username, password: String(f.get('password')),
-        shop: String(f.get('shop')).trim(), reward: String(f.get('reward')).trim(),
-        stampsNeeded: Math.min(12, Math.max(2, Number(f.get('stamps')) || 5)),
-        design: { ...defaultDesign(), c1: chosen.c1, c2: chosen.c2, preset: chosen.preset, type: String(f.get('type') || 'محل عادي') }
-      });
-      logEvent(db,username,'register','إنشاء حساب محل'); save(db); setSession(username,true); dashTab = 'design'; location.hash = '#/dashboard';
-      toast('اتعمل حسابك ظبط تصميم كارتك وبعدين اصدر أول كارت.');
+      setSession(u.username, f.get('remember')==='on'); logEvent(db,u.username,'login','تسجيل دخول'); save(db); dashTab = 'overview'; location.hash = '#/dashboard';
+      toast('أهلًا بيك في ' + u.shop);
     });
     return;
   }
@@ -1407,7 +1558,7 @@ function render() {
     bindDesigner(state, 'pub');
     $('#pub-actions').innerHTML = user
       ? `<button class="btn full" id="pub-save">${icon('save')} حفظ التصميم على حسابي</button>`
-      : `<a class="btn full" href="#/register">اعجبك؟ اعمل حسابك واصدره لعملائك</a>`;
+      : `<a class="btn full" href="#/login">عندك حساب؟ ادخل واصدره لعملائك</a>`;
     const saveBtn = $('#pub-save');
     if (saveBtn) saveBtn.onclick = () => {
       user.shop = state.shop.trim() || user.shop; user.reward = state.reward.trim() || user.reward;

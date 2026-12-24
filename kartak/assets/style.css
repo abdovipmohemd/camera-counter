@@ -690,3 +690,22 @@ body.auth-page section{animation:none}
 .dash-grid>*,.bento>*,.steps>*,.stats>*,.quick-actions>*,.designer>*,.auth-wrap>*,
 .hero>*,.notif-hero>*,.msg-grid>*,.customers>*,.grid2>*,.dash-shell>*{min-width:0}
 .panel{max-width:100%}
+
+/* owner control */
+.owner-wrap{max-width:860px;margin:0 auto;padding:28px 18px 64px}
+.owner-panel{margin-top:18px}
+.owner-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.owner-stats .panel{text-align:center}
+.owner-stats strong{display:block;font-size:30px}
+.owner-stats span{color:var(--muted,#6b6259);font-size:14px}
+.owner-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid rgba(25,20,16,.09)}
+.owner-row:last-child{border-bottom:0}
+.owner-row-main{display:flex;flex-direction:column;gap:2px;min-width:180px}
+.owner-row-main small{color:var(--muted,#6b6259)}
+.owner-status{padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700}
+.owner-status.on{background:#e3f4e8;color:#176b35}
+.owner-status.off{background:#fbe3e6;color:#a1121f}
+.owner-actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn.danger{color:#a1121f}
+.owner-created{margin-top:16px}
+@media(max-width:640px){.owner-stats{grid-template-columns:1fr 1fr 1fr}.owner-actions{width:100%}.owner-actions .btn{flex:1}}
