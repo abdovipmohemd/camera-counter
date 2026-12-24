@@ -32,12 +32,12 @@ function waLink(number, text) {
   return d.length >= 11 ? 'https://wa.me/' + d + '?text=' + encodeURIComponent(text) : '';
 }
 const PLANS = [
-  { id: 'starter', name: 'البداية', tag: 'لمحل واحد بيبدأ', popular: false,
+  { id: 'starter', name: 'العادية', tier: 'normal', tag: 'لمحل واحد بيبدأ', popular: false,
     features: ['كارت ولاء واحد بتصميم محلك', 'عملاء وأختام بلا حدود', 'Apple وGoogle Wallet', 'QR كاونتر جاهز للطباعة', 'وضع كاشير بـ PIN', 'تنبيهات وإشعارات للعملاء', 'تقارير آخر ٧ أيام'] },
-  { id: 'growth', name: 'النمو', tag: 'للمحلات اللي بتكبر', popular: true,
-    features: ['كل اللي في باقة البداية', 'حتى ٣ كروت ومكافآت مختلفة', 'تصدير بيانات العملاء', 'تحليلات وتقارير كاملة', 'حملات إشعارات للغايبين والعروض', 'أولوية في الدعم'] },
-  { id: 'pro', name: 'الاحترافية', tag: 'للفروع والبراندات', popular: false,
-    features: ['كل اللي في باقة النمو', 'حتى ١٠ كروت وبرامج ولاء', 'فروع متعددة على نفس الحساب', 'تنبيه قرب المحل لكل فرع', 'دعم مخصص وإعداد معاك خطوة بخطوة'] },
+  { id: 'growth', name: 'الفضية', tier: 'silver', tag: 'للمحلات اللي بتكبر', popular: true,
+    features: ['كل اللي في الباقة العادية', 'حتى ٣ كروت ومكافآت مختلفة', 'تصدير بيانات العملاء', 'تحليلات وتقارير كاملة', 'حملات إشعارات للغايبين والعروض', 'أولوية في الدعم'] },
+  { id: 'pro', name: 'الذهبية', tier: 'gold', tag: 'للفروع والبراندات', popular: false,
+    features: ['كل اللي في الباقة الفضية', 'حتى ١٠ كروت وبرامج ولاء', 'فروع متعددة على نفس الحساب', 'تنبيه قرب المحل لكل فرع', 'دعم مخصص وإعداد معاك خطوة بخطوة'] },
 ];
 function planWaText(plan) {
   return 'أهلًا، أنا مهتم بباقة «' + plan.name + '» في Loly Card (' +
@@ -636,9 +636,10 @@ function homeView(user) {
     <p>اشتراك شهري بسيط من غير تعقيد. اختار الباقة وكلّمنا واتساب، وحساب محلك بيطلع جاهز من الإدارة.</p></div>
     <div class="plans">${PLANS.map(plan => {
       const link = waLink(siteConfig().whatsapp, planWaText(plan));
-      return `<article class="plan ${plan.popular ? 'popular' : ''}">
+      return `<article class="plan plan-${plan.tier} ${plan.popular ? 'popular' : ''}">
         ${plan.popular ? '<span class="plan-badge">الأكثر اختيارًا</span>' : ''}
-        <h3>${plan.name}</h3><p class="plan-tag">${plan.tag}</p>
+        <div class="plan-card-head"><span class="plan-chip"></span><span class="plan-brand">Loly Card</span><span class="plan-stamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="on"></i></span></div>
+        <h3>الباقة ${plan.name}</h3><p class="plan-tag">${plan.tag}</p>
         <p class="plan-price"><strong>${siteConfig().prices[plan.id]}</strong> جنيه<span>/شهر</span></p>
         <ul>${plan.features.map(f => `<li>${icon('check')}${f}</li>`).join('')}</ul>
         ${link
