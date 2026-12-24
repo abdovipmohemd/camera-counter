@@ -295,12 +295,8 @@ function walletStripDataUrl(user,customer){
     const x0=540-(needed-1)*spacing/2;
     for(let i=0;i<needed;i++){
       const gift=ready&&i===needed-1;
-      drawSeal(ctx,x0+i*spacing,178,gift?r*1.12:r,d.icon||'★',i<stamps,gift);
+      drawSeal(ctx,x0+i*spacing,198,gift?r*1.12:r,d.icon||'★',i<stamps,gift);
     }
-    // dark band at bottom so the primary reward field stays readable over the strip
-    const band=ctx.createLinearGradient(0,252,0,360);
-    band.addColorStop(0,'rgba(0,0,0,0)');band.addColorStop(1,'rgba(0,0,0,.55)');
-    ctx.fillStyle=band;ctx.fillRect(0,252,1080,108);
     return cv.toDataURL('image/png');
   }catch(e){return '';}
 }
@@ -336,13 +332,14 @@ function passPayload(user, customer, opts = {}) {
     barcodeValue: customer.code,
     barcodeFormat: 'QR',
     barcodeAltText: 'SCAN TO STAMP · ' + customer.code,
-    // With the strip artwork the seals + SCAN TO STAMP are baked into the image
-    // and the reward sits over its dark band. On the free plan (no strip) the
-    // stamp row itself becomes the big primary field.
-    primaryFields: [rich
-      ? { label: 'REWARD · المكافأة', value: user.reward }
-      : { label: ready ? '🎁 REWARD READY' : 'SCAN TO STAMP · امسح واختم',
-          value: stampRowText(customer.stamps, needed, d.icon || '★') }],
+    // Apple Wallet draws primaryFields ON TOP of stripURL, so with the strip
+    // artwork there is deliberately NO primary field: the seals + SCAN TO
+    // STAMP stay fully visible and REWARD sits in secondaryFields below the
+    // strip. On the free plan (no strip) the stamp row is the primary field.
+    primaryFields: rich ? [] : [
+      { label: ready ? '🎁 REWARD READY' : 'SCAN TO STAMP · امسح واختم',
+        value: stampRowText(customer.stamps, needed, d.icon || '★') }
+    ],
     secondaryFields: [
       { label: 'REWARD', value: user.reward },
       { label: 'STAMPS', value: `${Math.min(customer.stamps, needed)} / ${needed}`,
@@ -356,15 +353,15 @@ function passPayload(user, customer, opts = {}) {
       { label: 'ازاي تكسب؟', value: `اختم مع كل زيارة، وبعد ${needed} أختام تاخد: ${user.reward}` },
       ...((user.settings && user.settings.address) ? [{ label: 'عنوان المحل', value: user.settings.address }] : []),
       ...((user.settings && user.settings.phone) ? [{ label: 'تليفون المحل', value: user.settings.phone }] : []),
-      { label: 'Loly Card', value: 'كارت ولاء رقمي على موبايلك، أختامك بتتحدّث لوحدها.' },
-      // Notification anchor (WalletWallet documented pattern): the lock-screen
-      // banner fires when this value changes, with changeMessage "%@".
-      // Seeded blank at issue; plain updates keep the last message so no
-      // spurious banner fires. Keep it LAST and in a stable position.
-      { label: 'Notifications', value: (opts.notification || customer.lastNotification || ' ').slice(0, 256), changeMessage: '%@' }
+      { label: 'Loly Card', value: 'كارت ولاء رقمي على موبايلك، أختامك بتتحدّث لوحدها.' }
     ],
     sharingProhibited: true
   };
+  // Official WalletWallet notification field: the lock-screen banner fires
+  // when this value changes. Plain updates OMIT it (the service keeps the
+  // current message and no banner fires), so a message send is a single PUT
+  // whose only notification-relevant change is this field.
+  if (opts.notification) body.notification = String(opts.notification).slice(0, 256);
   if (rich) {
     // Pro/trial branding: exact shop color, gold-seal strip artwork, Loly logo.
     if (/^#[0-9a-fA-F]{6}$/.test(d.c1 || '')) body.color = d.c1;
@@ -406,11 +403,13 @@ async function sendWalletMessage(db, user, customer, text) {
   if (!msg) throw new Error('اكتب نص الرسالة الأول.');
   if (customer.lastNotification === msg) msg = msg + ' · ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
   const path = '/api/passes/' + encodeURIComponent(customer.walletSerial);
-  // Cards issued before the anchor existed need one seed update first,
-  // otherwise the first banner is silently suppressed by the wallet.
-  if (!customer.notifSeeded) {
+  // One-time migration for cards issued before v10: a plain update first
+  // removes the old back-field anchor, so the message PUT that follows
+  // changes only the official notification field. After that, every send
+  // is a single PUT (no seed round-trip delaying the banner).
+  if (!customer.notifV2) {
     await walletWrite(path, 'PUT', user, customer);
-    customer.notifSeeded = true; save(db);
+    customer.notifV2 = true; customer.notifSeeded = true; save(db);
   }
   const res = await walletWrite(path, 'PUT', user, customer, { notification: msg });
   if (res && res.unchanged) throw new Error('الخدمة ردت إن مفيش تغيير على الكارت، فالإشعار ماطلعش. غيّر نص الرسالة وحاول تاني.');
@@ -439,7 +438,7 @@ async function issueWalletPass(db, user, customer) {
     result = await walletWrite('/api/passes', 'POST', user, customer);
   }
   if (!result || !result.shareUrl) throw new Error('الخدمة ردت من غير لينك كارت. حاول تاني، ولو اتكررت جرّب مفتاح جديد من اللوحة.');
-  if (!customer.walletSerial) customer.notifSeeded = true;
+  if (!customer.walletSerial) { customer.notifSeeded = true; customer.notifV2 = true; }
   customer.walletSerial = result.serialNumber || customer.walletSerial || '';
   customer.walletShareUrl = result.shareUrl;
   customer.walletGoogleUrl = result.googleSaveUrl || customer.walletGoogleUrl || '';
@@ -1148,12 +1147,21 @@ function renderDashBody(db, user) {
       const targets = arr.filter(c => c.walletSerial);
       if (!walletKey()) { statusEl.textContent = 'اربط مفتاح WalletWallet الأول من تبويب «ربط المحفظة»، وبعدها الإرسال هيشتغل.'; return; }
       if (!targets.length) { statusEl.textContent = 'مفيش عملاء كارت المحفظة متثبت عندهم في المجموعة دي لسه.'; return; }
-      let ok = 0, noDevice = 0; const fails = [];
-      for (let i = 0; i < targets.length; i++) {
-        statusEl.textContent = `بنبعت… ${i + 1}/${targets.length} (${targets[i].name})`;
-        try { const r = await sendWalletMessage(db, user, targets[i], text); ok++; if (r.notifiedDevices === 0) noDevice++; }
-        catch (e) { fails.push(targets[i].name + ': ' + e.message); }
-      }
+      let ok = 0, noDevice = 0, done = 0; const fails = [];
+      // Send in parallel (bounded) instead of one-by-one, so the last
+      // customer in a campaign is not delayed by everyone before them.
+      // 5 at a time stays well under WalletWallet's 60 writes/minute.
+      let next = 0;
+      const worker = async () => {
+        while (next < targets.length) {
+          const c = targets[next++];
+          try { const r = await sendWalletMessage(db, user, c, text); ok++; if (r.notifiedDevices === 0) noDevice++; }
+          catch (e) { fails.push(c.name + ': ' + e.message); }
+          done++;
+          statusEl.textContent = `بنبعت… ${done}/${targets.length}`;
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(5, targets.length) }, worker));
       statusEl.textContent = `اتبعت الإشعار لـ ${ok} عميل على محفظته.`
         + (noDevice ? ` تنبيه: ${noDevice} منهم الكارت لسه مش متثبت على موبايله فمش هيشوفه غير لما يضيفه.` : '')
         + (fails.length ? ` فشل ${fails.length}: ${fails.join(' · ')}` : '');
