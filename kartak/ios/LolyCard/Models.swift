@@ -90,7 +90,7 @@ enum Activation {
     static func message(siteURL: String, account: ShopAccount, password: String) -> String {
         """
         حساب محلك على Loly Card جاهز 🎉
-        افتح لينك التفعيل ده على تليفونك الأول:
+        افتح لينك التفعيل ده على تليفونك الأول (هيفتح حسابك على طول، واليوزر والباسورد لوحدهم من غير اللينك مش هيدخّلوك):
         \(link(siteURL: siteURL, account: account))
         وبعدين سجّل دخول:
         اليوزر: \(account.username)
