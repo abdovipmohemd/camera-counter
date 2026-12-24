@@ -127,28 +127,71 @@ async function testWalletKey(key) {
     throw e;
   }
 }
-function passPayload(user, customer) {
+function shopLocation(user) {
+  const s = user.settings || {};
+  const lat = parseFloat(s.lat), lng = parseFloat(s.lng);
+  if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { latitude: lat, longitude: lng };
+}
+function passPayload(user, customer, opts = {}) {
   const d = user.design;
-  return {
-    logoText: ('Loly Card — ' + user.shop).slice(0, 64),
+  const left = Math.max(0, user.stampsNeeded - customer.stamps);
+  const ready = customer.stamps >= user.stampsNeeded;
+  const body = {
+    logoText: user.shop.slice(0, 64),
     organizationName: user.shop.slice(0, 64),
-    description: ('كارت ولاء ' + user.shop).slice(0, 128),
+    description: ('كارت ولاء ' + user.shop + ' — Loly Card').slice(0, 128),
     colorPreset: d.preset || 'purple',
     barcodeValue: customer.code,
     barcodeFormat: 'QR',
     barcodeAltText: customer.code,
-    primaryFields: [{ label: 'الأختام', value: `${Math.min(customer.stamps, user.stampsNeeded)} / ${user.stampsNeeded}  ${starsText(customer.stamps, user.stampsNeeded, d.icon)}`, changeMessage: 'أختامك بقت %@' }],
+    primaryFields: [{ label: 'المكافأة', value: user.reward }],
     secondaryFields: [
-      { label: 'المكافأة', value: user.reward },
-      { label: 'العميل', value: customer.name }
+      { label: 'أختامك', value: `${Math.min(customer.stamps, user.stampsNeeded)} / ${user.stampsNeeded}  ${starsText(customer.stamps, user.stampsNeeded, d.icon)}`,
+        changeMessage: ready ? '🎁 مبروك! كمّلت أختامك ومكافأتك جاهزة في ' + user.shop : '⭐ اتختم كارتك في ' + user.shop + '، أختامك بقت %@' },
+      { label: 'العميل', value: customer.name },
+      { label: 'الحالة', value: ready ? '🎁 المكافأة جاهزة' : `فاضل ${left} ${left === 1 ? 'ختم' : 'أختام'}` }
     ],
-    headerFields: [{ label: 'Loly Card', value: customer.stamps >= user.stampsNeeded ? '🎁 جاهزة' : `${customer.stamps}/${user.stampsNeeded}` }],
+    headerFields: [{ label: 'Loly Card', value: ready ? '🎁 جاهزة' : `${customer.stamps}/${user.stampsNeeded}` }],
     backFields: [
       { label: 'كود الكارت', value: customer.code },
-      { label: 'ازاي تكسب؟', value: `اختم مع كل زيارة، وبعد ${user.stampsNeeded} أختام تاخد: ${user.reward}` }
+      { label: 'ازاي تكسب؟', value: `اختم مع كل زيارة، وبعد ${user.stampsNeeded} أختام تاخد: ${user.reward}` },
+      ...((user.settings && user.settings.address) ? [{ label: 'عنوان المحل', value: user.settings.address }] : []),
+      ...((user.settings && user.settings.phone) ? [{ label: 'تليفون المحل', value: user.settings.phone }] : []),
+      { label: 'Loly Card', value: 'كارت ولاء رقمي على موبايلك، أختامك بتتحدّث لوحدها.' }
     ],
     sharingProhibited: true
   };
+  const loc = shopLocation(user);
+  if (loc) {
+    const near = ((user.settings && user.settings.nearMsg) || '').trim()
+      || `انت قريب من ${user.shop}! تعالى اختم كارتك${ready ? ' واستلم مكافأتك 🎁' : `، فاضلك ${left} ${left === 1 ? 'ختم' : 'أختام'} على ${user.reward}`}`;
+    body.locations = [{ ...loc, relevantText: near.slice(0, 128) }];
+  }
+  if (opts.notification) body.notification = String(opts.notification).slice(0, 256);
+  return body;
+}
+async function sendWalletMessage(db, user, customer, text) {
+  if (!customer.walletSerial) throw new Error('العميل ده لسه معندوش كارت محفظة صادر.');
+  if (!walletKey()) throw new Error('اربط مفتاح WalletWallet الأول من تبويب «ربط المحفظة».');
+  let msg = String(text || '').trim();
+  if (!msg) throw new Error('اكتب نص الرسالة الأول.');
+  if (customer.lastNotification === msg) msg = msg + ' · ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  await walletFetch('/api/passes/' + encodeURIComponent(customer.walletSerial),
+    { method: 'PUT', body: JSON.stringify(passPayload(user, customer, { notification: msg })) });
+  customer.lastNotification = String(text).trim();
+  logEvent(db, user.username, 'notify', 'إشعار محفظة لـ ' + customer.name + ': ' + String(text).trim().slice(0, 80));
+  save(db);
+  return msg;
+}
+async function syncAllWalletPasses(db, user) {
+  const list = db.customers.filter(c => c.owner === user.username && c.walletSerial);
+  let ok = 0; const fails = [];
+  for (const c of list) {
+    try { await issueWalletPass(db, user, c); ok++; }
+    catch (e) { fails.push(c.name + ': ' + e.message); }
+  }
+  return { total: list.length, ok, fails };
 }
 async function issueWalletPass(db, user, customer) {
   if (!walletKey()) throw new Error('لسه مفيش مفتاح مربوط. روح تبويب «ربط المحفظة» والصق مفتاح WalletWallet الأول.');
@@ -561,93 +604,64 @@ function renderDashBody(db, user) {
 
   if (dashTab === 'messages') {
     const list = mine();
-    const absent = list.filter(c => c.lastVisit < monthAgo).length;
-    const ready = list.filter(c => c.stamps >= user.stampsNeeded).length;
-    const msgs = [
-      ['المحل فاضي دلوقتي', `المحل فاضي دلوقتي عند ${user.shop}، تعالى اختم كارتك من غير زحمة وقرّب من مكافأتك: ${user.reward}.`, list.length],
-      ['وحشتنا، غبت عنا', `وحشتنا في ${user.shop}، بقالك فترة غايب. كارتك مستنيك وختمك الجاي يقربك من: ${user.reward}.`, absent],
-      ['مكافأتك جاهزة', `مبروك! مكافأتك جاهزة في ${user.shop}: ${user.reward}. تعالى استلمها.`, ready],
+    const absentList = list.filter(c => c.lastVisit < monthAgo);
+    const readyList = list.filter(c => c.stamps >= user.stampsNeeded);
+    const segs = [
+      ['المحل فاضي دلوقتي', `المحل فاضي دلوقتي عند ${user.shop}، تعالى اختم كارتك من غير زحمة وقرّب من مكافأتك: ${user.reward}.`, list],
+      ['وحشتنا، غبت عنا', `وحشتنا في ${user.shop}، بقالك فترة غايب. كارتك مستنيك وختمك الجاي يقربك من: ${user.reward}.`, absentList],
+      ['مكافأتك جاهزة', `مبروك! مكافأتك جاهزة في ${user.shop}: ${user.reward}. تعالى استلمها.`, readyList],
     ];
-    body.innerHTML = `<div class="panel"><h3>💬 رسائل جاهزة ترجّع عملاءك</h3>
-      <p class="sub">انسخ الرسالة وابعتها واتساب. الرقم اللي جنب كل رسالة هو عدد العملاء المناسبين ليها دلوقتي. الإرسال التلقائي محتاج ربط خدمة رسائل بعدين.</p>
-      <div class="msg-grid">${msgs.map(([title, text, count], i) => `
-        <div class="msg-card"><h4>${title} <span class="badge">${count} عميل</span></h4><p>${esc(text)}</p>
-        <button class="btn small ghost" data-copy-msg="${i}">نسخ الرسالة</button></div>`).join('')}</div></div>`;
+    const walletCount = arr => arr.filter(c => c.walletSerial).length;
+    body.innerHTML = `<div class="panel"><h3>💬 رسائل وإشعارات حقيقية لعملائك</h3>
+      <p class="sub">زرار <strong>«إرسال إشعار فعلي»</strong> بيبعت نوتيفيكيشن على شاشة قفل موبايل العميل اللي كارت المحفظة متثبت عنده (Apple وGoogle Wallet) عن طريق خدمة الكروت. اللي معندوش كارت محفظة لسه، انسخ له الرسالة وابعتها واتساب.</p>
+      <div class="msg-grid">${segs.map(([title, text, arr], i) => `
+        <div class="msg-card"><h4>${title} <span class="badge">${arr.length} عميل</span> <span class="badge green">👛 ${walletCount(arr)} محفظة</span></h4><p>${esc(text)}</p>
+        <div class="row wrap">
+          <button class="btn small" data-send-msg="${i}" ${walletCount(arr) ? '' : 'disabled'}>🔔 إرسال إشعار فعلي</button>
+          <button class="btn small ghost" data-copy-msg="${i}">نسخ لواتساب</button>
+        </div></div>`).join('')}</div>
+      <p class="field-hint" id="send-status"></p></div>
+      <div class="panel"><h3>✍️ رسالة من عندك</h3>
+        <p class="sub">اكتب أي رسالة وابعتها إشعار فعلي لعملاء المحفظة.</p>
+        <form id="custom-msg-form">
+          <label>نص الرسالة<textarea name="text" rows="3" maxlength="240" required placeholder="مثال: النهاردة خصم خاص لحاملي الكارت، تعالى اختم وخد هديتك"></textarea></label>
+          <label>تبعت لمين؟<select name="seg">
+            <option value="all">كل عملاء المحفظة (${walletCount(list)})</option>
+            <option value="absent">الغايبين بس (${walletCount(absentList)})</option>
+            <option value="ready">اللي مكافأتهم جاهزة (${walletCount(readyList)})</option>
+          </select></label>
+          <button class="btn" type="submit" style="margin-top:16px">🔔 إرسال الإشعار دلوقتي</button>
+          <p class="field-hint" id="custom-status"></p>
+        </form></div>`;
+    const sendTo = async (arr, text, statusEl) => {
+      const targets = arr.filter(c => c.walletSerial);
+      if (!walletKey()) { statusEl.textContent = '❌ اربط مفتاح WalletWallet الأول من تبويب «ربط المحفظة»، وبعدها الإرسال هيشتغل.'; return; }
+      if (!targets.length) { statusEl.textContent = 'مفيش عملاء كارت المحفظة متثبت عندهم في المجموعة دي لسه.'; return; }
+      let ok = 0; const fails = [];
+      for (let i = 0; i < targets.length; i++) {
+        statusEl.textContent = `بنبعت… ${i + 1}/${targets.length} (${targets[i].name})`;
+        try { await sendWalletMessage(db, user, targets[i], text); ok++; }
+        catch (e) { fails.push(targets[i].name + ': ' + e.message); }
+      }
+      statusEl.textContent = `✅ اتبعت الإشعار لـ ${ok} عميل على محفظته.` + (fails.length ? ` ❌ فشل ${fails.length}: ${fails.join(' · ')}` : '');
+      toast(ok ? `🔔 اتبعت الإشعار لـ ${ok} عميل` : 'الإرسال فشل، شوف السبب تحت الرسالة.');
+    };
     $$('[data-copy-msg]').forEach(b => b.onclick = async () => {
-      const text = msgs[Number(b.dataset.copyMsg)][1];
+      const text = segs[Number(b.dataset.copyMsg)][1];
       try { await navigator.clipboard.writeText(text); toast('اتنسخت الرسالة ✅ الصقها في واتساب.'); }
       catch { toast(text); }
     });
-    return;
-  }
-
-
-  if (dashTab === 'scan') {
-    body.innerHTML = `<div class="panel scan-panel"><h3>📷 مسح QR العميل</h3>
-      <p class="sub">وجّه الكاميرا على QR كارت العميل وهنلاقيه فورًا من عملاء محلك، وبعدها اختم أو سلّم المكافأة بضغطة.</p>
-      <div class="scan-stage"><video id="scan-video" playsinline muted></video><div class="scan-frame"></div>
-        <p id="scan-status">الكاميرا لسه مش شغالة.</p></div>
-      <div class="row wrap" style="margin-top:16px">
-        <button class="btn" id="scan-start">▶️ شغّل الكاميرا</button>
-        <button class="btn ghost" id="scan-stop" disabled>وقف</button>
-        <label class="btn ghost" style="margin:0">🖼️ من صورة<input id="scan-file" type="file" accept="image/*" hidden></label>
-      </div>
-      <form id="scan-manual" class="inline-form" style="margin-top:16px">
-        <input name="code" placeholder="أو اكتب كود العميل مثال K-ABC123" dir="ltr" style="text-align:left">
-        <button class="btn dark" type="submit">ابحث</button>
-      </form>
-      <div id="scan-result" style="margin-top:18px"></div></div>`;
-    let stream=null, raf=0, stopped=false;
-    const status=t=>{const el=$('#scan-status'); if(el) el.textContent=t;};
-    const stop=()=>{stopped=true; cancelAnimationFrame(raf); if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null;
-      const s=$('#scan-stop'); if(s)s.disabled=true; const st=$('#scan-start'); if(st)st.disabled=false;};
-    const showCustomer=(raw)=>{
-      const m=String(raw||'').toUpperCase().match(/K-[A-Z0-9]{4,}/);
-      const code=m?m[0]:String(raw||'').trim().toUpperCase();
-      const c=mine().find(x=>x.code.toUpperCase()===code);
-      const box=$('#scan-result'); if(!box)return;
-      if(!c){box.innerHTML=`<p class="error">مش لاقي عميل بالكود <strong dir="ltr">${esc(code||'—')}</strong> في محلك. اتأكد إن الكارت من محلك انت.</p>`;return;}
-      stop(); status('لقينا العميل ✅');
-      box.innerHTML=`<div class="scan-found">${customerCardHTML(user,c)}</div>`;
-      const sb=box.querySelector('[data-stamp]'), rb=box.querySelector('[data-redeem]'), wb=box.querySelector('[data-wallet]');
-      if(sb) sb.onclick=async()=>{c.stamps++;c.totalStamps++;c.lastVisit=Date.now();logEvent(db,user.username,'stamp','ختم بالمسح لـ '+c.name);save(db);
-        toast(c.stamps>=user.stampsNeeded?`🎁 ${c.name} كمّل، المكافأة جاهزة!`:`اتختم لـ ${c.name} (${c.stamps}/${user.stampsNeeded})`);showCustomer(c.code);await syncWalletPass(db,user,c);};
-      if(rb) rb.onclick=async()=>{if(c.stamps<user.stampsNeeded){toast('المكافأة لسه ماكملتش.');return;}
-        c.stamps=0;c.rewards=(c.rewards||0)+1;c.lastVisit=Date.now();logEvent(db,user.username,'redeem','استلام مكافأة بالمسح '+c.name);save(db);
-        toast('🎉 استلم المكافأة وبدأ دورة جديدة.');showCustomer(c.code);await syncWalletPass(db,user,c);};
-      if(wb) wb.onclick=()=>walletFlow(db,user,c);
-    };
-    const decodeCanvas=(cv)=>{ if(!window.jsQR) return null;
-      const ctx=cv.getContext('2d',{willReadFrequently:true}); const img=ctx.getImageData(0,0,cv.width,cv.height);
-      const r=window.jsQR(img.data,cv.width,cv.height); return r&&r.data; };
-    $('#scan-start').onclick=async()=>{
-      stopped=false;
-      if(!navigator.mediaDevices?.getUserMedia){status('المتصفح ده مش بيدعم الكاميرا. استخدم صورة أو اكتب الكود.');return;}
-      try{
-        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-        const video=$('#scan-video'); video.srcObject=stream; await video.play();
-        $('#scan-stop').disabled=false; $('#scan-start').disabled=true; status('وجّه الكاميرا على QR الكارت…');
-        const cv=document.createElement('canvas');
-        const loop=async()=>{ if(stopped||!stream) return;
-          if(video.readyState>=2){ cv.width=video.videoWidth; cv.height=video.videoHeight;
-            cv.getContext('2d').drawImage(video,0,0);
-            let data=null;
-            if(window.BarcodeDetector){ try{ const det=new BarcodeDetector({formats:['qr_code']});
-              const codes=await det.detect(cv); if(codes[0]) data=codes[0].rawValue; }catch{} }
-            if(!data) data=decodeCanvas(cv);
-            if(data){ showCustomer(data); return; } }
-          raf=requestAnimationFrame(loop); };
-        loop();
-      }catch(e){ status('الكاميرا اترفضت أو مش متاحة. اسمح بالكاميرا من المتصفح، أو استخدم صورة/كود يدوي.'); }
-    };
-    $('#scan-stop').onclick=()=>{stop();status('الكاميرا وقفت.');};
-    $('#scan-file').addEventListener('change',e=>{const file=e.target.files&&e.target.files[0];if(!file)return;
-      const img=new Image();const url=URL.createObjectURL(file);
-      img.onload=()=>{const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;
-        cv.getContext('2d').drawImage(img,0,0);const data=decodeCanvas(cv);URL.revokeObjectURL(url);
-        if(data)showCustomer(data);else status('مش شايف QR واضح في الصورة دي.');};
-      img.src=url;});
-    $('#scan-manual').addEventListener('submit',e=>{e.preventDefault();showCustomer(new FormData(e.target).get('code'));});
+    $$('[data-send-msg]').forEach(b => b.onclick = () => {
+      const [title, text, arr] = segs[Number(b.dataset.sendMsg)];
+      if (!confirm(`تبعت إشعار «${title}» فعليًا لـ ${walletCount(arr)} عميل محفظة؟`)) return;
+      sendTo(arr, text, $('#send-status'));
+    });
+    $('#custom-msg-form').addEventListener('submit', e => {
+      e.preventDefault(); const f = new FormData(e.target);
+      const arr = f.get('seg') === 'absent' ? absentList : f.get('seg') === 'ready' ? readyList : list;
+      if (!confirm(`تبعت الرسالة دي إشعار فعلي لـ ${walletCount(arr)} عميل محفظة؟`)) return;
+      sendTo(arr, String(f.get('text')), $('#custom-status'));
+    });
     return;
   }
 
@@ -709,20 +723,21 @@ function renderDashBody(db, user) {
         <p class="field-hint" id="notify-status"></p></div>
 
       <div class="panel"><h3>📍 قرب المحل</h3>
-        <p class="sub">حط موقع محلك ونصف قطر التنبيه ورسالة القرب. ظهور الكارت تلقائيًا على شاشة العميل وهو قريب بيعتمد على دعم خدمة المحفظة للموقع، فالإعدادات دي بتتحفظ هنا وتتستخدم في الاختبار والربط.</p>
+        <p class="sub">حط موقع محلك ورسالة القرب، والموقع بيتحط جوه كارت المحفظة نفسه: لما العميل يقرب من المحل (Apple بتظهر الكارت على شاشة القفل في حدود ~100 متر تقريبًا، والمسافة دي من Apple ومش بتتكبر لكيلومترات) بيظهر له الكارت بالرسالة دي. لازم العميل يكون مفعّل إظهار الكارت على شاشة القفل والموقع على موبايله.</p>
         <form id="loc-form">
           <div class="grid2">
             <label>خط العرض Lat<input name="lat" value="${esc(s.lat||'')}" dir="ltr" placeholder="31.0409"></label>
             <label>خط الطول Lng<input name="lng" value="${esc(s.lng||'')}" dir="ltr" placeholder="31.3785"></label>
           </div>
           <div class="grid2">
-            <label>نصف القطر بالمتر<input name="radius" type="number" min="50" max="5000" value="${s.radius||300}"></label>
+            <label>نصف قطر الاختبار بالمتر (لاختبارك انت بس)<input name="radius" type="number" min="50" max="5000" value="${s.radius||300}"></label>
             <label>رسالة القرب<input name="nearMsg" value="${esc(s.nearMsg||'')}"></label>
           </div>
           <div class="row wrap" style="margin-top:18px">
             <button class="btn ghost" type="button" id="use-location">📍 استخدم موقعي الحالي كمحل</button>
             <button class="btn" type="submit">💾 حفظ الموقع</button>
             <button class="btn dark" type="button" id="test-near">اختبر القرب</button>
+            <button class="btn" type="button" id="sync-loc">📍 حدّث كروت المحفظة بالموقع</button>
           </div><p class="field-hint" id="loc-status"></p>
         </form></div>
 
@@ -767,6 +782,13 @@ function renderDashBody(db, user) {
         const dist=Math.round(2*R*Math.asin(Math.sqrt(a)));
         locStatus(dist<=(user.settings.radius||300)?`✅ انت جوه نطاق المحل (${dist} متر): ${user.settings.nearMsg||''}`:`انت على بعد ${dist} متر من المحل، بره نطاق ${user.settings.radius||300} متر.`);
       },()=>locStatus('الموقع اترفض من المتصفح.')); };
+    $('#sync-loc').onclick=async()=>{ const st=$('#loc-status');
+      if(!shopLocation(user)){st.textContent='احفظ موقع المحل الأول (Lat وLng) وبعدين حدّث الكروت.';return;}
+      if(!walletKey()){st.textContent='اربط مفتاح WalletWallet الأول من تبويب «ربط المحفظة».';return;}
+      st.textContent='بنحدّث كروت المحفظة بالموقع…';
+      const r=await syncAllWalletPasses(db,user);
+      st.textContent=r.total?`✅ اتحدّث ${r.ok} من ${r.total} كارت بالموقع ورسالة القرب.`+(r.fails.length?' ❌ '+r.fails.join(' · '):''):'مفيش كروت محفظة صادرة لسه. الكروت الجديدة هتطلع بالموقع على طول.';
+      logEvent(db,user.username,'location','تحديث كروت المحفظة بموقع المحل ('+r.ok+'/'+r.total+')');save(db); };
     $('#pass-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);
       if(String(f.get('current'))!==user.password){toast('كلمة المرور الحالية غلط.');return;}
       user.password=String(f.get('next'));logEvent(db,user.username,'password','تغيير كلمة المرور');save(db);e.target.reset();toast('اتغيرت كلمة المرور ✅');});
@@ -792,7 +814,10 @@ function renderDashBody(db, user) {
         <div class="row wrap" style="margin-top:18px">
           <button class="btn" type="submit" id="wallet-submit">اربط واختبر المفتاح</button>
           ${linked ? '<button class="btn ghost" type="button" id="wallet-unlink">فك الربط من الجهاز ده</button>' : ''}
+          ${linked ? '<button class="btn dark" type="button" id="wallet-sync-all">🔄 حدّث كل كروت المحفظة</button>' : ''}
         </div>
+        <p class="field-hint" id="wallet-sync-status"></p>
+        <p class="field-hint">الإشعارات الفعلية: الختم والمكافأة بيوصلوا نوتيفيكيشن على شاشة قفل العميل تلقائيًا، ومن تبويب «الرسائل» تبعت أي رسالة إشعار فعلي. وموقع المحل من «إعدادات البزنس» بيخلي الكارت يظهر لما العميل يقرب (~100 متر عند Apple).</p>
       </form></div>`;
     bindShowPass();
     $('#wallet-form').addEventListener('submit', async e => {
@@ -812,6 +837,12 @@ function renderDashBody(db, user) {
         err.textContent = '❌ ' + ex.message; err.hidden = false;
       } finally { btn.disabled = false; btn.textContent = 'اربط واختبر المفتاح'; }
     });
+    const syncAllBtn = $('#wallet-sync-all');
+    if (syncAllBtn) syncAllBtn.onclick = async () => {
+      const st = $('#wallet-sync-status'); st.textContent = 'بنحدّث كل كروت المحفظة بالتصميم والموقع الحالي…';
+      const r = await syncAllWalletPasses(db, user);
+      st.textContent = r.total ? `✅ اتحدّث ${r.ok} من ${r.total} كارت.` + (r.fails.length ? ' ❌ ' + r.fails.join(' · ') : '') : 'مفيش كروت محفظة صادرة لسه.';
+    };
     const unlink = $('#wallet-unlink');
     if (unlink) unlink.onclick = () => { localStorage.removeItem(WALLET_KEY); toast('اتفك الربط من الجهاز ده.'); renderDashBody(db, user); };
     return;
