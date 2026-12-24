@@ -2,28 +2,43 @@ import SwiftUI
 import UIKit
 import LocalAuthentication
 
-// MARK: - Logo mark (geometric L + cherry stamp dot, same as site)
+// MARK: - Logo mark (approved app icon: cream L, cherry stamp star, amber line)
 struct LogoMark: View {
     var size: CGFloat = 56
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
-                .fill(Theme.ink)
+            RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+                .fill(LinearGradient(colors: [Color(hex: "#241A12"), Theme.ink],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(
+                    RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+                        .stroke(Theme.amber.opacity(0.55), lineWidth: max(1, size * 0.012))
+                )
             Path { p in
-                p.move(to: CGPoint(x: size * 0.375, y: size * 0.25))
-                p.addLine(to: CGPoint(x: size * 0.375, y: size * 0.6875))
-                p.addLine(to: CGPoint(x: size * 0.72, y: size * 0.6875))
+                p.move(to: CGPoint(x: size * 0.36, y: size * 0.27))
+                p.addLine(to: CGPoint(x: size * 0.36, y: size * 0.68))
+                p.addLine(to: CGPoint(x: size * 0.63, y: size * 0.68))
             }
-            .stroke(Theme.paper, style: StrokeStyle(lineWidth: size * 0.125, lineCap: .round, lineJoin: .round))
-            Circle().fill(Theme.cherry)
-                .frame(width: size * 0.25, height: size * 0.25)
-                .offset(x: size * 0.20, y: -size * 0.22)
-            Image(systemName: "star.fill")
-                .font(.system(size: size * 0.13, weight: .bold))
-                .foregroundColor(Theme.paper)
-                .offset(x: size * 0.20, y: -size * 0.22)
+            .stroke(Theme.paper, style: StrokeStyle(lineWidth: size * 0.135, lineCap: .round, lineJoin: .round))
+            Capsule().fill(Theme.amber)
+                .frame(width: size * 0.38, height: size * 0.035)
+                .offset(x: size * 0.02, y: size * 0.30)
+            ZStack {
+                Circle().fill(Theme.cherry)
+                Circle().stroke(Theme.paper, lineWidth: size * 0.022)
+                Image(systemName: "star.fill")
+                    .font(.system(size: size * 0.17, weight: .bold))
+                    .foregroundColor(Theme.paper)
+            }
+            .frame(width: size * 0.34, height: size * 0.34)
+            .offset(x: size * 0.24, y: -size * 0.24)
+            Image(systemName: "sparkle")
+                .font(.system(size: size * 0.10, weight: .bold))
+                .foregroundColor(Theme.amber)
+                .offset(x: -size * 0.32, y: -size * 0.30)
         }
         .frame(width: size, height: size)
+        .shadow(color: Theme.ink.opacity(0.25), radius: size * 0.08, y: size * 0.04)
     }
 }
 
@@ -36,6 +51,8 @@ struct CardPreview: View {
         ZStack(alignment: .topTrailing) {
             LinearGradient(colors: [preset.color1, preset.color2],
                            startPoint: .topTrailing, endPoint: .bottomLeading)
+            LinearGradient(colors: [.white.opacity(0.28), .clear, .black.opacity(0.18)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     LogoMark(size: 34)
@@ -61,6 +78,15 @@ struct CardPreview: View {
                         .frame(width: 30, height: 30)
                     }
                 }
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.white.opacity(0.25))
+                        Capsule().fill(Color.white)
+                            .frame(width: geo.size.width * min(1, 2.0 / Double(max(stamps, 1))))
+                    }
+                }
+                .frame(height: 6)
+                .environment(\.layoutDirection, .leftToRight)
             }
             .padding(18)
         }
@@ -70,18 +96,29 @@ struct CardPreview: View {
     }
 }
 
-// MARK: - Root: owner key gate, then tabs
+// MARK: - Root: intro video, then owner key gate, then tabs
 struct RootView: View {
     @EnvironmentObject var store: OwnerStore
+    @State private var showIntro = true
     var body: some View {
-        Group {
-            if store.unlocked {
-                MainTabs()
-            } else {
-                GateView()
+        ZStack {
+            Group {
+                if store.unlocked {
+                    MainTabs()
+                } else {
+                    GateView()
+                }
+            }
+            .background(Theme.cream.ignoresSafeArea())
+
+            if showIntro {
+                IntroView {
+                    withAnimation(.easeInOut(duration: 0.45)) { showIntro = false }
+                }
+                .transition(.opacity)
+                .zIndex(1)
             }
         }
-        .background(Theme.cream.ignoresSafeArea())
     }
 }
 
@@ -92,18 +129,28 @@ struct GateView: View {
     @State private var error = ""
 
     var body: some View {
-        ScrollView {
+        ZStack {
+            LinearGradient(colors: [Color(hex: "#171009"), Color(hex: "#2A1408"), Color(hex: "#3D0E18")],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                .ignoresSafeArea()
+            Circle().fill(Theme.cherry.opacity(0.35))
+                .frame(width: 320, height: 320).blur(radius: 90)
+                .offset(x: -140, y: -320)
+            Circle().fill(Theme.amber.opacity(0.30))
+                .frame(width: 300, height: 300).blur(radius: 90)
+                .offset(x: 150, y: -260)
+            ScrollView {
             VStack(spacing: 18) {
                 Spacer(minLength: 40)
-                LogoMark(size: 84)
-                Text("Loly Card").font(.largeTitle.bold()).foregroundColor(Theme.ink)
+                LogoMark(size: 96)
+                Text("Loly Card").font(.largeTitle.bold()).foregroundColor(Theme.paper)
                 Text("لوحة تحكم المالك")
-                    .font(.headline).foregroundColor(Theme.cherryDark)
+                    .font(.headline).foregroundColor(Theme.amber)
                 Text(store.hasOwnerKey
                      ? "اكتب مفتاح المالك عشان تفتح اللوحة وتتحكم في حسابات المحلات والموقع."
                      : "أول مرة: اختار مفتاح مالك خاص بيك (٨ حروف على الأقل). المفتاح بيتحفظ مشفّر على تليفونك بس، ومفيش استرجاع لو ضاع.")
                     .multilineTextAlignment(.center)
-                    .foregroundColor(Theme.muted)
+                    .foregroundColor(Theme.paper.opacity(0.78))
                     .padding(.horizontal, 8)
 
                 VStack(spacing: 12) {
@@ -133,11 +180,15 @@ struct GateView: View {
                     }
                 }
                 .padding(18)
-                .background(Theme.paper)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
+                .background(Theme.paper.opacity(0.96))
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 24).stroke(Theme.amber.opacity(0.45)))
+                .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
+                Text("اختم · اكسب · ارجع تاني")
+                    .font(.footnote.bold()).foregroundColor(Theme.paper.opacity(0.65))
             }
             .padding(20)
+            }
         }
     }
 
@@ -197,6 +248,24 @@ struct AccountsView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    HStack(spacing: 14) {
+                        LogoMark(size: 58)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Loly Card").font(.title3.bold()).foregroundColor(Theme.paper)
+                            Text("حسابات المحلات من تليفونك انت بس")
+                                .font(.caption).foregroundColor(Theme.paper.opacity(0.8))
+                        }
+                        Spacer()
+                        Image(systemName: "star.fill").foregroundColor(Theme.amber)
+                    }
+                    .padding(18)
+                    .background(LinearGradient(colors: [Color(hex: "#241A12"), Theme.cherryDark],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
                 Section {
                     HStack(spacing: 12) {
                         StatBox(title: "حساب محل", value: "\(store.accounts.count)")
@@ -722,7 +791,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Text("Loly Card Owner · نسخة 1.0.0\nالحسابات بتطلع منك انت بس: مفيش تسجيل عام على الموقع، وكل محل بيوصله يوزر وباسورد ولينك تفعيل من تليفونك.")
+                    Text("Loly Card Owner · نسخة 1.1.0\nالحسابات بتطلع منك انت بس: مفيش تسجيل عام على الموقع، وكل محل بيوصله يوزر وباسورد ولينك تفعيل من تليفونك.")
                         .font(.footnote).foregroundColor(Theme.muted)
                 }
             }
