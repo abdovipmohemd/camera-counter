@@ -50,9 +50,9 @@ enum ShopPlan: String, Codable, CaseIterable, Hashable, Identifiable {
     }
     var customersLimit: Int {
         switch self {
-        case .starter: return 500
-        case .growth: return 3000
-        case .pro: return 20000
+        case .starter: return 100
+        case .growth: return 300
+        case .pro: return 600
         }
     }
     var programsLimit: Int {

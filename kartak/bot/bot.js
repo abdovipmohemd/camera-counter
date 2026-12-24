@@ -30,9 +30,9 @@ async function adminCall(path, options = {}) {
 
 // باقات الاشتراك (نفس الـ ids في السيرفر وتطبيق iOS).
 const PLANS = {
-  starter: 'العادية 999 (500 عميل)',
-  growth: 'الفضية 1999 (3000 عميل)',
-  pro: 'الذهبية 3999 (20000 عميل)'
+  starter: 'العادية 999 (100 عميل)',
+  growth: 'الفضية 1999 (300 عميل)',
+  pro: 'الذهبية 3999 (600 عميل)'
 };
 const planLabel = plan => PLANS[plan] || PLANS.starter;
 

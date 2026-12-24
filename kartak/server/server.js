@@ -36,9 +36,9 @@ function body(req) {
 }
 // باقات الاشتراك (نفس الـ ids والحدود في تطبيق iOS والبوت).
 const PLANS = {
-  starter: { name: 'العادية', price: 999, customers: 500, programs: 1, branches: 1, notificationsPerMonth: 200, export: false, fullReports: false, campaigns: false },
-  growth: { name: 'الفضية', price: 1999, customers: 3000, programs: 3, branches: 1, notificationsPerMonth: 2000, export: true, fullReports: true, campaigns: true },
-  pro: { name: 'الذهبية', price: 3999, customers: 20000, programs: 10, branches: 10, notificationsPerMonth: 20000, export: true, fullReports: true, campaigns: true }
+  starter: { name: 'العادية', price: 999, customers: 100, programs: 1, branches: 1, notificationsPerMonth: 200, export: false, fullReports: false, campaigns: false },
+  growth: { name: 'الفضية', price: 1999, customers: 300, programs: 3, branches: 1, notificationsPerMonth: 2000, export: true, fullReports: true, campaigns: true },
+  pro: { name: 'الذهبية', price: 3999, customers: 600, programs: 10, branches: 10, notificationsPerMonth: 20000, export: true, fullReports: true, campaigns: true }
 };
 // حسابات قديمة من غير plan (أو بقيمة مش معروفة) بتتحسب على العادية.
 const planOf = u => (PLANS[u && u.plan] ? u.plan : 'starter');

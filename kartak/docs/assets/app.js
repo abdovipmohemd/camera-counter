@@ -31,14 +31,14 @@ function waLink(number, text) {
 }
 const PLANS = [
   { id: 'starter', name: 'العادية', en: 'CLASSIC', tier: 'normal', tag: 'لمحل واحد بيبدأ', popular: false,
-    limits: { customers: 500, programs: 1, branches: 1, notifications: 200, campaigns: false, export: false, fullReports: false },
-    features: ['برنامج ولاء واحد بتصميم محلك', 'حتى ٥٠٠ عميل وفرع واحد', 'Apple وGoogle Wallet', 'QR كاونتر جاهز للطباعة', 'وضع كاشير بـ PIN', '٢٠٠ إشعار شهريًا', 'تقارير آخر ٧ أيام'] },
+    limits: { customers: 100, programs: 1, branches: 1, notifications: 200, campaigns: false, export: false, fullReports: false },
+    features: ['برنامج ولاء واحد بتصميم محلك', 'حتى ١٠٠ عميل وفرع واحد', 'Apple وGoogle Wallet', 'QR كاونتر جاهز للطباعة', 'وضع كاشير بـ PIN', '٢٠٠ إشعار شهريًا', 'تقارير آخر ٧ أيام'] },
   { id: 'growth', name: 'الفضية', en: 'SILVER', tier: 'silver', tag: 'للمحلات اللي بتكبر', popular: true,
-    limits: { customers: 3000, programs: 3, branches: 1, notifications: 2000, campaigns: true, export: true, fullReports: true },
-    features: ['كل اللي في الباقة العادية', 'حتى ٣٠٠٠ عميل و٣ برامج ومكافآت', '٢٠٠٠ إشعار شهريًا وحملات للغايبين والعروض', 'تصدير بيانات العملاء', 'تحليلات وتقارير كاملة', 'أولوية في الدعم'] },
+    limits: { customers: 300, programs: 3, branches: 1, notifications: 2000, campaigns: true, export: true, fullReports: true },
+    features: ['كل اللي في الباقة العادية', 'حتى ٣٠٠ عميل و٣ برامج ومكافآت', '٢٠٠٠ إشعار شهريًا وحملات للغايبين والعروض', 'تصدير بيانات العملاء', 'تحليلات وتقارير كاملة', 'أولوية في الدعم'] },
   { id: 'pro', name: 'الذهبية', en: 'GOLD', tier: 'gold', tag: 'للفروع والبراندات', popular: false,
-    limits: { customers: 20000, programs: 10, branches: 10, notifications: 20000, campaigns: true, export: true, fullReports: true },
-    features: ['كل اللي في الباقة الفضية', 'حتى ٢٠٠٠٠ عميل و١٠ برامج ولاء', 'حتى ١٠ فروع على نفس الحساب', '٢٠٠٠٠ إشعار شهريًا', 'تنبيه قرب المحل لكل فرع', 'دعم مخصص وإعداد معاك خطوة بخطوة'] },
+    limits: { customers: 600, programs: 10, branches: 10, notifications: 20000, campaigns: true, export: true, fullReports: true },
+    features: ['كل اللي في الباقة الفضية', 'حتى ٦٠٠ عميل و١٠ برامج ولاء', 'حتى ١٠ فروع على نفس الحساب', '٢٠٠٠٠ إشعار شهريًا', 'تنبيه قرب المحل لكل فرع', 'دعم مخصص وإعداد معاك خطوة بخطوة'] },
 ];
 const PLAN_BY_ID = Object.fromEntries(PLANS.map(p => [p.id, p]));
 function planOf(user) { return PLAN_BY_ID[user?.plan] || PLANS[0]; }
