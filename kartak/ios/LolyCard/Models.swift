@@ -26,6 +26,90 @@ let lolyPresets: [Preset] = [
 
 let shopTypes = ["محل عادي", "كافيه", "مطعم", "سوبر ماركت", "ملابس", "حلويات", "عصائر", "خدمات"]
 
+// MARK: - Subscription plans (same ids/limits as server + bot)
+enum ShopPlan: String, Codable, CaseIterable, Hashable, Identifiable {
+    case starter
+    case growth
+    case pro
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .starter: return "العادية"
+        case .growth: return "الفضية"
+        case .pro: return "الذهبية"
+        }
+    }
+    var price: Int {
+        switch self {
+        case .starter: return 999
+        case .growth: return 1999
+        case .pro: return 3999
+        }
+    }
+    var customersLimit: Int {
+        switch self {
+        case .starter: return 500
+        case .growth: return 3000
+        case .pro: return 20000
+        }
+    }
+    var programsLimit: Int {
+        switch self {
+        case .starter: return 1
+        case .growth: return 3
+        case .pro: return 10
+        }
+    }
+    var branchesLimit: Int {
+        switch self {
+        case .starter: return 1
+        case .growth: return 1
+        case .pro: return 10
+        }
+    }
+    var notificationsPerMonth: Int {
+        switch self {
+        case .starter: return 200
+        case .growth: return 2000
+        case .pro: return 20000
+        }
+    }
+    var hasExport: Bool { self != .starter }
+    var hasFullReports: Bool { self != .starter }
+    var hasCampaigns: Bool { self != .starter }
+
+    /// "الفضية — 1999"
+    var displayName: String { "\(label) — \(price)" }
+
+    /// One-line limits summary for pickers, detail and the activation message.
+    var limitsSummary: String {
+        var parts = [
+            "لحد \(customersLimit) عميل",
+            "\(programsLimit) برنامج",
+            "\(branchesLimit) فرع",
+            "\(notificationsPerMonth) إشعار/شهر",
+        ]
+        if hasExport { parts.append("تصدير + تقارير كاملة + حملات") }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Limits as sent in the activation payload (same keys as the server).
+    var limitsPayload: [String: Any] {
+        [
+            "price": price,
+            "customers": customersLimit,
+            "programs": programsLimit,
+            "branches": branchesLimit,
+            "notificationsPerMonth": notificationsPerMonth,
+            "export": hasExport,
+            "fullReports": hasFullReports,
+            "campaigns": hasCampaigns,
+        ]
+    }
+}
+
 // MARK: - Shop account (owner-issued)
 struct ShopAccount: Identifiable, Codable, Hashable {
     var id: String { username }
@@ -41,8 +125,54 @@ struct ShopAccount: Identifiable, Codable, Hashable {
     var note: String
     var createdAt: Date
     var lastSync: String
+    var plan: ShopPlan = .starter
 
     var preset: Preset { lolyPresets[min(max(presetIndex, 0), lolyPresets.count - 1)] }
+}
+
+// Old saved accounts / backups have no "plan" key: decode them as .starter
+// instead of failing the whole accounts list. Unknown plan ids also fall
+// back to .starter. (In an extension so the memberwise init stays available.)
+extension ShopAccount {
+    enum CodingKeys: String, CodingKey {
+        case username, shop, type, reward, stampsNeeded, presetIndex
+        case salt, passwordHash, active, note, createdAt, lastSync, plan
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        username = try c.decode(String.self, forKey: .username)
+        shop = try c.decode(String.self, forKey: .shop)
+        type = try c.decode(String.self, forKey: .type)
+        reward = try c.decode(String.self, forKey: .reward)
+        stampsNeeded = try c.decode(Int.self, forKey: .stampsNeeded)
+        presetIndex = try c.decode(Int.self, forKey: .presetIndex)
+        salt = try c.decode(String.self, forKey: .salt)
+        passwordHash = try c.decode(String.self, forKey: .passwordHash)
+        active = try c.decode(Bool.self, forKey: .active)
+        note = try c.decode(String.self, forKey: .note)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        lastSync = try c.decode(String.self, forKey: .lastSync)
+        let rawPlan = try c.decodeIfPresent(String.self, forKey: .plan)
+        plan = rawPlan.flatMap(ShopPlan.init(rawValue:)) ?? .starter
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(username, forKey: .username)
+        try c.encode(shop, forKey: .shop)
+        try c.encode(type, forKey: .type)
+        try c.encode(reward, forKey: .reward)
+        try c.encode(stampsNeeded, forKey: .stampsNeeded)
+        try c.encode(presetIndex, forKey: .presetIndex)
+        try c.encode(salt, forKey: .salt)
+        try c.encode(passwordHash, forKey: .passwordHash)
+        try c.encode(active, forKey: .active)
+        try c.encode(note, forKey: .note)
+        try c.encode(createdAt, forKey: .createdAt)
+        try c.encode(lastSync, forKey: .lastSync)
+        try c.encode(plan, forKey: .plan)
+    }
 }
 
 // MARK: - Crypto helpers (compatible with the website: sha256(salt + ":" + password))
@@ -79,6 +209,7 @@ enum Activation {
         let payload: [String: Any] = [
             "v": 1, "username": account.username, "shop": account.shop,
             "reward": account.reward, "stampsNeeded": account.stampsNeeded,
+            "plan": account.plan.rawValue, "limits": account.plan.limitsPayload,
             "design": design, "salt": account.salt, "passwordHash": account.passwordHash,
         ]
         let data = (try? JSONSerialization.data(withJSONObject: payload)) ?? Data()
@@ -90,6 +221,7 @@ enum Activation {
     static func message(siteURL: String, account: ShopAccount, password: String) -> String {
         """
         حساب محلك على Loly Card جاهز 🎉
+        باقتك: \(account.plan.displayName) (\(account.plan.limitsSummary))
         افتح لينك التفعيل ده على تليفونك الأول (هيفتح حسابك على طول، واليوزر والباسورد لوحدهم من غير اللينك مش هيدخّلوك):
         \(link(siteURL: siteURL, account: account))
         وبعدين سجّل دخول:

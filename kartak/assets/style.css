@@ -1159,3 +1159,11 @@ nav.main{min-width:0;flex:0 1 auto}
 .plan.popular .plan-body{padding-top:42px}
 @media(max-width:920px){.plan-badge{top:165px}}
 @media(max-width:640px){.plan-badge{top:155px}}
+
+/* v18 — account plan limits */
+.plan-account-badge{margin-inline-end:8px}
+.plan-account-badge.tier-normal{background:#fde8ea;color:#c10510}
+.plan-account-badge.tier-silver{background:#e6ebf2;color:#2e3b4f}
+.plan-account-badge.tier-gold{background:#fff0b8;color:#6b4e00}
+.owner-plan-label{margin-top:10px;max-width:320px}
+.owner-row-main .owner-plan-label select{margin-top:4px}

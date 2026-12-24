@@ -95,13 +95,14 @@ final class OwnerStore: ObservableObject {
 
     @discardableResult
     func createAccount(shop: String, type: String, username: String, password: String,
-                       reward: String, stamps: Int, presetIndex: Int, note: String) -> ShopAccount {
+                       reward: String, stamps: Int, presetIndex: Int, note: String,
+                       plan: ShopPlan = .starter) -> ShopAccount {
         let salt = LolyCrypto.newSalt()
         let account = ShopAccount(
             username: username, shop: shop, type: type, reward: reward,
             stampsNeeded: min(12, max(2, stamps)), presetIndex: presetIndex,
             salt: salt, passwordHash: LolyCrypto.hashPassword(password, salt: salt),
-            active: true, note: note, createdAt: Date(), lastSync: "")
+            active: true, note: note, createdAt: Date(), lastSync: "", plan: plan)
         accounts.insert(account, at: 0)
         saveAccounts()
         Task { await syncCreate(account, password: password) }
@@ -197,7 +198,7 @@ final class OwnerStore: ObservableObject {
         guard serverConfigured else { return }
         let ok = await adminPost("/api/admin/users", body: [
             "username": a.username, "password": password, "shop": a.shop,
-            "reward": a.reward, "stampsNeeded": a.stampsNeeded,
+            "reward": a.reward, "stampsNeeded": a.stampsNeeded, "plan": a.plan.rawValue,
         ])
         markSync(a.username, ok: ok)
     }
@@ -205,7 +206,7 @@ final class OwnerStore: ObservableObject {
         guard serverConfigured else { return }
         let ok = await adminPost("/api/admin/users/update", body: [
             "username": a.username, "shop": a.shop,
-            "reward": a.reward, "stampsNeeded": a.stampsNeeded,
+            "reward": a.reward, "stampsNeeded": a.stampsNeeded, "plan": a.plan.rawValue,
         ])
         markSync(a.username, ok: ok)
     }

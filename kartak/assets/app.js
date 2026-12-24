@@ -31,12 +31,73 @@ function waLink(number, text) {
 }
 const PLANS = [
   { id: 'starter', name: 'العادية', en: 'CLASSIC', tier: 'normal', tag: 'لمحل واحد بيبدأ', popular: false,
-    features: ['كارت ولاء واحد بتصميم محلك', 'عملاء وأختام بلا حدود', 'Apple وGoogle Wallet', 'QR كاونتر جاهز للطباعة', 'وضع كاشير بـ PIN', 'تنبيهات وإشعارات للعملاء', 'تقارير آخر ٧ أيام'] },
+    limits: { customers: 500, programs: 1, branches: 1, notifications: 200, campaigns: false, export: false, fullReports: false },
+    features: ['برنامج ولاء واحد بتصميم محلك', 'حتى ٥٠٠ عميل وفرع واحد', 'Apple وGoogle Wallet', 'QR كاونتر جاهز للطباعة', 'وضع كاشير بـ PIN', '٢٠٠ إشعار شهريًا', 'تقارير آخر ٧ أيام'] },
   { id: 'growth', name: 'الفضية', en: 'SILVER', tier: 'silver', tag: 'للمحلات اللي بتكبر', popular: true,
-    features: ['كل اللي في الباقة العادية', 'حتى ٣ كروت ومكافآت مختلفة', 'تصدير بيانات العملاء', 'تحليلات وتقارير كاملة', 'حملات إشعارات للغايبين والعروض', 'أولوية في الدعم'] },
+    limits: { customers: 3000, programs: 3, branches: 1, notifications: 2000, campaigns: true, export: true, fullReports: true },
+    features: ['كل اللي في الباقة العادية', 'حتى ٣٠٠٠ عميل و٣ برامج ومكافآت', '٢٠٠٠ إشعار شهريًا وحملات للغايبين والعروض', 'تصدير بيانات العملاء', 'تحليلات وتقارير كاملة', 'أولوية في الدعم'] },
   { id: 'pro', name: 'الذهبية', en: 'GOLD', tier: 'gold', tag: 'للفروع والبراندات', popular: false,
-    features: ['كل اللي في الباقة الفضية', 'حتى ١٠ كروت وبرامج ولاء', 'فروع متعددة على نفس الحساب', 'تنبيه قرب المحل لكل فرع', 'دعم مخصص وإعداد معاك خطوة بخطوة'] },
+    limits: { customers: 20000, programs: 10, branches: 10, notifications: 20000, campaigns: true, export: true, fullReports: true },
+    features: ['كل اللي في الباقة الفضية', 'حتى ٢٠٠٠٠ عميل و١٠ برامج ولاء', 'حتى ١٠ فروع على نفس الحساب', '٢٠٠٠٠ إشعار شهريًا', 'تنبيه قرب المحل لكل فرع', 'دعم مخصص وإعداد معاك خطوة بخطوة'] },
 ];
+const PLAN_BY_ID = Object.fromEntries(PLANS.map(p => [p.id, p]));
+function planOf(user) { return PLAN_BY_ID[user?.plan] || PLANS[0]; }
+function planLimits(user) { return planOf(user).limits; }
+function currentMonthKey() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function notificationUsage(user) {
+  if (!user.usage || user.usage.month !== currentMonthKey()) user.usage = { month: currentMonthKey(), notifications: 0 };
+  return user.usage.notifications || 0;
+}
+function planUsage(db, user) {
+  return { customers: db.customers.filter(c => c.owner === user.username).length,
+    programs: (user.programs || []).length, branches: (user.branches || []).length,
+    notifications: notificationUsage(user) };
+}
+function upgradeText(user, what) {
+  const next = user.plan === 'starter' ? 'الفضية' : 'الذهبية';
+  return what + ' وصل لحد الباقة ' + planOf(user).name + '. رقّي للباقة ' + next + ' من إدارة Loly Card عشان تكمل.';
+}
+function planBadge(user) { const p = planOf(user); return `<span class="badge plan-account-badge tier-${p.tier}">الباقة ${p.name} · ${siteConfig().prices[p.id]} جنيه/شهر</span>`; }
+function programOf(user, customer) {
+  const list = user.programs || [];
+  return list.find(p => p.id === customer?.programId) || list.find(p => p.id === user.activeProgramId) || list[0] ||
+    { id: 'main', name: 'برنامج الولاء', reward: user.reward, stampsNeeded: user.stampsNeeded, design: user.design };
+}
+function activeProgram(user) { return programOf(user, null); }
+function syncLegacyProgram(user) {
+  const p = activeProgram(user); if (!p) return;
+  user.reward = p.reward; user.stampsNeeded = p.stampsNeeded; user.design = { ...p.design };
+}
+function normalizeAccount(user) {
+  if (!PLAN_BY_ID[user.plan]) user.plan = 'starter';
+  user.design = { ...defaultDesign(), ...(user.design || {}) };
+  if (!Array.isArray(user.programs) || !user.programs.length) {
+    user.programs = [{ id: 'main', name: 'برنامج الولاء', reward: user.reward || 'هدية',
+      stampsNeeded: user.stampsNeeded || 5, design: { ...user.design } }];
+  }
+  user.programs = user.programs.slice(0, Math.max(1, planLimits(user).programs)).map((p, i) => ({
+    id: String(p.id || ('program-' + (i + 1))), name: String(p.name || ('برنامج ' + (i + 1))),
+    reward: String(p.reward || user.reward || 'هدية'),
+    stampsNeeded: Math.min(12, Math.max(2, Number(p.stampsNeeded) || 5)),
+    design: { ...defaultDesign(), ...(p.design || {}) } }));
+  if (!user.programs.some(p => p.id === user.activeProgramId)) user.activeProgramId = user.programs[0].id;
+  syncLegacyProgram(user);
+  user.settings = { absentDays: 30, alerts: true, phone: '', address: '', lat: '', lng: '', radius: 300,
+    nearMsg: 'انت قريب مننا، تعالى اختم كارتك!', cashierPinHash: '', cashierPinSalt: '', ...(user.settings || {}) };
+  if (!Array.isArray(user.branches) || !user.branches.length) {
+    user.branches = [{ id: 'branch-1', name: 'الفرع الرئيسي', address: user.settings.address || '',
+      lat: user.settings.lat || '', lng: user.settings.lng || '', nearMsg: user.settings.nearMsg || '' }];
+  }
+  user.branches = user.branches.slice(0, Math.max(1, planLimits(user).branches)).map((b, i) => ({
+    id: String(b.id || ('branch-' + (i + 1))), name: String(b.name || ('فرع ' + (i + 1))),
+    address: String(b.address || ''), lat: String(b.lat || ''), lng: String(b.lng || ''),
+    nearMsg: String(b.nearMsg || user.settings.nearMsg || '') }));
+  const first = user.branches[0];
+  user.settings.address = first.address; user.settings.lat = first.lat; user.settings.lng = first.lng;
+  if (first.nearMsg) user.settings.nearMsg = first.nearMsg;
+  notificationUsage(user);
+  return user;
+}
 function planWaText(plan) {
   return 'أهلًا، أنا مهتم بباقة «' + plan.name + '» في Loly Card (' +
     siteConfig().prices[plan.id] + ' جنيه/شهر). عايز أعرف تفاصيل الاشتراك وابدأ ازاي.';
@@ -134,16 +195,20 @@ function b64urlDecode(str) {
   return JSON.parse(decodeURIComponent(escape(atob(t))));
 }
 function activationLink(user) {
-  const payload = { v: 1, username: user.username, shop: user.shop, reward: user.reward,
-    stampsNeeded: user.stampsNeeded, design: user.design, salt: user.salt, passwordHash: user.passwordHash };
+  normalizeAccount(user);
+  const payload = { v: 2, username: user.username, shop: user.shop, plan: user.plan,
+    reward: user.reward, stampsNeeded: user.stampsNeeded, design: user.design,
+    programs: user.programs, activeProgramId: user.activeProgramId, branches: user.branches,
+    salt: user.salt, passwordHash: user.passwordHash };
   return location.origin + location.pathname + '#/activate/' + b64urlEncode(payload);
 }
 /* لينك انضمام العميل من QR الكاونتر: بيحمل بيانات عرض المحل بس
    (اسم، مكافأة، أختام، ألوان، واتساب المحل) من غير أي سر.
    العميل يطلب كرته واتساب، والمحل يصدر له كارت المحفظة من لوحته. */
 function joinLink(user) {
-  const payload = { v: 1, shop: user.shop, reward: user.reward, stampsNeeded: user.stampsNeeded,
-    c1: user.design.c1, c2: user.design.c2, preset: user.design.preset, icon: user.design.icon,
+  const program = activeProgram(user);
+  const payload = { v: 1, shop: user.shop, reward: program.reward, stampsNeeded: program.stampsNeeded,
+    c1: program.design.c1, c2: program.design.c2, preset: program.design.preset, icon: program.design.icon,
     phone: (user.settings && user.settings.phone) || '' };
   return location.origin + location.pathname + '#/join/' + b64urlEncode(payload);
 }
@@ -194,8 +259,7 @@ function load() {
   let db;
   try { db = JSON.parse(localStorage.getItem(DB_KEY)) || seed(); } catch { db = seed(); }
   db.users = (db.users || []).filter(u => !(u.username === 'admin' && u.password === 'admin1234'));
-  db.users.forEach(u => { u.active = u.active !== false; u.design = { ...defaultDesign(), ...(u.design || {}) };
-    u.settings = { absentDays: 30, alerts: true, phone: '', address: '', lat: '', lng: '', radius: 300, nearMsg: 'انت قريب مننا، تعالى اختم كارتك!', cashierPinHash: '', cashierPinSalt: '', ...(u.settings || {}) }; });
+  db.users.forEach(u => { u.active = u.active !== false; normalizeAccount(u); });
   db.events = db.events || [];
   return db;
 }
@@ -305,11 +369,15 @@ async function testWalletKey(key) {
     throw e;
   }
 }
-function shopLocation(user) {
-  const s = user.settings || {};
-  const lat = parseFloat(s.lat), lng = parseFloat(s.lng);
+function branchLocation(branch) {
+  const lat = parseFloat(branch?.lat), lng = parseFloat(branch?.lng);
   if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
   return { latitude: lat, longitude: lng };
+}
+function shopLocation(user) { return branchLocation((user.branches || [])[0]) || branchLocation(user.settings); }
+function shopLocations(user) {
+  return (user.branches || []).slice(0, planLimits(user).branches)
+    .map(b => ({ branch: b, loc: branchLocation(b) })).filter(x => x.loc);
 }
 
 /* ---------- distinctive stamp artwork for the wallet card ---------- */
@@ -352,7 +420,7 @@ function drawSeal(ctx,x,y,r,icon,filled,gift){
 }
 function walletStripDataUrl(user,customer){
   try{
-    const d=user.design,needed=Math.max(2,Math.min(12,user.stampsNeeded||5));
+    const program=programOf(user,customer),d=program.design,needed=Math.max(2,Math.min(12,program.stampsNeeded||5));
     const stamps=Math.min(customer.stamps,needed),ready=customer.stamps>=needed;
     const cv=document.createElement('canvas');cv.width=1080;cv.height=360;
     const ctx=cv.getContext('2d');
@@ -411,8 +479,9 @@ function stampRowText(stamps,needed,icon){
 }
 
 function passPayload(user, customer, opts = {}) {
-  const d = user.design;
-  const needed = Math.max(2, Math.min(12, user.stampsNeeded || 5));
+  const program = programOf(user, customer);
+  const d = program.design;
+  const needed = Math.max(2, Math.min(12, program.stampsNeeded || 5));
   const left = Math.max(0, needed - customer.stamps);
   const ready = customer.stamps >= needed;
   const rich = !!opts.rich;
@@ -433,7 +502,7 @@ function passPayload(user, customer, opts = {}) {
         value: stampRowText(customer.stamps, needed, d.icon || '★') }
     ],
     secondaryFields: [
-      { label: 'REWARD', value: user.reward },
+      { label: 'REWARD', value: program.reward },
       { label: 'STAMPS', value: `${Math.min(customer.stamps, needed)} / ${needed}`,
         changeMessage: ready ? '🎁 مبروك! كمّلت أختامك ومكافأتك جاهزة في ' + user.shop : '⭐ اتختم كارتك في ' + user.shop + '، أختامك بقت %@' },
       { label: 'العميل', value: customer.name },
@@ -442,7 +511,7 @@ function passPayload(user, customer, opts = {}) {
     headerFields: [{ label: 'REWARD CARD', value: ready ? '🎁' : `${Math.min(customer.stamps, needed)}/${needed}` }],
     backFields: [
       { label: 'كود الكارت', value: customer.code },
-      { label: 'ازاي تكسب؟', value: `اختم مع كل زيارة، وبعد ${needed} أختام تاخد: ${user.reward}` },
+      { label: 'ازاي تكسب؟', value: `اختم مع كل زيارة، وبعد ${needed} أختام تاخد: ${program.reward}` },
       ...((user.settings && user.settings.address) ? [{ label: 'عنوان المحل', value: user.settings.address }] : []),
       ...((user.settings && user.settings.phone) ? [{ label: 'تليفون المحل', value: user.settings.phone }] : []),
       { label: 'Loly Card', value: 'كارت ولاء رقمي على موبايلك، أختامك بتتحدّث لوحدها.' }
@@ -461,11 +530,13 @@ function passPayload(user, customer, opts = {}) {
     if (strip) body.stripURL = strip;
     const logo = (d.logo && /^data:image\/png/.test(d.logo)) ? d.logo : walletLogoDataUrl();
     if (logo) { body.logoURL = logo; body.iconURL = walletLogoDataUrl() || logo; }
-    const loc = shopLocation(user);
-    if (loc) {
-      const near = ((user.settings && user.settings.nearMsg) || '').trim()
-        || `انت قريب من ${user.shop}! تعالى اختم كارتك${ready ? ' واستلم مكافأتك 🎁' : `، فاضلك ${left} ${left === 1 ? 'ختم' : 'أختام'} على ${user.reward}`}`;
-      body.locations = [{ ...loc, relevantText: near.slice(0, 128) }];
+    const locations = shopLocations(user);
+    if (locations.length) {
+      body.locations = locations.map(({ branch, loc }) => {
+        const near = String(branch.nearMsg || user.settings?.nearMsg || '').trim()
+          || 'انت قريب من ' + user.shop + ' (' + branch.name + ')! تعالى اختم كارتك' + (ready ? ' واستلم مكافأتك 🎁' : '، فاضلك ' + left + ' أختام على ' + program.reward);
+        return { ...loc, relevantText: near.slice(0, 128) };
+      });
     }
   }
   return body;
@@ -919,7 +990,8 @@ function dashboardView(user, db) {
   const tabs = [['overview', 'home', 'نظرة عامة'], ['scan', 'scan', 'مسح QR'], ['counter', 'qr', 'QR الكاونتر'], ['customers', 'users', 'العملاء'], ['design', 'sliders', 'تصميم الكارت'], ['notifications', 'bell', 'التنبيهات'], ['reports', 'chart', 'تقارير'], ['settings', 'gear', 'إعدادات البزنس'], ['wallet', 'wallet', 'ربط المحفظة']];
   const mine = db ? db.customers.filter(c => c.owner === user.username) : [];
   const monthAgo = Date.now() - (user.settings?.absentDays || 30) * 24 * 3600 * 1000;
-  const alerts = mine.filter(c => c.lastVisit < monthAgo || c.stamps >= user.stampsNeeded).length;
+  const alerts = mine.filter(c => c.lastVisit < monthAgo || c.stamps >= programOf(user,c).stampsNeeded).length;
+  const usage = planUsage(db || {customers:[]}, user), limits = planLimits(user);
   return `<section class="dash-shell">
     <aside class="dash-side">
       <a class="brand dash-brand" href="#/">${logoMark('brand-mark')}<span dir="ltr">Loly Card<small>BUSINESS</small></span></a>
@@ -933,18 +1005,19 @@ function dashboardView(user, db) {
     <div class="dash-main">
       <div class="dash-head">
         <div><span class="eyebrow">لوحة تحكم البزنس</span><h2>${esc(user.shop)}</h2>
-        <p class="muted" style="margin:6px 0 0">المكافأة: <strong>${esc(user.reward)}</strong> بعد ${user.stampsNeeded} أختام · ${mine.length} عميل · ${alerts} تنبيه محتاج متابعة</p></div>
-        <div class="dash-mini">${cardHTML({ shop: user.shop, reward: user.reward, stampsNeeded: user.stampsNeeded, stamps: Math.min(3, user.stampsNeeded), design: user.design, customerName: 'عميلك', code: 'K-DEMO1' })}</div>
+        <p class="muted" style="margin:6px 0 0">${planBadge(user)} المكافأة: <strong>${esc(activeProgram(user).reward)}</strong> بعد ${activeProgram(user).stampsNeeded} أختام · ${mine.length}/${limits.customers} عميل · ${usage.programs}/${limits.programs} برنامج · ${usage.branches}/${limits.branches} فرع · ${usage.notifications}/${limits.notifications} إشعار الشهر ده · ${alerts} تنبيه محتاج متابعة</p></div>
+        <div class="dash-mini">${cardHTML({ shop: user.shop, reward: activeProgram(user).reward, stampsNeeded: activeProgram(user).stampsNeeded, stamps: Math.min(3, activeProgram(user).stampsNeeded), design: activeProgram(user).design, customerName: 'عميلك', code: 'K-DEMO1' })}</div>
       </div>
       <div id="dash-body"></div>
     </div>
   </section>`;
 }
 function customerCardHTML(user, c) {
-  const ready = c.stamps >= user.stampsNeeded;
+  const program = programOf(user, c), needed = program.stampsNeeded, ready = c.stamps >= needed;
   return `<div class="customer-card">
-    ${cardHTML({ shop: user.shop, reward: user.reward, stampsNeeded: user.stampsNeeded, stamps: c.stamps, design: user.design, customerName: c.name, code: c.code })}
-    <div class="row between wrap"><span>${ready ? `<span class="badge green">${icon('gift')} المكافأة جاهزة</span>` : `<span class="badge">${c.stamps}/${user.stampsNeeded} أختام</span>`}
+    ${cardHTML({ shop: user.shop, reward: program.reward, stampsNeeded: needed, stamps: c.stamps, design: program.design, customerName: c.name, code: c.code })}
+    <div class="row between wrap"><span>${ready ? `<span class="badge green">${icon('gift')} المكافأة جاهزة</span>` : `<span class="badge">${c.stamps}/${needed} أختام</span>`}
+      <span class="badge">${esc(program.name)}</span>
       ${c.walletSerial ? `<span class="badge green">${icon('wallet')} على المحفظة</span>` : '<span class="badge">لسه مش على المحفظة</span>'}</span>
       <span class="muted small">${c.phone ? esc(c.phone) + ' · ' : ''}آخر زيارة: ${new Date(c.lastVisit).toLocaleDateString('ar-EG')}</span></div>
     <div class="stamp-editor" aria-label="تعديل أختام ${esc(c.name)} بحرية">
@@ -973,9 +1046,9 @@ function bindCustomerActions(db, user, refresh) {
     c.stamps = clamped;
     c.totalStamps = Math.max(0, (c.totalStamps || 0) + diff);
     c.lastVisit = Date.now();
-    logEvent(db, user.username, 'edit', reason + ' ' + c.name + ' بقت ' + c.stamps + '/' + user.stampsNeeded);
+    const needed = programOf(user,c).stampsNeeded; logEvent(db, user.username, 'edit', reason + ' ' + c.name + ' بقت ' + c.stamps + '/' + needed);
     save(db);
-    toast(c.stamps >= user.stampsNeeded ? `${c.name} مكافأته جاهزة (${c.stamps}/${user.stampsNeeded})` : `اتعدّلت أختام ${c.name}: ${c.stamps}/${user.stampsNeeded}`);
+    toast(c.stamps >= needed ? `${c.name} مكافأته جاهزة (${c.stamps}/${needed})` : `اتعدّلت أختام ${c.name}: ${c.stamps}/${needed}`);
     if (refresh) refresh();
     await syncWalletPass(db, user, c);
   };
@@ -991,8 +1064,9 @@ function bindCustomerActions(db, user, refresh) {
   });
   $$('[data-redeem]').forEach(b => b.onclick = async () => {
     const c = find(b.dataset.redeem); if (!c) return;
-    if (c.stamps < user.stampsNeeded) { toast(`المكافأة لسه ماكملتش، فاضل ${user.stampsNeeded - c.stamps} ختم.`); return; }
-    c.stamps = Math.max(0, c.stamps - user.stampsNeeded); c.rewards = (c.rewards || 0) + 1; c.lastVisit = Date.now();
+    const needed = programOf(user,c).stampsNeeded;
+    if (c.stamps < needed) { toast(`المكافأة لسه ماكملتش، فاضل ${needed - c.stamps} ختم.`); return; }
+    c.stamps = Math.max(0, c.stamps - needed); c.rewards = (c.rewards || 0) + 1; c.lastVisit = Date.now();
     logEvent(db, user.username, 'redeem', 'استلام مكافأة ' + c.name); save(db);
     toast(`${c.name} استلم المكافأة${c.stamps ? ' وفضل معاه ' + c.stamps + ' ختم' : ' وبدأ دورة جديدة'}.`);
     if (refresh) refresh();
@@ -1062,10 +1136,10 @@ function scanBody(db, user, body, restricted) {
     }
     status('لقينا العميل ' + c.name);
     if (restricted) {
-      const ready = c.stamps >= user.stampsNeeded;
+      const program = programOf(user,c), needed = program.stampsNeeded, ready = c.stamps >= needed;
       box.innerHTML = `<div class="scan-found"><div class="customer-card">
-        ${cardHTML({ shop: user.shop, reward: user.reward, stampsNeeded: user.stampsNeeded, stamps: c.stamps, design: user.design, customerName: c.name, code: c.code })}
-        <div class="row between wrap"><span>${ready ? `<span class="badge green">${icon('gift')} المكافأة جاهزة</span>` : `<span class="badge">${c.stamps}/${user.stampsNeeded} أختام</span>`}</span>
+        ${cardHTML({ shop: user.shop, reward: program.reward, stampsNeeded: needed, stamps: c.stamps, design: program.design, customerName: c.name, code: c.code })}
+        <div class="row between wrap"><span>${ready ? `<span class="badge green">${icon('gift')} المكافأة جاهزة</span>` : `<span class="badge">${c.stamps}/${needed} أختام</span>`}</span>
         <span class="muted small">${c.phone ? esc(c.phone) : ''}</span></div>
         <div class="customer-actions">
           <button class="btn" data-cashier-stamp="${c.code}">+ ختم زيارة</button>
@@ -1074,14 +1148,14 @@ function scanBody(db, user, body, restricted) {
       const stampBtn = box.querySelector('[data-cashier-stamp]');
       if (stampBtn) stampBtn.onclick = async () => {
         c.stamps = Math.min(99, c.stamps + 1); c.totalStamps = (c.totalStamps || 0) + 1; c.lastVisit = Date.now();
-        logEvent(db, user.username, 'edit', 'ختم كاشير لـ ' + c.name + ' بقت ' + c.stamps + '/' + user.stampsNeeded);
-        save(db); toast(c.stamps >= user.stampsNeeded ? c.name + ' مكافأته جاهزة' : 'اتختم لـ ' + c.name + ': ' + c.stamps + '/' + user.stampsNeeded);
+        logEvent(db, user.username, 'edit', 'ختم كاشير لـ ' + c.name + ' بقت ' + c.stamps + '/' + needed);
+        save(db); toast(c.stamps >= needed ? c.name + ' مكافأته جاهزة' : 'اتختم لـ ' + c.name + ': ' + c.stamps + '/' + needed);
         showCustomer(c.code); await syncWalletPass(db, user, c);
       };
       const redeemBtn = box.querySelector('[data-cashier-redeem]');
       if (redeemBtn) redeemBtn.onclick = async () => {
-        if (c.stamps < user.stampsNeeded) return;
-        c.stamps = Math.max(0, c.stamps - user.stampsNeeded); c.rewards = (c.rewards || 0) + 1; c.lastVisit = Date.now();
+        if (c.stamps < needed) return;
+        c.stamps = Math.max(0, c.stamps - needed); c.rewards = (c.rewards || 0) + 1; c.lastVisit = Date.now();
         logEvent(db, user.username, 'redeem', 'استلام مكافأة ' + c.name + ' (كاشير)'); save(db);
         toast(c.name + ' استلم المكافأة.'); showCustomer(c.code); await syncWalletPass(db, user, c);
       };
@@ -1165,7 +1239,7 @@ function renderDashBody(db, user) {
     const list = mine();
     const events = (db.events || []).filter(e => e.owner === user.username);
     const absentNow = list.filter(c => c.lastVisit < monthAgo);
-    const readyNow = list.filter(c => c.stamps >= user.stampsNeeded);
+    const readyNow = list.filter(c => c.stamps >= programOf(user,c).stampsNeeded);
     const week = Array.from({ length: 7 }, (_, i) => {
       const day = new Date(); day.setHours(0,0,0,0); day.setDate(day.getDate() - (6 - i));
       const next = day.getTime() + 86400000;
@@ -1190,15 +1264,17 @@ function renderDashBody(db, user) {
       </div>` : '';
     const stats = dashTab === 'overview' ? `<div class="stats">
       <div class="stat" style="--bar:#D92B3F"><strong>${list.length}</strong><span>عميل</span><small>معاهم كارت من محلك</small></div>
-      <div class="stat" style="--bar:#E9A13B"><strong>${list.reduce((a, c) => a + c.totalStamps, 0)}</strong><span>ختم</span><small>إجمالي الأختام</small></div>
-      <div class="stat" style="--bar:#178A50"><strong>${list.filter(c => c.stamps >= user.stampsNeeded).length}</strong><span>مكافأة جاهزة</span><small>مستنية الاستلام</small></div>
+      <div class="stat" style="--bar:#E9A13B"><strong>${list.reduce((a, c) => a + (c.totalStamps || 0), 0)}</strong><span>ختم</span><small>إجمالي الأختام</small></div>
+      <div class="stat" style="--bar:#178A50"><strong>${list.filter(c => c.stamps >= programOf(user,c).stampsNeeded).length}</strong><span>مكافأة جاهزة</span><small>مستنية الاستلام</small></div>
       <div class="stat" style="--bar:#8A6D2F"><strong>${list.filter(c => c.lastVisit < monthAgo).length}</strong><span>غايب</span><small>غابوا ${user.settings?.absentDays || 30} يوم+</small></div>
     </div>` : '';
     body.innerHTML = `${stats}${overviewExtra}
       <div class="panel"><h3>${icon('plus')} عميل جديد</h3><p class="sub">اصدر كارت لعميلك، وبعدين ابعتهوله على المحفظة من زرار «كارت المحفظة».</p>
+        <p class="field-hint">استخدام الباقة ${planOf(user).name}: ${list.length}/${planLimits(user).customers} عميل · ${user.programs.length}/${planLimits(user).programs} برنامج · ${notificationUsage(user)}/${planLimits(user).notifications} إشعار الشهر ده.</p>
         <form id="customer-form" class="inline-form">
           <input name="name" required placeholder="اسم العميل">
           <input name="phone" placeholder="رقم الموبايل (اختياري)" inputmode="tel">
+          <select name="program" aria-label="برنامج الولاء">${user.programs.map(pr => `<option value="${esc(pr.id)}" ${pr.id===user.activeProgramId?'selected':''}>${esc(pr.name)} — ${esc(pr.reward)}</option>`).join('')}</select>
           <button class="btn" type="submit">إصدار كارت</button>
         </form></div>
       <div class="panel"><div class="row between wrap"><h3>${icon('users')} العملاء</h3>
@@ -1219,9 +1295,10 @@ function renderDashBody(db, user) {
     $('#customer-form').addEventListener('submit', e => {
       e.preventDefault();
       const f = new FormData(e.target);
+      if (mine().length >= planLimits(user).customers) { toast(upgradeText(user, 'عدد العملاء')); return; }
       const phone = String(f.get('phone') || '').trim();
       if (phone && mine().some(c => c.phone === phone) && !confirm('الرقم ده عنده كارت قبل كده. تصدر كارت تاني لنفس الرقم؟')) return;
-      const nc={ owner: user.username, name: String(f.get('name')).trim(), phone, code: newCode(), stamps: 0, totalStamps: 0, rewards: 0, createdAt: Date.now(), lastVisit: Date.now() }; db.customers.unshift(nc); logEvent(db,user.username,'issue','إصدار كارت لـ '+nc.name+' '+nc.code);
+      const nc={ owner: user.username, programId: String(f.get('program') || user.activeProgramId), name: String(f.get('name')).trim(), phone, code: newCode(), stamps: 0, totalStamps: 0, rewards: 0, createdAt: Date.now(), lastVisit: Date.now() }; db.customers.unshift(nc); logEvent(db,user.username,'issue','إصدار كارت لـ '+nc.name+' '+nc.code);
       save(db); e.target.reset(); toast('اتصدر الكارت ابعته للعميل من زرار «كارت المحفظة».');
       renderDashBody(db, user);
     });
@@ -1239,7 +1316,7 @@ function renderDashBody(db, user) {
       <div class="standee" id="standee">
         <div class="standee-head">${logoMark('standee-mark')}<div><strong dir="ltr">Loly Card</strong><small>كارت ولاء ${esc(user.shop)}</small></div></div>
         <h4>امسح واطلب كارتك</h4>
-        <p>اجمع ${user.stampsNeeded} أختام وخد «${esc(user.reward)}»<br>الكارت على Apple Wallet وGoogle Wallet، من غير تطبيق</p>
+        <p>اجمع ${activeProgram(user).stampsNeeded} أختام وخد «${esc(activeProgram(user).reward)}»<br>الكارت على Apple Wallet وGoogle Wallet، من غير تطبيق</p>
         <div class="standee-qr" id="counter-qr"></div>
         <p class="standee-foot">وجّه كاميرا موبايلك على الكود · SCAN TO JOIN</p>
       </div>
@@ -1273,7 +1350,7 @@ function renderDashBody(db, user) {
         x.fillStyle = '#191410'; x.font = '800 96px Alexandria, sans-serif';
         x.fillText('امسح واطلب كارتك', W / 2, 480);
         x.fillStyle = '#5C5142'; x.font = '500 52px Alexandria, sans-serif';
-        x.fillText('اجمع ' + user.stampsNeeded + ' أختام وخد «' + user.reward + '»', W / 2, 580);
+        x.fillText('اجمع ' + activeProgram(user).stampsNeeded + ' أختام وخد «' + activeProgram(user).reward + '»', W / 2, 580);
         x.fillText('Apple Wallet وGoogle Wallet، من غير تطبيق', W / 2, 660);
         const qs = 760, qx = (W - qs) / 2, qy = 740;
         x.fillStyle = '#FFFFFF';
@@ -1297,18 +1374,39 @@ function renderDashBody(db, user) {
   }
 
   if (dashTab === 'design') {
-    const state = { shop: user.shop, reward: user.reward, stampsNeeded: user.stampsNeeded, design: { ...user.design } };
-    body.innerHTML = `<div id="designer-slot"></div>`;
+    const program = activeProgram(user);
+    const state = { shop: user.shop, reward: program.reward, stampsNeeded: program.stampsNeeded, design: { ...program.design } };
+    body.innerHTML = `<div class="panel"><h3>${icon('gift')} برامج الولاء — الباقة ${planOf(user).name}</h3>
+      <p class="sub">عندك ${user.programs.length} من ${planLimits(user).programs} برنامج. اختار البرنامج النشط وعدّل تصميمه ومكافأته تحت، والعملاء الجدد يقدروا يدخلوا أي برنامج من تبويب العملاء.</p>
+      <div class="row wrap">${user.programs.map(pr => `<button class="btn small ${pr.id===user.activeProgramId?'':'ghost'}" data-program-select="${esc(pr.id)}">${esc(pr.name)} · ${pr.stampsNeeded} أختام = ${esc(pr.reward)}</button>`).join('')}
+      <button class="btn small dark" id="program-add">${icon('plus')} برنامج جديد</button></div>
+      <p class="field-hint" id="program-status"></p></div><div id="designer-slot"></div>`;
+    $$('[data-program-select]').forEach(b => b.onclick = () => {
+      user.activeProgramId = b.dataset.programSelect; syncLegacyProgram(user); save(db); render();
+    });
+    $('#program-add').onclick = () => {
+      if (user.programs.length >= planLimits(user).programs) {
+        $('#program-status').textContent = upgradeText(user, 'عدد برامج الولاء'); toast(upgradeText(user, 'عدد برامج الولاء')); return;
+      }
+      const name = prompt('اسم البرنامج الجديد', 'برنامج ' + (user.programs.length + 1)); if (!name) return;
+      const reward = prompt('مكافأة البرنامج', 'هدية'); if (!reward) return;
+      const id = 'program-' + Date.now().toString(36);
+      user.programs.push({ id, name: name.trim(), reward: reward.trim(), stampsNeeded: 5, design: { ...activeProgram(user).design } });
+      user.activeProgramId = id; syncLegacyProgram(user);
+      logEvent(db,user.username,'program','إنشاء برنامج ولاء ' + name.trim()); save(db); render();
+      toast('اتعمل البرنامج، عدّل تصميمه واحفظه.');
+    };
     $('#designer-slot').innerHTML = designerHTML(state, 'dash');
     bindDesigner(state, 'dash');
-    $('#dash-actions').innerHTML = `<button class="btn full" id="save-design">${icon('save')} حفظ التصميم على كل الكروت</button>
-      <p class="field-hint center">الحفظ بيطبّق الشكل الجديد على كروت عملائك هنا، وكروت المحفظة بتتحدّث مع الختم الجاي.</p>`;
+    $('#dash-actions').innerHTML = `<button class="btn full" id="save-design">${icon('save')} حفظ تصميم «${esc(program.name)}»</button>
+      <p class="field-hint center">الحفظ بيطبّق الشكل الجديد على عملاء البرنامج ده، وكروت المحفظة بتتحدّث مع الختم الجاي.</p>`;
     $('#save-design').onclick = () => {
       user.shop = state.shop.trim() || user.shop;
-      user.reward = state.reward.trim() || user.reward;
-      user.stampsNeeded = state.stampsNeeded;
-      user.design = { ...state.design };
-      save(db); toast('اتحفظ التصميم'); render();
+      program.reward = state.reward.trim() || program.reward;
+      program.stampsNeeded = state.stampsNeeded;
+      program.design = { ...state.design };
+      syncLegacyProgram(user);
+      save(db); toast('اتحفظ تصميم البرنامج'); render();
     };
     return;
   }
@@ -1316,16 +1414,16 @@ function renderDashBody(db, user) {
   if (dashTab === 'notifications' || dashTab === 'messages') {
     const list = mine();
     const absentList = list.filter(c => c.lastVisit < monthAgo);
-    const readyList = list.filter(c => c.stamps >= user.stampsNeeded);
+    const readyList = list.filter(c => c.stamps >= programOf(user,c).stampsNeeded);
     const walletList = list.filter(c => c.walletSerial);
     const history = (db.events || []).filter(e => e.owner === user.username && ['notify','stamp','redeem','edit'].includes(e.type)).slice(0, 15);
     const segs = [
-      ['المحل فاضي دلوقتي', `المحل فاضي دلوقتي عند ${user.shop}، تعالى اختم كارتك من غير زحمة وقرّب من مكافأتك: ${user.reward}.`, list],
-      ['وحشتنا، غبت عنا', `وحشتنا في ${user.shop}، بقالك فترة غايب. كارتك مستنيك وختمك الجاي يقربك من: ${user.reward}.`, absentList],
-      ['مكافأتك جاهزة', `مبروك! مكافأتك جاهزة في ${user.shop}: ${user.reward}. تعالى استلمها.`, readyList],
-      ['فاضلك ختم واحد', `انت قريب أوي من مكافأتك في ${user.shop}: ${user.reward}. زيارة واحدة وتكمّل أختامك.`, list.filter(c => c.stamps === user.stampsNeeded - 1)],
+      ['المحل فاضي دلوقتي', `المحل فاضي دلوقتي عند ${user.shop}، تعالى اختم كارتك من غير زحمة وقرّب من مكافأتك: ${activeProgram(user).reward}.`, list],
+      ['وحشتنا، غبت عنا', `وحشتنا في ${user.shop}، بقالك فترة غايب. كارتك مستنيك وختمك الجاي يقربك من: ${activeProgram(user).reward}.`, absentList],
+      ['مكافأتك جاهزة', `مبروك! مكافأتك جاهزة في ${user.shop}: ${activeProgram(user).reward}. تعالى استلمها.`, readyList],
+      ['فاضلك ختم واحد', `انت قريب أوي من مكافأتك في ${user.shop}: ${activeProgram(user).reward}. زيارة واحدة وتكمّل أختامك.`, list.filter(c => c.stamps === programOf(user,c).stampsNeeded - 1)],
       ['عرض لحاملي الكارت', `عرض خاص لحاملي كارت ${user.shop} النهاردة. تعالى اختم كارتك واسأل عن عرض الكارت.`, list],
-      ['بداية أسبوع جديدة', `أسبوع جديد في ${user.shop} وكارتك مستني ختم جديد يقربك من: ${user.reward}.`, list],
+      ['بداية أسبوع جديدة', `أسبوع جديد في ${user.shop} وكارتك مستني ختم جديد يقربك من: ${activeProgram(user).reward}.`, list],
     ];
     const walletCount = arr => arr.filter(c => c.walletSerial).length;
     const loc = shopLocation(user);
@@ -1341,6 +1439,7 @@ function renderDashBody(db, user) {
         </div>
       </div>
       ${walletKey() ? '<p class="ok-note">المحفظة مربوطة على الجهاز ده، الإشعارات الفعلية جاهزة للإرسال لعملاء المحفظة.</p>' : '<p class="error">لسه المحفظة مش مربوطة على الجهاز ده. اربطها من تبويب «ربط المحفظة» عشان الإشعار الفعلي يشتغل، ولحد وقتها انسخ الرسالة لواتساب.</p>'}
+      <p class="${notificationUsage(user) >= planLimits(user).notifications ? 'error' : 'ok-note'}">باقة ${planOf(user).name}: استخدمت ${notificationUsage(user)} من ${planLimits(user).notifications} إشعار الشهر ده.${planLimits(user).campaigns ? '' : ' حملات الغايبين والعروض والرسائل الجماعية من الباقة الفضية.'}</p>
       <div class="panel"><h3>${icon('zap')} حملات جاهزة بضغطة</h3>
       <p class="sub">اختار الموقف، واحنا مجهزين الرسالة والمجموعة الصح. الإشعار بيروح لعملاء Apple وGoogle Wallet، والنسخ لواتساب لأي عميل تاني.</p>
       <div class="msg-grid">${segs.map(([title, text, arr], i) => `
@@ -1388,8 +1487,17 @@ function renderDashBody(db, user) {
       <div class="panel"><h3>${icon('report')} آخر التنبيهات والنشاط</h3>
         ${history.length ? `<ul class="report-list">${history.map(e => `<li>${esc(e.text)} <small class="muted">· ${new Date(e.at).toLocaleString('ar-EG')}</small></li>`).join('')}</ul>` : '<p class="muted">أول إشعار أو ختم هيظهر هنا.</p>'}
       </div>`;
-    const sendTo = async (arr, text, statusEl) => {
+    const sendTo = async (arr, text, statusEl, campaign = false) => {
       const targets = arr.filter(c => c.walletSerial);
+      if (campaign && !planLimits(user).campaigns) {
+        statusEl.textContent = 'حملات الغايبين والعروض والرسائل الجماعية مش في الباقة العادية. رقّي للفضية من إدارة Loly Card.';
+        toast('الحملات من الباقة الفضية.'); return;
+      }
+      const remaining = planLimits(user).notifications - notificationUsage(user);
+      if (targets.length > remaining) {
+        statusEl.textContent = `مش هيتبعت: محتاج ${targets.length} إشعار وفاضل ${Math.max(0,remaining)} بس في باقة ${planOf(user).name} الشهر ده. رقّي الباقة أو ابعت لمجموعة أصغر.`;
+        toast(upgradeText(user, 'عدد الإشعارات')); return;
+      }
       if (!walletKey()) { statusEl.textContent = 'اربط مفتاح WalletWallet الأول من تبويب «ربط المحفظة»، وبعدها الإرسال هيشتغل.'; return; }
       if (!targets.length) { statusEl.textContent = 'مفيش عملاء كارت المحفظة متثبت عندهم في المجموعة دي لسه.'; return; }
       let ok = 0, noDevice = 0, done = 0; const fails = [];
@@ -1400,7 +1508,7 @@ function renderDashBody(db, user) {
       const worker = async () => {
         while (next < targets.length) {
           const c = targets[next++];
-          try { const r = await sendWalletMessage(db, user, c, text); ok++; if (r.notifiedDevices === 0) noDevice++; }
+          try { const r = await sendWalletMessage(db, user, c, text); ok++; user.usage.notifications = notificationUsage(user) + 1; save(db); if (r.notifiedDevices === 0) noDevice++; }
           catch (e) { fails.push(c.name + ': ' + e.message); }
           done++;
           statusEl.textContent = `بنبعت… ${done}/${targets.length}`;
@@ -1420,13 +1528,13 @@ function renderDashBody(db, user) {
     $$('[data-send-msg]').forEach(b => b.onclick = () => {
       const [title, text, arr] = segs[Number(b.dataset.sendMsg)];
       if (!confirm(`تبعت إشعار «${title}» فعليًا لـ ${walletCount(arr)} عميل محفظة؟`)) return;
-      sendTo(arr, text, $('#send-status'));
+      sendTo(arr, text, $('#send-status'), [1,4].includes(Number(b.dataset.sendMsg)) || walletCount(arr) > 1);
     });
     $$('[data-notify-one]').forEach(b => b.onclick = () => {
       const c = list.find(x => x.code === b.dataset.notifyOne); if (!c) return;
       const text = b.dataset.kind === 'ready'
-        ? `مبروك ${c.name}! مكافأتك جاهزة في ${user.shop}: ${user.reward}. تعالى استلمها.`
-        : `وحشتنا يا ${c.name} في ${user.shop}. كارتك مستنيك وختمك الجاي يقربك من: ${user.reward}.`;
+        ? `مبروك ${c.name}! مكافأتك جاهزة في ${user.shop}: ${activeProgram(user).reward}. تعالى استلمها.`
+        : `وحشتنا يا ${c.name} في ${user.shop}. كارتك مستنيك وختمك الجاي يقربك من: ${activeProgram(user).reward}.`;
       if (!confirm('تبعت إشعار فعلي لـ ' + c.name + '؟')) return;
       sendTo([c], text, $('#one-status'));
     });
@@ -1434,7 +1542,7 @@ function renderDashBody(db, user) {
       e.preventDefault(); const f = new FormData(e.target);
       const arr = f.get('seg') === 'absent' ? absentList : f.get('seg') === 'ready' ? readyList : list;
       if (!confirm(`تبعت الرسالة دي إشعار فعلي لـ ${walletCount(arr)} عميل محفظة؟`)) return;
-      sendTo(arr, String(f.get('text')), $('#custom-status'));
+      sendTo(arr, String(f.get('text')), $('#custom-status'), walletCount(arr) > 1 || f.get('seg') === 'absent');
     });
     $('#notif-settings').onclick = () => { dashTab = 'settings'; render(); };
     $('#browser-notif').onclick = async () => {
@@ -1450,6 +1558,18 @@ function renderDashBody(db, user) {
   }
 
   if (dashTab === 'reports') {
+    if (!planLimits(user).fullReports) {
+      const list=mine(); const events=(db.events||[]).filter(e=>e.owner===user.username && e.at >= Date.now()-7*86400000);
+      const week = Array.from({length:7},(_,i)=>{const day=new Date();day.setHours(0,0,0,0);day.setDate(day.getDate()-(6-i));
+        return {label:day.toLocaleDateString('ar-EG',{weekday:'short'}),count:events.filter(e=>e.type==='edit'&&e.at>=day.getTime()&&e.at<day.getTime()+86400000).length};});
+      const maxWeek=Math.max(1,...week.map(d=>d.count));
+      body.innerHTML=`<div class="panel"><h3>${icon('chart')} تقارير آخر ٧ أيام — الباقة ${planOf(user).name}</h3>
+        <p class="sub">عندك ${list.length}/${planLimits(user).customers} عميل. التحليلات الكاملة وتصدير بيانات العملاء من الباقة الفضية.</p>
+        <div class="week-chart">${week.map(d=>`<div class="week-col"><span>${d.count}</span><i style="height:${Math.max(8,d.count/maxWeek*100)}%"></i><small>${d.label}</small></div>`).join('')}</div>
+        <button class="btn ghost" id="export-locked">${icon('download')} تصدير العملاء CSV — الفضية</button></div>`;
+      $('#export-locked').onclick=()=>toast('تصدير بيانات العملاء من الباقة الفضية. رقّي من إدارة Loly Card.');
+      return;
+    }
     const list=mine(); const events=(db.events||[]).filter(e=>e.owner===user.username);
     const absent=list.filter(c=>c.lastVisit<monthAgo);
     const top=[...list].sort((a,b)=>b.totalStamps-a.totalStamps).slice(0,5);
@@ -1493,7 +1613,7 @@ function renderDashBody(db, user) {
           <label>العنوان<input name="address" value="${esc(s.address||'')}" placeholder="الشارع / المنطقة / المدينة"></label>
         </div>
         <div class="grid2">
-          <label>المكافأة<input name="reward" value="${esc(user.reward)}" required></label>
+          <label>مكافأة البرنامج النشط<input name="reward" value="${esc(activeProgram(user).reward)}" required></label>
           <label>تنبيه الغياب بعد كام يوم؟<input name="absentDays" type="number" min="3" max="180" value="${s.absentDays||30}"></label>
         </div>
         <label class="check-row" style="margin-top:18px"><input type="checkbox" name="alerts" ${s.alerts?'checked':''}> فعّل تنبيهات الغايبين على الجهاز ده</label>
@@ -1506,7 +1626,19 @@ function renderDashBody(db, user) {
         <button class="btn ghost" id="go-messages">${icon('message')} افتح الرسائل الجاهزة</button></div>
         <p class="field-hint" id="notify-status"></p></div>
 
-      <div class="panel"><h3>${icon('pin')} قرب المحل</h3>
+      <div class="panel"><h3>${icon('gift')} باقتك الحالية</h3>
+        <p>${planBadge(user)}</p>
+        <p class="sub">العملاء ${mine().length}/${planLimits(user).customers} · البرامج ${user.programs.length}/${planLimits(user).programs} · الفروع ${user.branches.length}/${planLimits(user).branches} · الإشعارات ${notificationUsage(user)}/${planLimits(user).notifications} الشهر ده. تغيير الباقة من إدارة Loly Card، وبعدها افتح لينك التفعيل الجديد.</p>
+        ${waLink(siteConfig().whatsapp,'أهلًا، عايز أرقّي باقة محل '+user.shop+' في Loly Card.') ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(siteConfig().whatsapp,'أهلًا، عايز أرقّي باقة محل '+user.shop+' في Loly Card.')}">${icon('message')} اطلب ترقية واتساب</a>` : ''}
+      </div>
+      <div class="panel"><h3>${icon('pin')} فروع المحل</h3>
+        <p class="sub">باقتك ${planOf(user).name} فيها حتى ${planLimits(user).branches} فرع. كل فرع له عنوانه وموقعه ورسالة قرب، وبيتحطوا في كارت المحفظة.</p>
+        <div class="notif-people">${user.branches.map((b,i)=>`<div class="notif-person"><div><strong>${esc(b.name)}</strong><small>${esc(b.address||'من غير عنوان')} ${b.lat&&b.lng?'· الموقع محفوظ':'· لسه مفيش موقع'}</small></div>
+          <span class="row wrap"><button class="btn small ghost" data-branch-edit="${esc(b.id)}">عدّل</button>${i?`<button class="btn small ghost" data-branch-del="${esc(b.id)}">حذف</button>`:''}</span></div>`).join('')}</div>
+        <button class="btn" id="branch-add" type="button" style="margin-top:16px">${icon('plus')} أضف فرع</button>
+        <p class="field-hint" id="branch-status"></p>
+      </div>
+      <div class="panel"><h3>${icon('pin')} قرب المحل — الفرع الرئيسي</h3>
         <p class="sub">حط موقع محلك ورسالة القرب، والموقع بيتحط جوه كارت المحفظة نفسه: لما العميل يقرب من المحل (Apple بتظهر الكارت على شاشة القفل في حدود ~100 متر تقريبًا، والمسافة دي من Apple ومش بتتكبر لكيلومترات) بيظهر له الكارت بالرسالة دي. لازم العميل يكون مفعّل إظهار الكارت على شاشة القفل والموقع على موبايله.</p>
         <form id="loc-form">
           <div class="grid2">
@@ -1554,7 +1686,7 @@ function renderDashBody(db, user) {
         </form></div>`;
     $('#biz-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);
       user.shop=String(f.get('shop')).trim()||user.shop; user.design.type=String(f.get('type'));
-      user.reward=String(f.get('reward')).trim()||user.reward;
+      activeProgram(user).reward=String(f.get('reward')).trim()||activeProgram(user).reward; syncLegacyProgram(user); user.branches[0].address=String(f.get('address')||'').trim();
       user.settings={...user.settings,phone:String(f.get('phone')||'').trim(),address:String(f.get('address')||'').trim(),
         absentDays:Math.min(180,Math.max(3,Number(f.get('absentDays'))||30)),alerts:f.get('alerts')==='on'};
       logEvent(db,user.username,'settings','تحديث إعدادات البزنس');save(db);toast('اتحفظت إعدادات البزنس');render();});
@@ -1575,6 +1707,7 @@ function renderDashBody(db, user) {
     $('#loc-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);
       user.settings={...user.settings,lat:String(f.get('lat')||'').trim(),lng:String(f.get('lng')||'').trim(),
         radius:Math.min(5000,Math.max(50,Number(f.get('radius'))||300)),nearMsg:String(f.get('nearMsg')||'').trim()};
+      Object.assign(user.branches[0],{lat:user.settings.lat,lng:user.settings.lng,nearMsg:user.settings.nearMsg});
       save(db);toast('اتحفظ موقع المحل');locStatus('اتحفظ. جرّب «اختبر القرب».');});
     $('#test-near').onclick=()=>{ const lat=parseFloat(user.settings.lat),lng=parseFloat(user.settings.lng);
       if(isNaN(lat)||isNaN(lng)){locStatus('احفظ موقع المحل الأول.');return;}
@@ -1593,9 +1726,31 @@ function renderDashBody(db, user) {
       const r=await syncAllWalletPasses(db,user);
       st.textContent=r.total?`اتحدّث ${r.ok} من ${r.total} كارت بالموقع ورسالة القرب.`+(r.fails.length?' '+r.fails.join(' · '):''):'مفيش كروت محفظة صادرة لسه. الكروت الجديدة هتطلع بالموقع على طول.';
       logEvent(db,user.username,'location','تحديث كروت المحفظة بموقع المحل ('+r.ok+'/'+r.total+')');save(db); };
+    $('#branch-add').onclick=()=>{
+      if(user.branches.length>=planLimits(user).branches){$('#branch-status').textContent=upgradeText(user,'عدد الفروع');toast(upgradeText(user,'عدد الفروع'));return;}
+      const name=prompt('اسم الفرع','فرع '+(user.branches.length+1));if(!name)return;
+      const address=prompt('عنوان الفرع','')||'';
+      const lat=prompt('خط العرض Lat (اختياري)','')||'';
+      const lng=prompt('خط الطول Lng (اختياري)','')||'';
+      user.branches.push({id:'branch-'+Date.now().toString(36),name:name.trim(),address:address.trim(),lat:lat.trim(),lng:lng.trim(),nearMsg:user.settings.nearMsg||''});
+      logEvent(db,user.username,'branch','إضافة فرع '+name.trim());save(db);render();toast('اتضاف الفرع. حدّث كروت المحفظة من قرب المحل عشان يظهر فيها.');
+    };
+    $$('[data-branch-edit]').forEach(btn=>btn.onclick=()=>{
+      const b=user.branches.find(x=>x.id===btn.dataset.branchEdit);if(!b)return;
+      const name=prompt('اسم الفرع',b.name);if(name===null)return;
+      const address=prompt('عنوان الفرع',b.address||'');if(address===null)return;
+      const lat=prompt('خط العرض Lat',b.lat||'');if(lat===null)return;
+      const lng=prompt('خط الطول Lng',b.lng||'');if(lng===null)return;
+      Object.assign(b,{name:name.trim()||b.name,address:address.trim(),lat:lat.trim(),lng:lng.trim()});
+      normalizeAccount(user);save(db);render();toast('اتعدّل الفرع.');
+    });
+    $$('[data-branch-del]').forEach(btn=>btn.onclick=()=>{
+      const b=user.branches.find(x=>x.id===btn.dataset.branchDel);if(!b||!confirm('تحذف فرع '+b.name+'؟'))return;
+      user.branches=user.branches.filter(x=>x!==b);normalizeAccount(user);save(db);render();toast('اتحذف الفرع.');
+    });
     $('#backup-export').onclick=()=>{
       const data={app:'Loly Card',version:6,exportedAt:new Date().toISOString(),
-        user:{shop:user.shop,reward:user.reward,stampsNeeded:user.stampsNeeded,design:user.design,settings:{...user.settings,cashierPinHash:'',cashierPinSalt:''}},
+        user:{shop:user.shop,reward:user.reward,stampsNeeded:user.stampsNeeded,design:user.design,programs:user.programs,activeProgramId:user.activeProgramId,branches:user.branches,settings:{...user.settings,cashierPinHash:'',cashierPinSalt:''}},
         customers:mine()};
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
       a.download='loly-card-backup.json';a.click();URL.revokeObjectURL(a.href);toast('اتنزّلت النسخة الاحتياطية');};
@@ -1604,13 +1759,18 @@ function renderDashBody(db, user) {
       file.text().then(text=>{
         const data=JSON.parse(text);
         if(!data||data.app!=='Loly Card'||!Array.isArray(data.customers))throw new Error('bad');
+        if(data.customers.length>planLimits(user).customers){toast('النسخة فيها '+data.customers.length+' عميل وباقتك '+planOf(user).name+' حدها '+planLimits(user).customers+'. رقّي الباقة الأول.');return;}
         if(!confirm('تسترجع النسخة دي؟ عملاء محلك الحاليين هيتبدلوا بعملاء النسخة.'))return;
         db.customers=db.customers.filter(c=>c.owner!==user.username)
           .concat(data.customers.map(c=>({...c,owner:user.username})));
         if(data.user){user.shop=data.user.shop||user.shop;user.reward=data.user.reward||user.reward;
           user.stampsNeeded=data.user.stampsNeeded||user.stampsNeeded;
           user.design={...defaultDesign(),...(data.user.design||{})};
-          user.settings={...user.settings,...(data.user.settings||{})};}
+          if(Array.isArray(data.user.programs))user.programs=data.user.programs;
+          if(data.user.activeProgramId)user.activeProgramId=data.user.activeProgramId;
+          if(Array.isArray(data.user.branches))user.branches=data.user.branches;
+          user.settings={...user.settings,...(data.user.settings||{})};
+          normalizeAccount(user);}
         logEvent(db,user.username,'backup','استرجاع نسخة احتياطية');save(db);toast('اتسترجعت النسخة');render();
       }).catch(()=>toast('الملف ده مش نسخة Loly Card صحيحة.'));});
     $('#cashier-pin-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);
@@ -1775,7 +1935,8 @@ function ownerView(db) {
     return `<div class="owner-row">
       <div class="owner-row-main"><strong>${esc(u.shop)}</strong>
         <span dir="ltr">${esc(u.username)}</span>
-        <small>${cust} عميل · ${u.stampsNeeded} أختام = ${esc(u.reward)}</small></div>
+        <small>${cust}/${planLimits(u).customers} عميل · ${u.programs.length}/${planLimits(u).programs} برنامج · ${u.branches.length}/${planLimits(u).branches} فرع · ${notificationUsage(u)}/${planLimits(u).notifications} إشعار · ${activeProgram(u).stampsNeeded} أختام = ${esc(activeProgram(u).reward)}</small>
+        <label class="owner-plan-label">الباقة<select data-owner-plan="${esc(u.username)}">${PLANS.map(pl=>`<option value="${pl.id}" ${pl.id===u.plan?'selected':''}>${pl.name} — ${siteConfig().prices[pl.id]} جنيه/شهر</option>`).join('')}</select></label></div>
       <span class="owner-status ${u.active ? 'on' : 'off'}">${u.active ? 'شغال' : 'موقوف'}</span>
       <div class="owner-actions">
         <button class="btn small ghost" data-owner-link="${esc(u.username)}">لينك تفعيل جديد</button>
@@ -1805,6 +1966,7 @@ function ownerView(db) {
           <label>المكافأة<input name="reward" required placeholder="مثال: الخامس هدية"></label>
           <label>عدد الأختام<input name="stamps" type="number" min="2" max="12" value="5" required></label>
         </div>
+        <label>باقة الحساب<select name="plan">${PLANS.map(pl=>`<option value="${pl.id}">${pl.name} — ${siteConfig().prices[pl.id]} جنيه/شهر · ${pl.limits.customers} عميل · ${pl.limits.programs} برنامج · ${pl.limits.branches} فرع · ${pl.limits.notifications} إشعار</option>`).join('')}</select></label>
         <p class="error" id="owner-error" hidden></p>
         <button class="btn full" type="submit" style="margin-top:18px">اعمل الحساب وطلّع لينك التفعيل</button>
       </form>
@@ -1820,10 +1982,10 @@ function ownerView(db) {
       <form id="owner-site-form">
         <label>رقم واتساب الاشتراك<input name="whatsapp" value="${esc(siteConfig().whatsapp)}" inputmode="tel" dir="ltr" style="text-align:left" placeholder="01xxxxxxxxx"></label>
         <div class="grid2">
-          <label>باقة البداية (جنيه/شهر)<input name="starter" type="number" min="0" value="${siteConfig().prices.starter}"></label>
-          <label>باقة النمو (جنيه/شهر)<input name="growth" type="number" min="0" value="${siteConfig().prices.growth}"></label>
+          <label>الباقة العادية (جنيه/شهر)<input name="starter" type="number" min="0" value="${siteConfig().prices.starter}"></label>
+          <label>الباقة الفضية (جنيه/شهر)<input name="growth" type="number" min="0" value="${siteConfig().prices.growth}"></label>
         </div>
-        <label>الباقة الاحترافية (جنيه/شهر)<input name="pro" type="number" min="0" value="${siteConfig().prices.pro}"></label>
+        <label>الباقة الذهبية (جنيه/شهر)<input name="pro" type="number" min="0" value="${siteConfig().prices.pro}"></label>
         <button class="btn full" type="submit" style="margin-top:18px">احفظ الباقات ورقم الواتساب</button>
       </form>
       <p class="field-hint">${siteConfig().whatsapp ? 'الرقم الحالي شغال على الجهاز ده: <strong dir="ltr">' + esc(siteConfig().whatsapp) + '</strong>' : 'لسه مفيش رقم محطوط، فزرار الواتساب في الباقات بيقول للزائر إن الرقم بيتظبط.'}</p>
@@ -1840,10 +2002,10 @@ function ownerView(db) {
 }
 function showActivation(db, user, password) {
   const link = activationLink(user);
-  const msg = `حساب محلك على Loly Card جاهز 🎉\nافتح لينك التفعيل ده على تليفونك الأول:\n${link}\nوبعدين سجّل دخول:\nاليوزر: ${user.username}\nالباسورد: ${password}`;
+  const msg = `حساب محلك على Loly Card جاهز 🎉\nباقتك: ${planOf(user).name} (${siteConfig().prices[user.plan]} جنيه/شهر)\nافتح لينك التفعيل ده على تليفونك الأول:\n${link}\nوبعدين سجّل دخول:\nاليوزر: ${user.username}\nالباسورد: ${password}`;
   const box = $('#owner-created');
   if (box) box.innerHTML = `<div class="demo-box owner-created">
-    <strong>اتعمل حساب ${esc(user.shop)} ✓</strong>
+    <strong>اتعمل حساب ${esc(user.shop)} ✓ — الباقة ${planOf(user).name}</strong>
     <p>ابعت للعميل لينك التفعيل + اليوزر والباسورد في رسالة خاصة. العميل يفتح اللينك على تليفونه مرة واحدة، وبعدين يدخل باليوزر والباسورد.</p>
     <label>لينك التفعيل<input readonly dir="ltr" style="text-align:left" value="${esc(link)}" onclick="this.select()"></label>
     <div class="row wrap" style="margin-top:12px">
@@ -1881,12 +2043,22 @@ function bindOwner(db) {
     if (!/^[a-z0-9._-]{3,32}$/.test(username)) return err('اسم المستخدم لازم ٣ لـ ٣٢ حرف إنجليزي صغير أو أرقام أو . _ - من غير مسافات.');
     if (db.users.some(u => u.username.toLowerCase() === username)) return err('اسم المستخدم ده موجود قبل كده.');
     const user = { username, shop: String(f.get('shop')).trim(), reward: String(f.get('reward')).trim(),
+      plan: PLAN_BY_ID[String(f.get('plan'))] ? String(f.get('plan')) : 'starter',
       stampsNeeded: Math.min(12, Math.max(2, Number(f.get('stamps')) || 5)), active: true, createdBy: 'owner',
       design: { ...defaultDesign(), type: String(f.get('type') || 'محل عادي') } };
+    normalizeAccount(user);
     await setUserPassword(user, String(f.get('password')));
     db.users.push(user); logEvent(db, username, 'owner-create', 'المالك عمل حساب المحل'); save(db);
     render(); showActivation(db, db.users.find(u => u.username === username), String(f.get('password')));
     toast('اتعمل حساب ' + user.shop);
+  });
+  $$('[data-owner-plan]').forEach(sel => sel.onchange = () => {
+    const u = db.users.find(x => x.username === sel.dataset.ownerPlan); if (!u) return;
+    u.plan = PLAN_BY_ID[sel.value] ? sel.value : 'starter';
+    normalizeAccount(u);
+    logEvent(db, u.username, 'owner-plan', 'تغيير باقة الحساب إلى ' + planOf(u).name);
+    save(db); render();
+    toast('باقة ' + u.shop + ' بقت ' + planOf(u).name + '. ابعتله لينك تفعيل جديد عشان توصله على تليفونه.');
   });
   $$('[data-owner-toggle]').forEach(b => b.onclick = () => {
     const u = db.users.find(x => x.username === b.dataset.ownerToggle); if (!u) return;
@@ -1948,17 +2120,23 @@ function activateView(payloadStr, db) {
   payload.username = String(payload.username).trim().toLowerCase();
   const existing = db.users.find(u => u.username.toLowerCase() === payload.username);
   const user = { username: payload.username, shop: payload.shop || payload.username,
+    plan: PLAN_BY_ID[payload.plan] ? payload.plan : (existing?.plan || 'starter'),
     reward: payload.reward || 'هدية', stampsNeeded: payload.stampsNeeded || 5,
     design: { ...defaultDesign(), ...(payload.design || {}) },
+    programs: Array.isArray(payload.programs) ? payload.programs : existing?.programs,
+    activeProgramId: payload.activeProgramId || existing?.activeProgramId,
+    branches: Array.isArray(payload.branches) ? payload.branches : existing?.branches,
+    usage: existing?.usage,
     salt: payload.salt, passwordHash: payload.passwordHash, active: true, createdBy: 'owner',
     settings: existing?.settings };
+  normalizeAccount(user);
   if (existing) Object.assign(existing, user); else db.users.push(user);
   logEvent(db, user.username, 'activate', 'تفعيل الحساب من لينك المالك'); save(db);
   setSession(user.username, true);
   return `${authTop()}<section class="owner-wrap"><div class="panel owner-panel center">
     ${logoMark('brand-mark')}<h3 style="margin-top:14px">اتفعّل حساب ${esc(user.shop)} ✓</h3>
     <p class="sub">دخلناك على حسابك على طول. بعد كده هتدخل باليوزر والباسورد عادي من نفس المتصفح ده.</p>
-    <p>اليوزر: <code dir="ltr">${esc(user.username)}</code></p>
+    <p>اليوزر: <code dir="ltr">${esc(user.username)}</code> · ${planBadge(user)}</p>
     <a class="btn full" href="#/dashboard" style="margin-top:16px">ادخل لوحة التحكم ←</a></div></section>`;
 }
 
@@ -2055,8 +2233,11 @@ function render() {
       : `<a class="btn full" href="#/login">عندك حساب؟ ادخل واصدره لعملائك</a>`;
     const saveBtn = $('#pub-save');
     if (saveBtn) saveBtn.onclick = () => {
-      user.shop = state.shop.trim() || user.shop; user.reward = state.reward.trim() || user.reward;
-      user.stampsNeeded = state.stampsNeeded; user.design = { ...state.design };
+      user.shop = state.shop.trim() || user.shop;
+      const program = activeProgram(user);
+      program.reward = state.reward.trim() || program.reward;
+      program.stampsNeeded = state.stampsNeeded; program.design = { ...state.design };
+      syncLegacyProgram(user);
       save(db); toast('اتحفظ التصميم على حسابك');
     };
     return;

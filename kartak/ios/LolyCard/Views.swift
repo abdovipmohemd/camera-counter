@@ -307,6 +307,8 @@ struct AccountsView: View {
                                     .environment(\.layoutDirection, .leftToRight)
                                 Text("\(account.stampsNeeded) أختام = \(account.reward)")
                                     .font(.caption).foregroundColor(Theme.muted)
+                                Text("الباقة \(account.plan.displayName)")
+                                    .font(.caption.bold()).foregroundColor(Theme.cherryDark)
                             }
                             Spacer()
                             Text(account.active ? "شغال" : "موقوف")
@@ -375,6 +377,9 @@ struct AccountDetailView: View {
                         }
                         LabeledContent("المكافأة", value: account.reward)
                         LabeledContent("الأختام", value: "\(account.stampsNeeded)")
+                        LabeledContent("الباقة", value: account.plan.displayName)
+                        Text(account.plan.limitsSummary)
+                            .font(.footnote).foregroundColor(Theme.muted)
                         LabeledContent("الحالة", value: account.active ? "شغال ✓" : "موقوف")
                         if !account.note.isEmpty { LabeledContent("ملحوظة", value: account.note) }
                         if !account.lastSync.isEmpty {
@@ -455,6 +460,7 @@ struct EditAccountView: View {
     @State private var stamps = 5
     @State private var presetIndex = 0
     @State private var note = ""
+    @State private var plan: ShopPlan = .starter
     @State private var loaded = false
 
     var body: some View {
@@ -467,6 +473,9 @@ struct EditAccountView: View {
                 TextField("المكافأة", text: $reward)
                 Stepper("عدد الأختام: \(stamps)", value: $stamps, in: 2...12)
                 TextField("ملحوظة خاصة بيك (مش بتظهر للعميل)", text: $note)
+            }
+            Section("الباقة") {
+                PlanPicker(selection: $plan)
             }
             Section("لون الكارت") {
                 PresetPicker(selection: $presetIndex)
@@ -487,6 +496,7 @@ struct EditAccountView: View {
             guard !loaded, let a = store.accounts.first(where: { $0.username == username }) else { return }
             shop = a.shop; type = a.type; reward = a.reward
             stamps = a.stampsNeeded; presetIndex = a.presetIndex; note = a.note
+            plan = a.plan
             loaded = true
         }
     }
@@ -495,8 +505,22 @@ struct EditAccountView: View {
         guard var a = store.accounts.first(where: { $0.username == username }) else { return }
         a.shop = shop; a.type = type; a.reward = reward
         a.stampsNeeded = stamps; a.presetIndex = presetIndex; a.note = note
+        a.plan = plan
         store.updateAccount(a)
         dismiss()
+    }
+}
+
+struct PlanPicker: View {
+    @Binding var selection: ShopPlan
+    var body: some View {
+        Picker("الباقة", selection: $selection) {
+            ForEach(ShopPlan.allCases) { plan in
+                Text(plan.displayName).tag(plan)
+            }
+        }
+        Text(selection.limitsSummary)
+            .font(.footnote).foregroundColor(Theme.muted)
     }
 }
 
@@ -533,6 +557,7 @@ struct CreateAccountView: View {
     @State private var stamps = 5
     @State private var presetIndex = 0
     @State private var note = ""
+    @State private var plan: ShopPlan = .starter
     @State private var error = ""
     @State private var created: ShopAccount? = nil
     @State private var createdPassword = ""
@@ -559,6 +584,9 @@ struct CreateAccountView: View {
                             .environment(\.layoutDirection, .leftToRight)
                         Button("ولّد") { password = LolyCrypto.genPassword() }
                     }
+                }
+                Section("الباقة") {
+                    PlanPicker(selection: $plan)
                 }
                 Section("الكارت") {
                     TextField("المكافأة", text: $reward)
@@ -638,7 +666,7 @@ struct CreateAccountView: View {
             shop: shop.trimmingCharacters(in: .whitespaces), type: type,
             username: user, password: password,
             reward: reward.trimmingCharacters(in: .whitespaces),
-            stamps: stamps, presetIndex: presetIndex, note: note)
+            stamps: stamps, presetIndex: presetIndex, note: note, plan: plan)
         // Prepare the next account
         shop = ""; username = ""; note = ""
         password = LolyCrypto.genPassword()

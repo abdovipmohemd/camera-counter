@@ -28,11 +28,20 @@ async function adminCall(path, options = {}) {
   return { status: r.status, data: await r.json().catch(() => ({})) };
 }
 
+// باقات الاشتراك (نفس الـ ids في السيرفر وتطبيق iOS).
+const PLANS = {
+  starter: 'العادية 999 (500 عميل)',
+  growth: 'الفضية 1999 (3000 عميل)',
+  pro: 'الذهبية 3999 (20000 عميل)'
+};
+const planLabel = plan => PLANS[plan] || PLANS.starter;
+
 const HELP = [
   'أوامر إدارة Loly Card (المالك بس):',
   '/newuser يوزر باسورد اسم-المحل — إنشاء حساب محل',
   '/setpass يوزر باسورد-جديد — تغيير كلمة المرور',
   '/setreward يوزر عدد-الأختام نص-المكافأة — تعديل المكافأة',
+  '/setplan يوزر starter|growth|pro — تغيير باقة المحل (العادية 999 / الفضية 1999 / الذهبية 3999)',
   '/disable يوزر — إيقاف حساب',
   '/enable يوزر — تشغيل حساب',
   '/delete يوزر — حذف حساب نهائيًا',
@@ -74,6 +83,14 @@ async function handle(msg) {
       });
       return send(chatId, status < 300 ? `اتعدّلت مكافأة ${username}: ${data.user.stampsNeeded} أختام = ${data.user.reward} ✓` : 'غلط: ' + (data.error || status));
     }
+    if (cmd === '/setplan') {
+      const [username, plan] = args;
+      if (!username || !PLANS[plan]) return send(chatId, 'الصيغة: /setplan يوزر starter|growth|pro\nالباقات: starter العادية 999، growth الفضية 1999، pro الذهبية 3999');
+      const { status, data } = await adminCall('/api/admin/users/update', {
+        method: 'POST', body: JSON.stringify({ username, plan })
+      });
+      return send(chatId, status < 300 ? `باقة ${username} بقت ${planLabel(data.user.plan)} ✓` : 'غلط: ' + (data.error || status));
+    }
     if (cmd === '/disable' || cmd === '/enable') {
       const [username] = args;
       if (!username) return send(chatId, 'الصيغة: ' + cmd + ' يوزر');
@@ -94,7 +111,7 @@ async function handle(msg) {
     if (cmd === '/users' || cmd === '/stats') {
       const { status, data } = await adminCall('/api/admin/stats');
       if (status >= 300) return send(chatId, 'غلط: ' + (data.error || status));
-      const lines = data.users.map(u => `• ${u.username} — ${u.shop} (${u.stampsNeeded} أختام = ${u.reward}) ${u.active === false ? '⛔ موقوف' : '✓ شغال'}`);
+      const lines = data.users.map(u => `• ${u.username} — ${u.shop} | باقة ${planLabel(u.plan)} (${u.stampsNeeded} أختام = ${u.reward}) ${u.active === false ? '⛔ موقوف' : '✓ شغال'}`);
       return send(chatId, `المحلات: ${data.users.length}، العملاء: ${data.customers}\n` + (lines.join('\n') || 'لسه مفيش محلات.'));
     }
     return send(chatId, HELP);
