@@ -1,0 +1,15 @@
+{
+  "name": "Loly Card Business",
+  "short_name": "Loly Card",
+  "description": "كروت ولاء رقمية للمحلات على Apple وGoogle Wallet",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#6d28d9",
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
