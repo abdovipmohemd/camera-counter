@@ -11,7 +11,7 @@ const SITE_CFG_KEY = 'loly-site-config-v1';
    بتتظبط من لوحة المالك (#/owner). لحد ما المشروع يتنقل لاستضافة مركزية،
    الإعداد بيتحفظ على جهاز المالك؛ والرقم النهائي يتحط هنا كقيمة افتراضية
    عشان يظهر لكل الزوار على أي جهاز. */
-const SITE_DEFAULTS = { whatsapp: '', prices: { starter: 299, growth: 599, pro: 999 } };
+const SITE_DEFAULTS = { whatsapp: '01013299581', prices: { starter: 299, growth: 599, pro: 999 } };
 function siteConfig() {
   let cfg = {};
   try { cfg = JSON.parse(localStorage.getItem(SITE_CFG_KEY)) || {}; } catch { cfg = {}; }
