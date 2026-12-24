@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كارتك | Kartak — كروت ولاء رقمية</title>
+<meta name="description" content="كارتك: كروت ولاء رقمية للمحلات، أختام ومكافآت وQR من غير تطبيق.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/"><span class="logo">ك</span><span>كارتك <small>KARTAK</small></span></a>
+  <nav>
+    <a href="#/">الرئيسية</a><a href="#/features">المميزات</a><a href="#/login">تسجيل الدخول</a>
+    <a class="btn small" href="#/register">ابدأ مجانًا</a>
+  </nav>
+</header>
+<main id="app"></main>
+<footer>
+  <span>كارتك © <span id="year"></span></span>
+  <span>كروت ولاء رقمية لأي محل عادي — من غير تطبيق للعميل.</span>
+</footer>
+<template id="tpl-home">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">كروت ولاء رقمية للمحلات</p>
+      <h1>عميلك يرجعلك تاني…<br>من غير كارت ورق يضيع.</h1>
+      <p class="lead">كارت بـ QR على موبايل العميل، ختم مع كل زيارة، ومكافأة لما يكمّل. وتنبيه لما العميل يغيب شهر، ورسالة جاهزة لما المحل يبقى فاضي.</p>
+      <div class="row"><a class="btn" href="#/register">اعمل حساب محلك</a><a class="btn ghost" href="#/login">عندي حساب</a></div>
+      <ul class="ticks"><li>من غير تطبيق للعميل</li><li>Apple وGoogle Wallet</li><li>أختام ومكافآت</li></ul>
+    </div>
+    <div class="card-demo" aria-label="نموذج كارت">
+      <div class="card-top"><span>كارتك</span><span>★★★★☆</span></div>
+      <strong>محلّك هنا</strong><p>اجمع ٤ أختام والخامس هدية</p>
+      <div class="stamps"><span class="on">✓</span><span class="on">✓</span><span class="on">✓</span><span class="on">✓</span><span>🎁</span></div>
+      <div class="qr">▦</div>
+    </div>
+  </section>
+  <section id="features" class="grid3">
+    <article><h3>QR في ثانية</h3><p>العميل يمسح الكود ويتضاف الكارت على موبايله، من غير ما ينزّل حاجة.</p></article>
+    <article><h3>أختام ومكافأة</h3><p>ختم بضغطة واحدة، ولما يكمّل العدد المكافأة تجهز وتتصفّر الدورة.</p></article>
+    <article><h3>يرجعلك تاني</h3><p>تنبيه بالعميل الغايب شهر، ورسائل جاهزة للأوقات الفاضية.</p></article>
+  </section>
+</template>
+<template id="tpl-login">
+  <section class="auth"><h2>تسجيل الدخول</h2><p class="muted">ادخل بحساب محلك على كارتك.</p>
+    <form id="login-form">
+      <label>اسم المستخدم أو الإيميل<input name="username" required autocomplete="username" placeholder="shop@example.com"></label>
+      <label>كلمة المرور<input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"></label>
+      <p class="error" id="login-error" hidden></p>
+      <button class="btn full" type="submit">دخول</button>
+    </form>
+    <p class="muted center">لسه معندكش حساب؟ <a href="#/register">اعمل حساب</a></p>
+    <p class="muted center small">للتجربة السريعة: admin / admin1234 (غيّرها فورًا بعد أول دخول)</p>
+  </section>
+</template>
+<template id="tpl-register">
+  <section class="auth"><h2>اعمل حساب محلك</h2><p class="muted">دقيقة واحدة وتبدأ تطلع كروت لعملائك.</p>
+    <form id="register-form">
+      <label>اسم المحل<input name="shop" required placeholder="مثال: محل النور"></label>
+      <label>اسم المستخدم<input name="username" required autocomplete="username" placeholder="elnour-shop"></label>
+      <label>كلمة المرور<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="٨ حروف على الأقل"></label>
+      <label>المكافأة<input name="reward" required placeholder="مثال: الخامس هدية"></label>
+      <label>عدد الأختام للمكافأة<input name="stamps" type="number" min="2" max="20" value="4" required></label>
+      <p class="error" id="register-error" hidden></p>
+      <button class="btn full" type="submit">إنشاء الحساب</button>
+    </form>
+    <p class="muted center">عندك حساب؟ <a href="#/login">سجّل دخول</a></p>
+  </section>
+</template>
+<template id="tpl-dashboard">
+  <section class="dash">
+    <div class="dash-head"><div><h2 id="dash-shop"></h2><p class="muted" id="dash-user"></p></div><button class="btn ghost" id="logout">خروج</button></div>
+    <div class="stats">
+      <div><strong id="stat-customers">0</strong><span>عميل</span></div>
+      <div><strong id="stat-stamps">0</strong><span>ختم</span></div>
+      <div><strong id="stat-rewards">0</strong><span>مكافأة جاهزة</span></div>
+      <div><strong id="stat-absent">0</strong><span>غايب شهر+</span></div>
+    </div>
+    <div class="panel"><h3>عميل جديد</h3>
+      <form id="customer-form" class="inline"><input name="name" required placeholder="اسم العميل"><input name="phone" placeholder="رقم الموبايل (اختياري)"><button class="btn" type="submit">إصدار كارت</button></form>
+    </div>
+    <div class="panel"><div class="row between"><h3>العملاء</h3><input id="search" placeholder="ابحث بالاسم أو الكود"></div><div id="customers"></div></div>
+    <div class="panel"><h3>رسائل جاهزة</h3><p class="muted">انسخ وابعت واتساب لعملائك. الإرسال التلقائي محتاج ربط خدمة رسائل.</p>
+      <div class="row wrap"><button class="btn ghost" data-msg="empty">المحل فاضي دلوقتي</button><button class="btn ghost" data-msg="absent">وحشتنا، غبت عنا</button><button class="btn ghost" data-msg="reward">مكافأتك جاهزة</button></div>
+      <p id="msg-out" class="muted"></p></div>
+    <div class="panel"><h3>ربط المحفظة Wallet</h3>
+      <p class="muted">حط مفتاح خدمة الكروت (WalletWallet) هنا في الإعدادات بس — ممنوع يتحط في الكود أو الشات. لو اتبعت في شات قبل كده، غيّره من حساب الخدمة الأول.</p>
+      <form id="wallet-form" class="inline"><input name="key" type="password" placeholder="مفتاح API" autocomplete="off"><button class="btn" type="submit">حفظ الربط</button></form>
+      <p class="muted" id="wallet-state"></p></div>
+  </section>
+</template>
+<script src="assets/app.js"></script>
+</body>
+</html>

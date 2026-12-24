@@ -1,0 +1,135 @@
+// كارتك — باك إند خفيف من غير مكتبات (Node 18+).
+// الأسرار من متغيرات البيئة فقط: ADMIN_KEY, WALLET_API_KEY. ممنوع كتابتها في الكود.
+import http from 'node:http';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+
+const PORT = process.env.PORT || 8080;
+const ADMIN_KEY = process.env.ADMIN_KEY || '';
+const WALLET_API_KEY = process.env.WALLET_API_KEY || '';
+const DB_FILE = process.env.DB_FILE || new URL('./db.json', import.meta.url).pathname;
+
+function load() {
+  try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); }
+  catch { return { users: [], customers: [], sessions: {} }; }
+}
+function save(db) { fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2)); }
+function hash(pw, salt = crypto.randomBytes(16).toString('hex')) {
+  return salt + ':' + crypto.scryptSync(pw, salt, 64).toString('hex');
+}
+function verify(pw, stored) {
+  const [salt, h] = String(stored).split(':');
+  if (!salt || !h) return false;
+  return crypto.timingSafeEqual(Buffer.from(hash(pw, salt).split(':')[1], 'hex'), Buffer.from(h, 'hex'));
+}
+function json(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Key',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' });
+  res.end(JSON.stringify(body));
+}
+function body(req) {
+  return new Promise(resolve => {
+    let data = ''; req.on('data', c => data += c);
+    req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { resolve({}); } });
+  });
+}
+const publicUser = u => ({ username: u.username, shop: u.shop, reward: u.reward, stampsNeeded: u.stampsNeeded });
+
+const server = http.createServer(async (req, res) => {
+  if (req.method === 'OPTIONS') return json(res, 204, {});
+  const url = new URL(req.url, 'http://localhost');
+  const db = load();
+  const authUser = () => {
+    const token = (req.headers.authorization || '').replace(/^Bearer /, '');
+    const username = db.sessions[token];
+    return db.users.find(u => u.username === username) || null;
+  };
+  const isAdmin = () => ADMIN_KEY && req.headers['x-admin-key'] === ADMIN_KEY;
+
+  if (url.pathname === '/api/health') return json(res, 200, { ok: true, walletLinked: Boolean(WALLET_API_KEY) });
+
+  if (url.pathname === '/api/register' && req.method === 'POST') {
+    const { username, password, shop, reward, stampsNeeded } = await body(req);
+    if (!username || !password || password.length < 8 || !shop)
+      return json(res, 400, { error: 'بيانات ناقصة أو كلمة المرور قصيرة (٨+).' });
+    if (db.users.some(u => u.username === username)) return json(res, 409, { error: 'اسم المستخدم مستخدم.' });
+    const user = { username, passwordHash: hash(password), shop, reward: reward || 'هدية', stampsNeeded: Number(stampsNeeded) || 4 };
+    db.users.push(user); save(db);
+    return json(res, 201, { user: publicUser(user) });
+  }
+
+  if (url.pathname === '/api/login' && req.method === 'POST') {
+    const { username, password } = await body(req);
+    const user = db.users.find(u => u.username === username);
+    if (!user || !verify(password || '', user.passwordHash)) return json(res, 401, { error: 'بيانات الدخول غلط.' });
+    const token = crypto.randomBytes(32).toString('hex');
+    db.sessions[token] = username; save(db);
+    return json(res, 200, { token, user: publicUser(user) });
+  }
+
+  // إدارة من بوت تيليجرام: إنشاء/تعديل أي داتا بمفتاح إداري سري.
+  if (url.pathname === '/api/admin/users' && req.method === 'POST') {
+    if (!isAdmin()) return json(res, 403, { error: 'مفتاح الإدارة غلط أو مش مضبوط.' });
+    const { username, password, shop, reward, stampsNeeded } = await body(req);
+    if (!username || !password) return json(res, 400, { error: 'اليوزر والباسورد مطلوبين.' });
+    const existing = db.users.find(u => u.username === username);
+    if (existing) {
+      existing.passwordHash = hash(password);
+      if (shop) existing.shop = shop;
+      if (reward) existing.reward = reward;
+      if (stampsNeeded) existing.stampsNeeded = Number(stampsNeeded);
+      save(db); return json(res, 200, { user: publicUser(existing), updated: true });
+    }
+    const user = { username, passwordHash: hash(password), shop: shop || username, reward: reward || 'هدية', stampsNeeded: Number(stampsNeeded) || 4 };
+    db.users.push(user); save(db);
+    return json(res, 201, { user: publicUser(user), created: true });
+  }
+  if (url.pathname === '/api/admin/users/update' && req.method === 'POST') {
+    if (!isAdmin()) return json(res, 403, { error: 'مفتاح الإدارة غلط أو مش مضبوط.' });
+    const { username, shop, reward, stampsNeeded } = await body(req);
+    const existing = db.users.find(u => u.username === username);
+    if (!existing) return json(res, 404, { error: 'اليوزر مش موجود.' });
+    if (shop) existing.shop = shop;
+    if (reward) existing.reward = reward;
+    if (stampsNeeded) existing.stampsNeeded = Number(stampsNeeded);
+    save(db); return json(res, 200, { user: publicUser(existing), updated: true });
+  }
+  if (url.pathname === '/api/admin/stats' && req.method === 'GET') {
+    if (!isAdmin()) return json(res, 403, { error: 'مفتاح الإدارة غلط أو مش مضبوط.' });
+    return json(res, 200, { users: db.users.map(publicUser), customers: db.customers.length });
+  }
+
+  const user = authUser();
+  if (url.pathname === '/api/customers' && req.method === 'GET') {
+    if (!user) return json(res, 401, { error: 'سجّل دخول الأول.' });
+    return json(res, 200, { customers: db.customers.filter(c => c.owner === user.username) });
+  }
+  if (url.pathname === '/api/customers' && req.method === 'POST') {
+    if (!user) return json(res, 401, { error: 'سجّل دخول الأول.' });
+    const { name, phone } = await body(req);
+    if (!name) return json(res, 400, { error: 'اسم العميل مطلوب.' });
+    const customer = { owner: user.username, name, phone: phone || '',
+      code: 'K-' + crypto.randomBytes(3).toString('hex').toUpperCase(),
+      stamps: 0, totalStamps: 0, lastVisit: Date.now() };
+    db.customers.push(customer); save(db);
+    return json(res, 201, { customer });
+  }
+  const stampMatch = url.pathname.match(/^\/api\/customers\/([^/]+)\/(stamp|redeem)$/);
+  if (stampMatch && req.method === 'POST') {
+    if (!user) return json(res, 401, { error: 'سجّل دخول الأول.' });
+    const c = db.customers.find(x => x.code === stampMatch[1] && x.owner === user.username);
+    if (!c) return json(res, 404, { error: 'الكارت مش موجود.' });
+    if (stampMatch[2] === 'stamp') { c.stamps++; c.totalStamps++; }
+    else {
+      if (c.stamps < user.stampsNeeded) return json(res, 400, { error: 'المكافأة لسه ماكملتش.' });
+      c.stamps = 0;
+    }
+    c.lastVisit = Date.now(); save(db);
+    return json(res, 200, { customer: c });
+  }
+
+  return json(res, 404, { error: 'مش موجود.' });
+});
+
+server.listen(PORT, () => console.log('Kartak API on :' + PORT));
