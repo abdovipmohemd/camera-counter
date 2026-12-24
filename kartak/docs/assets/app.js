@@ -30,11 +30,11 @@ function waLink(number, text) {
   return d.length >= 11 ? 'https://wa.me/' + d + '?text=' + encodeURIComponent(text) : '';
 }
 const PLANS = [
-  { id: 'starter', name: 'العادية', tier: 'normal', tag: 'لمحل واحد بيبدأ', popular: false,
+  { id: 'starter', name: 'العادية', en: 'CLASSIC', tier: 'normal', tag: 'لمحل واحد بيبدأ', popular: false,
     features: ['كارت ولاء واحد بتصميم محلك', 'عملاء وأختام بلا حدود', 'Apple وGoogle Wallet', 'QR كاونتر جاهز للطباعة', 'وضع كاشير بـ PIN', 'تنبيهات وإشعارات للعملاء', 'تقارير آخر ٧ أيام'] },
-  { id: 'growth', name: 'الفضية', tier: 'silver', tag: 'للمحلات اللي بتكبر', popular: true,
+  { id: 'growth', name: 'الفضية', en: 'SILVER', tier: 'silver', tag: 'للمحلات اللي بتكبر', popular: true,
     features: ['كل اللي في الباقة العادية', 'حتى ٣ كروت ومكافآت مختلفة', 'تصدير بيانات العملاء', 'تحليلات وتقارير كاملة', 'حملات إشعارات للغايبين والعروض', 'أولوية في الدعم'] },
-  { id: 'pro', name: 'الذهبية', tier: 'gold', tag: 'للفروع والبراندات', popular: false,
+  { id: 'pro', name: 'الذهبية', en: 'GOLD', tier: 'gold', tag: 'للفروع والبراندات', popular: false,
     features: ['كل اللي في الباقة الفضية', 'حتى ١٠ كروت وبرامج ولاء', 'فروع متعددة على نفس الحساب', 'تنبيه قرب المحل لكل فرع', 'دعم مخصص وإعداد معاك خطوة بخطوة'] },
 ];
 function planWaText(plan) {
@@ -658,14 +658,20 @@ function homeView(user) {
     <div class="plans">${PLANS.map(plan => {
       const link = waLink(siteConfig().whatsapp, planWaText(plan));
       return `<article class="plan plan-${plan.tier} ${plan.popular ? 'popular' : ''}">
-        ${plan.popular ? '<span class="plan-badge">الأكثر اختيارًا</span>' : ''}
-        <div class="plan-card-head"><span class="plan-chip"></span><span class="plan-brand">Loly Card</span><span class="plan-stamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="on"></i></span></div>
+        ${plan.popular ? '<span class="plan-badge">★ الأكثر اختيارًا</span>' : ''}
+        <div class="plan-visual" aria-hidden="true">
+          <div class="pv-top">${logoMark('pv-mark')}<div class="pv-brand"><strong>Loly Card</strong><small>LOYALTY BUSINESS</small></div><span class="pv-tier">${plan.en}</span></div>
+          <div class="pv-mid"><span class="plan-chip"><i></i></span><svg class="pv-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8.5a5 5 0 0 1 0 7"/><path d="M9.5 6a9 9 0 0 1 0 12"/><path d="M13 3.5a13 13 0 0 1 0 17"/></svg></div>
+          <div class="pv-bottom"><span class="pv-stamps"><i class="on">★</i><i class="on">★</i><i class="on">★</i><i>★</i><i>★</i></span><span class="pv-num">•••• ${plan.en}</span></div>
+        </div>
+        <div class="plan-body">
         <h3>الباقة ${plan.name}</h3><p class="plan-tag">${plan.tag}</p>
-        <p class="plan-price"><strong>${siteConfig().prices[plan.id]}</strong> جنيه<span>/شهر</span></p>
-        <ul>${plan.features.map(f => `<li>${icon('check')}${f}</li>`).join('')}</ul>
+        <p class="plan-price"><strong>${siteConfig().prices[plan.id]}</strong><span class="plan-cur">جنيه</span><span class="plan-per">/ شهريًا</span></p>
+        <ul>${plan.features.map(f => `<li><span class="plan-check">${icon('check')}</span>${f}</li>`).join('')}</ul>
         ${link
           ? `<a class="btn ${plan.popular ? '' : 'ghost'} full wa-btn" href="${link}" target="_blank" rel="noopener">${icon('message')} اشترك واتساب</a>`
           : `<button class="btn ${plan.popular ? '' : 'ghost'} full wa-btn" type="button" data-plan-wa="${plan.id}">${icon('message')} اشترك واتساب</button>`}
+        </div>
       </article>`; }).join('')}</div>
     <p class="field-hint center" style="margin-top:18px">الدفع والاشتراك بيتموا بالتواصل المباشر واتساب، وحسابك بيوصلك يوزر وباسورد جاهزين. مفيش تسجيل عام على الموقع.</p>
   </section>

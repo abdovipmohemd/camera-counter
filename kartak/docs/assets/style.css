@@ -1042,3 +1042,120 @@ nav.main{min-width:0;flex:0 1 auto}
 @media(prefers-reduced-motion:reduce){
   .phone-mock,.pm-chip{animation:none}
 }
+
+/* ============================================================
+   v17 — luxury plan cards: metallic membership card + clean body
+   ============================================================ */
+#pricing{position:relative}
+.plans{gap:22px;align-items:stretch;padding-top:16px}
+.plan{padding:0;border-radius:30px;overflow:hidden;background:#fff;
+  border:1px solid #e8e8e8;box-shadow:0 18px 44px rgba(20,16,12,.10),0 3px 10px rgba(20,16,12,.05)}
+.plan:hover{transform:translateY(-6px);box-shadow:0 30px 64px rgba(20,16,12,.16),0 6px 16px rgba(20,16,12,.07)}
+.plan::before{display:none}
+.plan-badge{top:14px;inset-inline-start:50%;transform:translateX(50%);z-index:5;
+  background:linear-gradient(180deg,#f0182e,#c10510);color:#fff;font-size:13.5px;font-weight:800;
+  padding:7px 20px;border-radius:999px;box-shadow:0 10px 24px rgba(227,6,19,.42);white-space:nowrap}
+/* --- the membership card visual --- */
+.plan-visual{position:relative;height:196px;padding:22px 24px;display:flex;flex-direction:column;
+  justify-content:space-between;direction:ltr;overflow:hidden;isolation:isolate}
+.plan-visual::before{content:"";position:absolute;inset:0;z-index:-1;
+  background:repeating-linear-gradient(93deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px)}
+.plan-visual::after{content:"";position:absolute;inset:-40% -60%;z-index:-1;
+  background:linear-gradient(112deg,transparent 42%,rgba(255,255,255,.34) 50%,transparent 58%);
+  transform:translateX(-55%);transition:transform .9s var(--ease)}
+.plan:hover .plan-visual::after{transform:translateX(55%)}
+.pv-top{display:flex;align-items:center;gap:11px}
+.pv-mark{width:42px;height:42px;flex:0 0 auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
+.pv-brand strong{display:block;font-family:"Alexandria",sans-serif;font-size:19px;font-weight:800;line-height:1.15;letter-spacing:.2px}
+.pv-brand small{display:block;font-size:8.5px;font-weight:700;letter-spacing:3.4px;opacity:.72;margin-top:2px}
+.pv-tier{margin-left:auto;font-family:"Alexandria",sans-serif;font-size:12px;font-weight:800;letter-spacing:4px;
+  padding:7px 13px 7px 17px;border:1.5px solid currentColor;border-radius:999px;opacity:.92}
+.pv-mid{display:flex;align-items:center;justify-content:space-between}
+.plan-chip{position:relative;width:52px;height:38px;border-radius:9px;flex:0 0 auto;
+  background:linear-gradient(145deg,#ffe9a8,#e7bd55 45%,#b8860b 80%,#f3d98b);
+  box-shadow:inset 0 0 0 2px rgba(90,60,0,.28),0 6px 14px rgba(0,0,0,.22)}
+.plan-chip::before,.plan-chip::after{content:"";position:absolute;background:rgba(90,60,0,.4)}
+.plan-chip::before{left:0;right:0;top:50%;height:2px;transform:translateY(-50%)}
+.plan-chip::after{top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%)}
+.plan-chip i{position:absolute;inset:9px 13px;border:2px solid rgba(90,60,0,.45);border-radius:5px}
+.pv-wave{width:30px;height:30px;opacity:.75;transform:rotate(90deg)}
+.pv-bottom{display:flex;align-items:center;justify-content:space-between}
+.pv-stamps{display:flex;gap:7px}
+.pv-stamps i{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-style:normal;
+  font-size:13px;border:1.8px dashed currentColor;opacity:.55}
+.pv-stamps i.on{border-style:solid;opacity:1;background:rgba(255,255,255,.16);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.pv-num{font-family:"Alexandria",sans-serif;font-size:13px;font-weight:700;letter-spacing:2.6px;opacity:.85}
+/* tier visuals */
+.plan-normal .plan-visual{color:#fff;
+  background:radial-gradient(120% 150% at 88% -20%,#ff4d5e 0%,transparent 52%),
+    linear-gradient(128deg,#2b2b2b 0%,#111 46%,#3d0509 78%,#a30410 115%)}
+.plan-silver .plan-visual{color:#1c2735;
+  background:radial-gradient(120% 150% at 88% -20%,#ffffff 0%,transparent 55%),
+    linear-gradient(128deg,#eef1f5 0%,#c3ccd8 34%,#8d9aaf 58%,#d7dee8 82%,#a7b3c4 110%)}
+.plan-silver .pv-mark{filter:drop-shadow(0 6px 14px rgba(40,55,80,.35))}
+.plan-gold .plan-visual{color:#ffe9a8;
+  background:radial-gradient(120% 150% at 88% -20%,rgba(255,214,110,.55) 0%,transparent 52%),
+    linear-gradient(128deg,#3a2a08 0%,#171106 44%,#4d380a 76%,#8a6508 112%)}
+.plan-gold .pv-stamps i.on{background:linear-gradient(160deg,#ffe9a8,#d4a017);color:#3a2a08;border-color:#ffe9a8}
+/* --- body --- */
+.plan-body{padding:26px 26px 28px;display:flex;flex-direction:column;flex:1}
+.plan-body h3{font-size:25px;font-weight:800;margin:0}
+.plan-body .plan-tag{font-size:15px;margin-top:5px}
+.plan-body .plan-price{display:flex;align-items:baseline;gap:7px;margin:18px 0 4px}
+.plan-body .plan-price strong{font-size:56px;line-height:1;letter-spacing:-1px}
+.plan-cur{font-size:17px;font-weight:800}
+.plan-per{font-size:14.5px;opacity:.68}
+.plan-body ul{margin:18px 0 26px;padding-top:18px;border-top:1px dashed rgba(127,127,127,.35);gap:13px}
+.plan-body li{display:flex;gap:11px;align-items:center;font-size:15.5px;line-height:1.65}
+.plan-check{width:24px;height:24px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center}
+.plan-check svg{width:14px;height:14px;margin:0}
+.plan-body .btn{min-height:57px;border-radius:999px;font-size:16.5px;font-weight:800;justify-content:center}
+/* tier bodies */
+.plan.plan-normal{background:#fff;color:#161616}
+.plan-normal .plan-tag,.plan-normal .plan-price{color:#666}
+.plan-normal .plan-price strong,.plan-normal .plan-cur{color:#111}
+.plan-normal li{color:#2b2b2b}
+.plan-normal .plan-check{background:#fde8ea;color:#c10510}
+.plan-normal .btn{background:linear-gradient(180deg,#f0182e,#c10510);color:#fff;border:0;
+  box-shadow:0 16px 32px rgba(227,6,19,.32)}
+.plan.plan-silver{background:#fff;color:#17202c;border:2px solid #aeb8c6;
+  box-shadow:0 30px 64px rgba(70,85,110,.30),0 6px 16px rgba(70,85,110,.14)}
+.plan-silver .plan-tag,.plan-silver .plan-price{color:#54657c}
+.plan-silver .plan-price strong,.plan-silver .plan-cur{color:#141e2c}
+.plan-silver li{color:#243144}
+.plan-silver .plan-check{background:#e6ebf2;color:#42536b}
+.plan-silver .btn{background:linear-gradient(180deg,#43536b,#1e2a3d);color:#fff;border:0;
+  box-shadow:0 16px 32px rgba(30,42,61,.38)}
+.plan.plan-gold{background:linear-gradient(170deg,#1d1608,#100c04 70%);color:#fdf3d7;border-color:#8a6508;
+  box-shadow:0 30px 64px rgba(90,60,0,.38),0 6px 16px rgba(90,60,0,.20)}
+.plan-gold .plan-tag,.plan-gold .plan-price{color:#d8c58f}
+.plan-gold .plan-price strong{background:linear-gradient(180deg,#fff0b8,#e7bd55 55%,#b8860b);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.plan-gold .plan-cur{color:#f3d98b}
+.plan-gold li{color:#f3e7c3}
+.plan-gold .plan-check{background:rgba(231,189,85,.18);color:#f3d98b}
+.plan-gold .btn{background:linear-gradient(180deg,#ffe9a8,#e7bd55 55%,#c9962e);color:#2a1c05;border:0;
+  box-shadow:0 16px 34px rgba(201,150,46,.42)}
+@media(min-width:921px){
+  .plan.popular{transform:translateY(-12px)}
+  .plan.popular:hover{transform:translateY(-18px)}
+}
+@media(max-width:920px){
+  .plans{max-width:470px}
+  .plan-visual{height:182px}
+}
+@media(max-width:640px){
+  .plan{padding:0}
+  .plan-visual{height:172px;padding:19px 20px}
+  .pv-mark{width:38px;height:38px}
+  .pv-brand strong{font-size:17px}
+  .pv-tier{font-size:10.5px;letter-spacing:3px;padding:6px 10px 6px 13px}
+  .pv-stamps i{width:24px;height:24px;font-size:11.5px}
+  .plan-body{padding:23px 22px 25px}
+  .plan-body .plan-price strong{font-size:48px}
+}
+.plan-badge{top:179px}
+.plan.popular .plan-body{padding-top:42px}
+@media(max-width:920px){.plan-badge{top:165px}}
+@media(max-width:640px){.plan-badge{top:155px}}
