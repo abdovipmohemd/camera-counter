@@ -967,3 +967,78 @@ nav.main{min-width:0;flex:0 1 auto}
 .hero-v14 h1{letter-spacing:0}
 .hero-v14 h1 .hl{letter-spacing:0}
 .hero-v14 h1 .hl::after{bottom:-3px;height:5px}
+
+/* ============================================================
+   v16 — hero phone drawn in code (no cropped photo)
+   ============================================================ */
+.hero-phone{position:relative;display:flex;justify-content:center;align-items:center;padding:14px 0 26px}
+.pm-halo{position:absolute;width:min(430px,96%);aspect-ratio:1;border-radius:50%;z-index:0;
+  background:radial-gradient(circle at 50% 42%,rgba(227,6,19,.20),rgba(227,6,19,.07) 52%,transparent 70%)}
+.pm-halo::after{content:"";position:absolute;inset:9%;border:2px dashed rgba(227,6,19,.28);border-radius:50%}
+.phone-mock{position:relative;z-index:2;font-size:16px;width:17.6em;max-width:82vw;aspect-ratio:9/18.6;
+  background:linear-gradient(155deg,#3a3a3c,#0c0c0e 42%,#26262a 78%,#101012);
+  border-radius:3.1em;padding:.62em;
+  box-shadow:0 2.4em 3.4em rgba(0,0,0,.30),0 .7em 1.4em rgba(0,0,0,.22),inset 0 0 0 2px rgba(255,255,255,.14);
+  animation:phoneFloat 5.5s ease-in-out infinite}
+.pm-side{position:absolute;background:#2c2c30;border-radius:.2em}
+.pm-side-a{inset-inline-start:-.16em;top:8.6em;width:.16em;height:2.1em}
+.pm-side-b{inset-inline-start:-.16em;top:11.2em;width:.16em;height:3.4em}
+.pm-side-c{inset-inline-end:-.16em;top:10em;width:.16em;height:4.4em}
+.pm-screen{position:relative;height:100%;background:linear-gradient(180deg,#ffffff,#f6f6f8);
+  border-radius:2.55em;overflow:hidden;display:flex;flex-direction:column;padding:0 1.05em}
+.pm-status{direction:ltr;position:relative;display:flex;align-items:center;justify-content:space-between;
+  padding:.85em .55em .4em;font-size:.92em;font-weight:700;color:#111;font-family:"Alexandria",sans-serif}
+.pm-island{position:absolute;left:50%;top:.62em;transform:translateX(-50%);width:5.6em;height:1.55em;
+  background:#0b0b0d;border-radius:99px}
+.pm-island::after{content:"";position:absolute;inset-inline-end:.85em;top:50%;transform:translateY(-50%);
+  width:.55em;height:.55em;border-radius:50%;background:#26314d;box-shadow:inset 0 0 2px #7ea2ff}
+.pm-sig{width:4.1em;height:auto;color:#111}
+.pm-card{position:relative;margin-top:1.5em;border-radius:1.35em;overflow:hidden;color:#fff;text-align:center;
+  padding:1.5em 1em 1.25em;isolation:isolate;
+  background:linear-gradient(150deg,#232326,#0b0b0d 58%,#17171a);
+  box-shadow:0 1.1em 1.9em rgba(0,0,0,.30)}
+.pm-card::before{content:"";position:absolute;z-index:-1;top:0;inset-inline-start:0;width:58%;height:64%;
+  background:linear-gradient(135deg,#f01422,#c10510);clip-path:polygon(0 0,100% 0,0 100%)}
+.pm-card::after{content:"";position:absolute;z-index:-1;bottom:0;inset-inline-end:0;width:52%;height:58%;
+  background:linear-gradient(315deg,#f01422,#c10510);clip-path:polygon(100% 0,100% 100%,0 100%)}
+.pm-card-shine{position:absolute;inset:0;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.16) 47%,transparent 62%)}
+.pm-logo{width:3.9em;height:3.9em;margin:0 auto .55em;display:block;filter:drop-shadow(0 .35em .6em rgba(0,0,0,.45))}
+.pm-card strong{display:block;font-family:"Alexandria",sans-serif;font-size:1.55em;font-weight:800;line-height:1.15}
+.pm-card small{display:block;font-size:.56em;letter-spacing:.42em;color:#d8d8dc;font-weight:600;margin-top:.45em}
+.pm-stamps{display:flex;justify-content:center;gap:.55em;margin-top:1.15em}
+.pm-stamps i{width:1.7em;height:1.7em;border-radius:50%;border:2px dashed rgba(255,255,255,.55);
+  display:grid;place-items:center;font-style:normal}
+.pm-stamps i.on{border:2px solid #f3c969;background:radial-gradient(circle at 35% 30%,#ffe9a8,#e9a13b 70%);
+  box-shadow:0 .25em .55em rgba(0,0,0,.35)}
+.pm-stamps i.on::after{content:"★";color:#7a4d05;font-size:.85em;line-height:1}
+.pm-stamps-label{display:block;margin-top:.8em;font-size:.58em;font-weight:700;letter-spacing:.3em;color:#f3c969}
+.pm-added{margin:auto 0;text-align:center;padding:1.6em 0 .6em}
+.pm-check{display:grid;place-items:center;width:4.4em;height:4.4em;margin:0 auto .8em;border-radius:50%;
+  border:.22em solid #1a73e8;color:#1a73e8;background:#eef4fe}
+.pm-check svg{width:2.2em;height:2.2em}
+.pm-added strong{display:block;font-family:"Alexandria",sans-serif;font-size:1.12em;color:#16181d}
+.pm-added small{display:block;margin-top:.35em;font-size:.82em;color:#6a6f78}
+.pm-homebar{width:7.5em;height:.32em;border-radius:99px;background:#111;opacity:.85;margin:0 auto .65em}
+.pm-chip{position:absolute;z-index:3;bottom:2.2em;inset-inline-start:2%;display:flex;align-items:center;gap:.65em;
+  background:#fff;border:1px solid #f0f0f0;border-radius:1.1em;padding:.65em .95em;
+  box-shadow:0 1.1em 2.2em rgba(0,0,0,.16);animation:phoneFloat 6.5s ease-in-out infinite reverse}
+.pm-chip-star{display:grid;place-items:center;width:2.3em;height:2.3em;border-radius:.75em;
+  background:#fdecec;color:#e30613;font-size:1.05em}
+.pm-chip strong{display:block;font-size:.92em;color:#111;line-height:1.35}
+.pm-chip small{display:block;font-size:.78em;color:#6a6f78}
+@media(max-width:920px){
+  .phone-mock{font-size:14.5px}
+  .pm-chip{inset-inline-start:0;bottom:1.4em}
+}
+@media(max-width:640px){
+  .hero-phone{padding:6px 0 20px}
+  .phone-mock{font-size:13.5px}
+  .pm-chip{font-size:13px;bottom:.9em}
+}
+@media(max-width:380px){
+  .phone-mock{font-size:12.5px}
+  .pm-chip{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .phone-mock,.pm-chip{animation:none}
+}
