@@ -178,7 +178,9 @@ function keyFormatOk(k) { return /^ww_live_[0-9a-fA-F]{32}$/.test(k); }
 function walletError(status, body) {
   const serverMsg = (body && (body.error || body.message)) || '';
   if (status === 401) return 'المفتاح مرفوض من الخدمة (401). اتأكد إنك نسخته كامل من لوحة WalletWallet، ولو كنت غيّرته أو عملت Rotate استخدم الجديد.';
-  if (status === 403) return 'الخدمة رفضت الطلب (403)' + (serverMsg ? ': ' + serverMsg : '') + '. ممكن الخطة المجانية وصلت لحدها أو الميزة محتاجة خطة أعلى.';
+  if (status === 400) return 'الخدمة رفضت بيانات الكارت (400)' + (serverMsg ? ': ' + serverMsg : '') + '. جرّب تاني، ولو اتكررت ابعت سكرين شوت بالرسالة دي.';
+  if (status === 403) return 'الخدمة رفضت الطلب (403)' + (serverMsg ? ': ' + serverMsg : '') + '. ممكن الخطة المجانية وصلت لحدها أو الميزة محتاجة خطة أعلى (Pro).';
+  if (status === 404) return 'الكارت ده مش موجود عند خدمة المحفظة (404). غالبًا اتصدر بمفتاح تاني أو اتلغى؛ اصدر كارت محفظة جديد للعميل.';
   if (status === 429) return 'وصلت لحد الاستخدام (429)' + (body && body.resetDate ? '، وبيتجدد يوم ' + body.resetDate : '') + '. استنى وحاول تاني.';
   if (status >= 500) return 'خدمة المحفظة فيها عطل مؤقت (' + status + '). حاول بعد دقايق.';
   return 'الخدمة ردت بخطأ (' + status + ')' + (serverMsg ? ': ' + serverMsg : '') + '.';
@@ -202,6 +204,7 @@ async function testWalletKey(key) {
   if (!key) throw new Error('الصق مفتاح API الأول.');
   if (!keyFormatOk(key)) throw new Error('شكل المفتاح غلط. لازم يبدأ بـ ww_live_ وبعده 32 حرف/رقم، من غير مسافات. انسخه من لوحة WalletWallet زي ما هو.');
   localStorage.setItem(walletStorageKey(), key);
+  localStorage.removeItem('loly-wallet-rich');
   try {
     const usage = await walletFetch('/api/auth/usage');
     return usage;
@@ -216,10 +219,115 @@ function shopLocation(user) {
   if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
   return { latitude: lat, longitude: lng };
 }
+
+/* ---------- distinctive stamp artwork for the wallet card ---------- */
+// The stamp is the hero: a gold scalloped seal with the shop icon inside,
+// empty slots are dashed rings waiting to be stamped.
+function hexRgb(hex){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return[176,30,48];const n=parseInt(m[1],16);return[n>>16&255,n>>8&255,n&255];}
+function shade(hex,f){const[r,g,b]=hexRgb(hex);return`rgb(${Math.round(r*f)},${Math.round(g*f)},${Math.round(b*f)})`;}
+function drawSeal(ctx,x,y,r,icon,filled,gift){
+  ctx.save();ctx.translate(x,y);ctx.rotate(-0.14);
+  if(filled){
+    // scalloped gold seal
+    ctx.beginPath();
+    const teeth=18;
+    for(let i=0;i<teeth*2;i++){const a=i/(teeth*2)*Math.PI*2;const rr=i%2?r*0.92:r;const px=Math.cos(a)*rr,py=Math.sin(a)*rr;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+    ctx.closePath();
+    const g=ctx.createRadialGradient(-r*0.35,-r*0.4,r*0.1,0,0,r*1.15);
+    if(gift){g.addColorStop(0,'#FFE9A8');g.addColorStop(0.55,'#F2B93B');g.addColorStop(1,'#C77F1F');}
+    else{g.addColorStop(0,'#FFF3C4');g.addColorStop(0.5,'#EFC25E');g.addColorStop(1,'#B97E1E');}
+    ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=r*0.28;ctx.shadowOffsetY=r*0.12;
+    ctx.fillStyle=g;ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    ctx.beginPath();ctx.arc(0,0,r*0.74,0,Math.PI*2);
+    ctx.fillStyle=gift?'#8A1408':'#5C0E18';ctx.fill();
+    ctx.lineWidth=Math.max(2,r*0.045);ctx.strokeStyle='rgba(255,253,248,.9)';
+    ctx.setLineDash([r*0.12,r*0.09]);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#FFFDF8';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font=`800 ${r*0.82}px "Segoe UI Symbol","Apple Color Emoji",sans-serif`;
+    ctx.fillText(gift?'★':icon,0,r*0.05);
+  }else{
+    ctx.beginPath();ctx.arc(0,0,r*0.94,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,0,0,.28)';ctx.fill();
+    ctx.lineWidth=Math.max(3,r*0.07);ctx.strokeStyle='rgba(255,253,248,.85)';
+    ctx.setLineDash([r*0.16,r*0.12]);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.arc(0,0,r*0.68,0,Math.PI*2);
+    ctx.lineWidth=Math.max(1.5,r*0.03);ctx.strokeStyle='rgba(255,253,248,.35)';ctx.stroke();
+    ctx.fillStyle='rgba(255,253,248,.38)';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font=`700 ${r*0.72}px "Segoe UI Symbol","Apple Color Emoji",sans-serif`;
+    ctx.fillText(icon,0,r*0.04);
+  }
+  ctx.restore();
+}
+function walletStripDataUrl(user,customer){
+  try{
+    const d=user.design,needed=Math.max(2,Math.min(12,user.stampsNeeded||5));
+    const stamps=Math.min(customer.stamps,needed),ready=customer.stamps>=needed;
+    const cv=document.createElement('canvas');cv.width=1080;cv.height=360;
+    const ctx=cv.getContext('2d');
+    const bg=ctx.createLinearGradient(0,0,1080,360);
+    bg.addColorStop(0,shade(d.c1,0.72));bg.addColorStop(0.55,d.c1);bg.addColorStop(1,d.c2);
+    ctx.fillStyle=bg;ctx.fillRect(0,0,1080,360);
+    // rich glow + watermark stamp pattern
+    let glow=ctx.createRadialGradient(930,20,10,930,20,520);
+    glow.addColorStop(0,'rgba(233,161,59,.65)');glow.addColorStop(1,'rgba(233,161,59,0)');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,1080,360);
+    glow=ctx.createRadialGradient(60,360,10,60,360,460);
+    glow.addColorStop(0,'rgba(255,255,255,.30)');glow.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,1080,360);
+    ctx.fillStyle='rgba(255,253,248,.055)';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='700 34px "Segoe UI Symbol","Apple Color Emoji",sans-serif';
+    for(let row=0;row<4;row++)for(let col=0;col<12;col++){
+      ctx.save();ctx.translate(48+col*94+(row%2?47:0),42+row*92);ctx.rotate(-0.25);
+      ctx.fillText(d.icon||'★',0,0);ctx.restore();
+    }
+    // shine sweep
+    const shine=ctx.createLinearGradient(120,0,760,360);
+    shine.addColorStop(0,'rgba(255,255,255,0)');shine.addColorStop(0.5,'rgba(255,255,255,.20)');shine.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=shine;ctx.fillRect(0,0,1080,360);
+    // SCAN TO STAMP
+    ctx.fillStyle='rgba(255,253,248,.96)';
+    ctx.font='800 40px Alexandria,Arial,sans-serif';
+    try{ctx.letterSpacing='10px';}catch(e){}
+    ctx.fillText(ready?'REWARD READY ★':'SCAN TO STAMP',540,52);
+    try{ctx.letterSpacing='0px';}catch(e){}
+    // stamp seals row
+    const spacing=Math.min(168,940/needed),r=Math.min(66,spacing*0.40);
+    const x0=540-(needed-1)*spacing/2;
+    for(let i=0;i<needed;i++){
+      const gift=ready&&i===needed-1;
+      drawSeal(ctx,x0+i*spacing,178,gift?r*1.12:r,d.icon||'★',i<stamps,gift);
+    }
+    // dark band at bottom so the primary reward field stays readable over the strip
+    const band=ctx.createLinearGradient(0,252,0,360);
+    band.addColorStop(0,'rgba(0,0,0,0)');band.addColorStop(1,'rgba(0,0,0,.55)');
+    ctx.fillStyle=band;ctx.fillRect(0,252,1080,108);
+    return cv.toDataURL('image/png');
+  }catch(e){return '';}
+}
+function walletLogoDataUrl(){
+  try{
+    const cv=document.createElement('canvas');cv.width=320;cv.height=320;
+    const ctx=cv.getContext('2d');
+    ctx.fillStyle='#191410';
+    ctx.beginPath();ctx.roundRect(6,6,308,308,86);ctx.fill();
+    ctx.strokeStyle='#FFFDF8';ctx.lineWidth=42;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(122,82);ctx.lineTo(122,228);ctx.lineTo(238,228);ctx.stroke();
+    ctx.beginPath();ctx.arc(228,92,42,0,Math.PI*2);ctx.fillStyle='#D92B3F';ctx.fill();
+    ctx.fillStyle='#FFFDF8';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='800 52px Arial,sans-serif';ctx.fillText('★',228,96);
+    return cv.toDataURL('image/png');
+  }catch(e){return '';}
+}
+function stampRowText(stamps,needed,icon){
+  return Array.from({length:needed},(_,i)=>i<stamps?`⬤${icon}`:'◯').join('  ');
+}
+
 function passPayload(user, customer, opts = {}) {
   const d = user.design;
-  const left = Math.max(0, user.stampsNeeded - customer.stamps);
-  const ready = customer.stamps >= user.stampsNeeded;
+  const needed = Math.max(2, Math.min(12, user.stampsNeeded || 5));
+  const left = Math.max(0, needed - customer.stamps);
+  const ready = customer.stamps >= needed;
+  const rich = !!opts.rich;
   const body = {
     logoText: user.shop.slice(0, 64),
     organizationName: user.shop.slice(0, 64),
@@ -227,45 +335,89 @@ function passPayload(user, customer, opts = {}) {
     colorPreset: d.preset || 'purple',
     barcodeValue: customer.code,
     barcodeFormat: 'QR',
-    barcodeAltText: customer.code,
-    primaryFields: [{ label: 'المكافأة', value: user.reward }],
+    barcodeAltText: 'SCAN TO STAMP · ' + customer.code,
+    // With the strip artwork the seals + SCAN TO STAMP are baked into the image
+    // and the reward sits over its dark band. On the free plan (no strip) the
+    // stamp row itself becomes the big primary field.
+    primaryFields: [rich
+      ? { label: 'REWARD · المكافأة', value: user.reward }
+      : { label: ready ? '🎁 REWARD READY' : 'SCAN TO STAMP · امسح واختم',
+          value: stampRowText(customer.stamps, needed, d.icon || '★') }],
     secondaryFields: [
-      { label: 'أختامك', value: `${Math.min(customer.stamps, user.stampsNeeded)} / ${user.stampsNeeded}  ${starsText(customer.stamps, user.stampsNeeded, d.icon)}`,
+      { label: 'REWARD', value: user.reward },
+      { label: 'STAMPS', value: `${Math.min(customer.stamps, needed)} / ${needed}`,
         changeMessage: ready ? '🎁 مبروك! كمّلت أختامك ومكافأتك جاهزة في ' + user.shop : '⭐ اتختم كارتك في ' + user.shop + '، أختامك بقت %@' },
       { label: 'العميل', value: customer.name },
       { label: 'الحالة', value: ready ? '🎁 المكافأة جاهزة' : `فاضل ${left} ${left === 1 ? 'ختم' : 'أختام'}` }
     ],
-    headerFields: [{ label: 'Loly Card', value: ready ? '🎁 جاهزة' : `${customer.stamps}/${user.stampsNeeded}` }],
+    headerFields: [{ label: 'REWARD CARD', value: ready ? '🎁' : `${Math.min(customer.stamps, needed)}/${needed}` }],
     backFields: [
       { label: 'كود الكارت', value: customer.code },
-      { label: 'ازاي تكسب؟', value: `اختم مع كل زيارة، وبعد ${user.stampsNeeded} أختام تاخد: ${user.reward}` },
+      { label: 'ازاي تكسب؟', value: `اختم مع كل زيارة، وبعد ${needed} أختام تاخد: ${user.reward}` },
       ...((user.settings && user.settings.address) ? [{ label: 'عنوان المحل', value: user.settings.address }] : []),
       ...((user.settings && user.settings.phone) ? [{ label: 'تليفون المحل', value: user.settings.phone }] : []),
-      { label: 'Loly Card', value: 'كارت ولاء رقمي على موبايلك، أختامك بتتحدّث لوحدها.' }
+      { label: 'Loly Card', value: 'كارت ولاء رقمي على موبايلك، أختامك بتتحدّث لوحدها.' },
+      // Notification anchor (WalletWallet documented pattern): the lock-screen
+      // banner fires when this value changes, with changeMessage "%@".
+      // Seeded blank at issue; plain updates keep the last message so no
+      // spurious banner fires. Keep it LAST and in a stable position.
+      { label: 'Notifications', value: (opts.notification || customer.lastNotification || ' ').slice(0, 256), changeMessage: '%@' }
     ],
     sharingProhibited: true
   };
-  const loc = shopLocation(user);
-  if (loc) {
-    const near = ((user.settings && user.settings.nearMsg) || '').trim()
-      || `انت قريب من ${user.shop}! تعالى اختم كارتك${ready ? ' واستلم مكافأتك 🎁' : `، فاضلك ${left} ${left === 1 ? 'ختم' : 'أختام'} على ${user.reward}`}`;
-    body.locations = [{ ...loc, relevantText: near.slice(0, 128) }];
+  if (rich) {
+    // Pro/trial branding: exact shop color, gold-seal strip artwork, Loly logo.
+    if (/^#[0-9a-fA-F]{6}$/.test(d.c1 || '')) body.color = d.c1;
+    const strip = walletStripDataUrl(user, customer);
+    if (strip) body.stripURL = strip;
+    const logo = (d.logo && /^data:image\/png/.test(d.logo)) ? d.logo : walletLogoDataUrl();
+    if (logo) { body.logoURL = logo; body.iconURL = walletLogoDataUrl() || logo; }
+    const loc = shopLocation(user);
+    if (loc) {
+      const near = ((user.settings && user.settings.nearMsg) || '').trim()
+        || `انت قريب من ${user.shop}! تعالى اختم كارتك${ready ? ' واستلم مكافأتك 🎁' : `، فاضلك ${left} ${left === 1 ? 'ختم' : 'أختام'} على ${user.reward}`}`;
+      body.locations = [{ ...loc, relevantText: near.slice(0, 128) }];
+    }
   }
-  if (opts.notification) body.notification = String(opts.notification).slice(0, 256);
   return body;
 }
+function isProRejection(e) {
+  return /403|pro|upgrade|plan|trial|feature|branding|strip|logo|color|location/i.test(String(e && e.message || ''));
+}
+async function walletWrite(path, method, user, customer, opts = {}) {
+  // Try the rich branded card first (works on trial/Pro). If the plan refuses
+  // the branding fields, remember that and re-issue the strong free version —
+  // the customer still gets a card, never a dead error.
+  const richOff = localStorage.getItem('loly-wallet-rich') === 'off';
+  if (!richOff) {
+    try {
+      return await walletFetch(path, { method, body: JSON.stringify(passPayload(user, customer, { ...opts, rich: true })) });
+    } catch (e) {
+      if (!isProRejection(e)) throw e;
+      localStorage.setItem('loly-wallet-rich', 'off');
+    }
+  }
+  return walletFetch(path, { method, body: JSON.stringify(passPayload(user, customer, opts)) });
+}
 async function sendWalletMessage(db, user, customer, text) {
-  if (!customer.walletSerial) throw new Error('العميل ده لسه معندوش كارت محفظة صادر.');
+  if (!customer.walletSerial) throw new Error('العميل ده لسه معندوش كارت محفظة صادر. اصدره من «كارت المحفظة» عند العميل الأول.');
   if (!walletKey()) throw new Error('اربط مفتاح WalletWallet الأول من تبويب «ربط المحفظة».');
   let msg = String(text || '').trim();
   if (!msg) throw new Error('اكتب نص الرسالة الأول.');
   if (customer.lastNotification === msg) msg = msg + ' · ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-  await walletFetch('/api/passes/' + encodeURIComponent(customer.walletSerial),
-    { method: 'PUT', body: JSON.stringify(passPayload(user, customer, { notification: msg })) });
-  customer.lastNotification = String(text).trim();
+  const path = '/api/passes/' + encodeURIComponent(customer.walletSerial);
+  // Cards issued before the anchor existed need one seed update first,
+  // otherwise the first banner is silently suppressed by the wallet.
+  if (!customer.notifSeeded) {
+    await walletWrite(path, 'PUT', user, customer);
+    customer.notifSeeded = true; save(db);
+  }
+  const res = await walletWrite(path, 'PUT', user, customer, { notification: msg });
+  if (res && res.unchanged) throw new Error('الخدمة ردت إن مفيش تغيير على الكارت، فالإشعار ماطلعش. غيّر نص الرسالة وحاول تاني.');
+  customer.lastNotification = msg;
   logEvent(db, user.username, 'notify', 'إشعار محفظة لـ ' + customer.name + ': ' + String(text).trim().slice(0, 80));
   save(db);
-  return msg;
+  return { msg, notifiedDevices: (res && typeof res.notifiedDevices === 'number') ? res.notifiedDevices : null };
 }
 async function syncAllWalletPasses(db, user) {
   const list = db.customers.filter(c => c.owner === user.username && c.walletSerial);
@@ -279,15 +431,15 @@ async function syncAllWalletPasses(db, user) {
 async function issueWalletPass(db, user, customer) {
   if (!walletKey()) throw new Error('لسه مفيش مفتاح مربوط. روح تبويب «ربط المحفظة» والصق مفتاح WalletWallet الأول.');
   if (!keyFormatOk(walletKey())) throw new Error('المفتاح المحفوظ شكله غلط. امسحه من تبويب «ربط المحفظة» والصق الصح.');
-  const body = passPayload(user, customer);
   let result;
   if (customer.walletSerial) {
-    result = await walletFetch('/api/passes/' + encodeURIComponent(customer.walletSerial), { method: 'PUT', body: JSON.stringify(body) });
+    result = await walletWrite('/api/passes/' + encodeURIComponent(customer.walletSerial), 'PUT', user, customer);
     result = { serialNumber: customer.walletSerial, shareUrl: customer.walletShareUrl, googleSaveUrl: customer.walletGoogleUrl, ...(result || {}) };
   } else {
-    result = await walletFetch('/api/passes', { method: 'POST', body: JSON.stringify(body) });
+    result = await walletWrite('/api/passes', 'POST', user, customer);
   }
   if (!result || !result.shareUrl) throw new Error('الخدمة ردت من غير لينك كارت. حاول تاني، ولو اتكررت جرّب مفتاح جديد من اللوحة.');
+  if (!customer.walletSerial) customer.notifSeeded = true;
   customer.walletSerial = result.serialNumber || customer.walletSerial || '';
   customer.walletShareUrl = result.shareUrl;
   customer.walletGoogleUrl = result.googleSaveUrl || customer.walletGoogleUrl || '';
@@ -996,13 +1148,15 @@ function renderDashBody(db, user) {
       const targets = arr.filter(c => c.walletSerial);
       if (!walletKey()) { statusEl.textContent = 'اربط مفتاح WalletWallet الأول من تبويب «ربط المحفظة»، وبعدها الإرسال هيشتغل.'; return; }
       if (!targets.length) { statusEl.textContent = 'مفيش عملاء كارت المحفظة متثبت عندهم في المجموعة دي لسه.'; return; }
-      let ok = 0; const fails = [];
+      let ok = 0, noDevice = 0; const fails = [];
       for (let i = 0; i < targets.length; i++) {
         statusEl.textContent = `بنبعت… ${i + 1}/${targets.length} (${targets[i].name})`;
-        try { await sendWalletMessage(db, user, targets[i], text); ok++; }
+        try { const r = await sendWalletMessage(db, user, targets[i], text); ok++; if (r.notifiedDevices === 0) noDevice++; }
         catch (e) { fails.push(targets[i].name + ': ' + e.message); }
       }
-      statusEl.textContent = `اتبعت الإشعار لـ ${ok} عميل على محفظته.` + (fails.length ? ` فشل ${fails.length}: ${fails.join(' · ')}` : '');
+      statusEl.textContent = `اتبعت الإشعار لـ ${ok} عميل على محفظته.`
+        + (noDevice ? ` تنبيه: ${noDevice} منهم الكارت لسه مش متثبت على موبايله فمش هيشوفه غير لما يضيفه.` : '')
+        + (fails.length ? ` فشل ${fails.length}: ${fails.join(' · ')}` : '');
       toast(ok ? `اتبعت الإشعار لـ ${ok} عميل` : 'الإرسال فشل، شوف السبب تحت الرسالة.');
     };
     $$('[data-copy-msg]').forEach(b => b.onclick = async () => {
