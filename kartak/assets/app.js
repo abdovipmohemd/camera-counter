@@ -682,14 +682,20 @@ async function sendWalletMessage(db, user, customer, text) {
   save(db);
   return { msg, notifiedDevices: (res && typeof res.notifiedDevices === 'number') ? res.notifiedDevices : null };
 }
-async function syncAllWalletPasses(db, user) {
-  const list = db.customers.filter(c => c.owner === user.username && c.walletSerial);
-  let ok = 0; const fails = [];
-  for (const c of list) {
-    try { await issueWalletPass(db, user, c); ok++; }
-    catch (e) { fails.push(c.name + ': ' + e.message); }
+async function syncWalletPassList(db, user, list, onProgress) {
+  let ok = 0, done = 0; const fails = [];
+  // 5 at a time stays well under WalletWallet's 60 writes/minute.
+  for (let i = 0; i < list.length; i += 5) {
+    await Promise.all(list.slice(i, i + 5).map(async c => {
+      try { await issueWalletPass(db, user, c); ok++; }
+      catch (e) { fails.push(c.name + ': ' + e.message); }
+      done++; if (onProgress) onProgress(done, list.length, ok, fails.length);
+    }));
   }
   return { total: list.length, ok, fails };
+}
+async function syncAllWalletPasses(db, user) {
+  return syncWalletPassList(db, user, db.customers.filter(c => c.owner === user.username && c.walletSerial));
 }
 async function issueWalletPass(db, user, customer) {
   if (!walletKey()) throw new Error('لسه مفيش مفتاح مربوط. روح تبويب «ربط المحفظة» والصق مفتاح WalletWallet الأول.');
@@ -1517,15 +1523,39 @@ function renderDashBody(db, user) {
     };
     $('#designer-slot').innerHTML = designerHTML(state, 'dash');
     bindDesigner(state, 'dash');
+    const programWalletCustomers = () => db.customers.filter(c => c.owner === user.username && c.walletSerial && programOf(user, c).id === program.id);
     $('#dash-actions').innerHTML = `<button class="btn full" id="save-design">${icon('save')} حفظ تصميم «${esc(program.name)}»</button>
-      <p class="field-hint center">الحفظ بيطبّق الشكل الجديد على عملاء البرنامج ده، وكروت المحفظة بتتحدّث مع الختم الجاي.</p>`;
-    $('#save-design').onclick = () => {
+      <button class="btn full dark" id="sync-design-wallet" style="margin-top:10px">${icon('refresh')} تحديث كروت المحفظة بالشكل الجديد (${programWalletCustomers().length} كارت)</button>
+      <p class="field-hint center" id="sync-design-status">الحفظ بيطبّق الشكل الجديد على عملاء البرنامج ده. زرار التحديث بيبعته فورًا لكروت المحفظة الموجودة من غير ما يستنى الختم الجاي، ومن غير تغيير عدد الأختام.</p>`;
+    const designDirty = () => state.shop.trim() !== user.shop || state.reward.trim() !== program.reward || state.stampsNeeded !== program.stampsNeeded || JSON.stringify(state.design) !== JSON.stringify(program.design);
+    const saveDesign = () => {
       user.shop = state.shop.trim() || user.shop;
       program.reward = state.reward.trim() || program.reward;
       program.stampsNeeded = state.stampsNeeded;
       program.design = { ...state.design };
       syncLegacyProgram(user);
-      save(db); toast('اتحفظ تصميم البرنامج'); render();
+      save(db);
+    };
+    $('#save-design').onclick = () => { saveDesign(); toast('اتحفظ تصميم البرنامج'); render(); };
+    $('#sync-design-wallet').onclick = async () => {
+      const btn = $('#sync-design-wallet'), saveBtn = $('#save-design'), st = $('#sync-design-status');
+      const list = programWalletCustomers();
+      if (!walletKey()) { st.textContent = 'لسه مفيش مفتاح WalletWallet مربوط على الجهاز ده. اربطه من تبويب «ربط المحفظة» الأول، وبعدها التحديث هيشتغل.'; return; }
+      if (!list.length) { st.textContent = 'مفيش كروت محفظة صادرة لعملاء البرنامج ده لسه. اصدر كارت من تبويب العملاء الأول.'; return; }
+      const dirty = designDirty();
+      if (!confirm(`${dirty ? 'في تغييرات تصميم لسه ما اتحفظتش، هتتحفظ الأول. ' : ''}تحدّث شكل ${list.length} كارت محفظة لعملاء «${program.name}» دلوقتي؟ عدد الأختام مش هيتغير.`)) return;
+      if (dirty) saveDesign();
+      btn.disabled = true; saveBtn.disabled = true;
+      st.textContent = `بنحدّث كروت المحفظة بالشكل الجديد… 0 من ${list.length}`;
+      const r = await syncWalletPassList(db, user, list, (done, total, ok, failed) => {
+        st.textContent = `بنحدّث كروت المحفظة بالشكل الجديد… ${done} من ${total} (نجح ${ok}${failed ? ' · فشل ' + failed : ''})`;
+      });
+      btn.disabled = false; saveBtn.disabled = false;
+      st.textContent = r.fails.length
+        ? `خلص التحديث: نجح ${r.ok} من ${r.total} كارت، وفشل ${r.fails.length}. ${r.fails.slice(0, 3).join(' · ')}`
+        : `اتحدّث ${r.ok} من ${r.total} كارت محفظة بالشكل الجديد ✅ وصول الشكل لموبايل كل عميل بيختلف حسب جهازه واتصاله.`;
+      logEvent(db, user.username, 'design', `تحديث شكل كروت المحفظة لبرنامج ${program.name}: نجح ${r.ok} من ${r.total}`);
+      save(db);
     };
     return;
   }
