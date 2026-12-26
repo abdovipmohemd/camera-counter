@@ -774,18 +774,18 @@ async function passPayload(user, customer, opts = {}) {
     // فصف المعلومات بيتبعت كحقل رابع في secondaryFields عشان يظهر فعليًا على الكارت.
     secondaryFields: walletInfoValue(user, d).value ? [
       { label: 'REWARD', value: program.reward },
-      { label: 'STAMPS', value: `${Math.min(customer.stamps, needed)} / ${needed}`,
+      { label: 'STAMPS', value: `${Math.min(customer.stamps, needed)} من ${needed}`,
         changeMessage: ready ? '🎁 مبروك! كمّلت أختامك ومكافأتك جاهزة في ' + user.shop : '⭐ اتختم كارتك في ' + user.shop + '، أختامك بقت %@' },
       { label: 'العميل', value: customer.name },
       walletInfoValue(user, d)
     ] : [
       { label: 'REWARD', value: program.reward },
-      { label: 'STAMPS', value: `${Math.min(customer.stamps, needed)} / ${needed}`,
+      { label: 'STAMPS', value: `${Math.min(customer.stamps, needed)} من ${needed}`,
         changeMessage: ready ? '🎁 مبروك! كمّلت أختامك ومكافأتك جاهزة في ' + user.shop : '⭐ اتختم كارتك في ' + user.shop + '، أختامك بقت %@' },
       { label: 'العميل', value: customer.name },
       { label: 'الحالة', value: ready ? '🎁 المكافأة جاهزة' : `فاضل ${left} ${left === 1 ? 'ختم' : 'أختام'}` }
     ],
-    headerFields: [{ label: 'REWARD CARD', value: ready ? '🎁' : `${Math.min(customer.stamps, needed)}/${needed}` }],
+    headerFields: [{ label: 'REWARD CARD', value: ready ? '🎁' : `${Math.min(customer.stamps, needed)} من ${needed}` }],
     backFields: [
       { label: 'كود الكارت', value: customer.code },
       { label: 'ازاي تكسب؟', value: `اختم مع كل زيارة، وبعد ${needed} أختام تاخد: ${program.reward}` },
@@ -841,19 +841,32 @@ async function sendWalletMessage(db, user, customer, text) {
   if (!walletKey()) throw new Error('اربط مفتاح WalletWallet الأول من تبويب «ربط المحفظة».');
   let msg = String(text || '').trim();
   if (!msg) throw new Error('اكتب نص الرسالة الأول.');
-  if (customer.lastNotification === msg) msg = msg + ' · ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
   const path = '/api/passes/' + encodeURIComponent(customer.walletSerial);
-  // One-time migration for cards issued before v10: a plain update first
-  // removes the old back-field anchor, so the message PUT that follows
-  // changes only the official notification field. After that, every send
-  // is a single PUT (no seed round-trip delaying the banner).
-  if (!customer.notifV2) {
-    await walletWrite(path, 'PUT', user, customer);
-    customer.notifV2 = true; customer.notifSeeded = true; save(db);
+  // Official WalletWallet rule: for the banner/notification to fire (Apple
+  // and Google), send the message in an update that changes NO other field
+  // with a changeMessage. Regenerating the whole payload here could also
+  // change design/strip/stamps fields in the same PUT and suppress it, so
+  // read the stored body and send it back with only `notification` changed.
+  let res = null;
+  try {
+    const stored = await walletFetch(path + '/body');
+    const storedBody = stored && stored.body && typeof stored.body === 'object' ? stored.body : null;
+    if (storedBody) {
+      if (storedBody.notification === msg || customer.lastNotification === msg) {
+        msg = msg + ' · ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      }
+      res = await walletFetch(path, { method: 'PUT', body: JSON.stringify({ ...storedBody, notification: msg.slice(0, 256) }) });
+    }
+  } catch (e) {
+    if (/404|401|429/.test(String(e && e.message || ''))) throw e;
+    res = null; // fall through to the generated-payload path below
   }
-  const res = await walletWrite(path, 'PUT', user, customer, { notification: msg });
+  if (!res) {
+    if (customer.lastNotification === msg) msg = msg + ' · ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+    res = await walletWrite(path, 'PUT', user, customer, { notification: msg });
+  }
   if (res && res.unchanged) throw new Error('الخدمة ردت إن مفيش تغيير على الكارت، فالإشعار ماطلعش. غيّر نص الرسالة وحاول تاني.');
-  customer.lastNotification = msg;
+  customer.lastNotification = msg; customer.notifV2 = true; customer.notifSeeded = true;
   logEvent(db, user.username, 'notify', 'إشعار محفظة لـ ' + customer.name + ': ' + String(text).trim().slice(0, 80));
   save(db);
   return { msg, notifiedDevices: (res && typeof res.notifiedDevices === 'number') ? res.notifiedDevices : null };
@@ -1798,6 +1811,7 @@ function renderDashBody(db, user) {
       <p class="${notificationUsage(user) >= planLimits(user).notifications ? 'error' : 'ok-note'}">باقة ${planOf(user).name}: استخدمت ${notificationUsage(user)} من ${planLimits(user).notifications} إشعار الشهر ده.${planLimits(user).campaigns ? '' : ' حملات الغايبين والعروض والرسائل الجماعية من الباقة الفضية.'}</p>
       <div class="panel"><h3>${icon('zap')} حملات جاهزة بضغطة</h3>
       <p class="sub">اختار الموقف، واحنا مجهزين الرسالة والمجموعة الصح. الإشعار بيروح لعملاء Apple وGoogle Wallet، والنسخ لواتساب لأي عميل تاني.</p>
+      <p class="field-hint">ملحوظة Google Wallet: جوجل بتسمح بـ 3 إشعارات بس لكل كارت في 24 ساعة، وبعدها الكارت بيتحدّث من غير إشعار لحد تاني يوم. ولازم إشعارات Google Wallet تبقى شغالة عند العميل من إعدادات موبايله.</p>
       <div class="msg-grid">${segs.map(([title, text, arr], i) => `
         <div class="msg-card"><h4>${title} <span class="badge">${arr.length} عميل</span> <span class="badge green">${icon('wallet')} ${walletCount(arr)} محفظة</span></h4><p>${esc(text)}</p>
         <div class="row wrap">
@@ -1872,7 +1886,7 @@ function renderDashBody(db, user) {
       };
       await Promise.all(Array.from({ length: Math.min(5, targets.length) }, worker));
       statusEl.textContent = `اتبعت الإشعار لـ ${ok} عميل على محفظته.`
-        + (noDevice ? ` تنبيه: ${noDevice} منهم الكارت لسه مش متثبت على موبايله فمش هيشوفه غير لما يضيفه.` : '')
+        + (noDevice ? ` ملحوظة: ${noDevice} منهم مفيش جهاز Apple مسجل عند الخدمة (الرقم ده بيعد أجهزة Apple بس، وكارت Google Wallet ممكن يكون متثبت ووصله التحديث عادي).` : '')
         + (fails.length ? ` فشل ${fails.length}: ${fails.join(' · ')}` : '');
       toast(ok ? `اتبعت الإشعار لـ ${ok} عميل` : 'الإرسال فشل، شوف السبب تحت الرسالة.');
     };
