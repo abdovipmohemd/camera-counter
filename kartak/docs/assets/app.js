@@ -190,7 +190,7 @@ function extractCode(text) {
 }
 
 function defaultDesign() {
-  return { template: 'classic', c1: PRESETS[0].c1, c2: PRESETS[0].c2, preset: 'red', icon: '★', pattern: 'circles', bg: 'aurora', type: 'محل عادي', logo: '', logoEmoji: '★', finish: 'glossy', tagline: 'اختم واكسب', stampLogo: false, walletInfo: 'tagline', walletInfoText: '' };
+  return { template: 'classic', c1: PRESETS[0].c1, c2: PRESETS[0].c2, preset: 'red', icon: '★', pattern: 'circles', bg: 'aurora', type: 'محل عادي', logo: '', logoEmoji: '★', finish: 'glossy', tagline: 'اختم واكسب', stampLogo: false, logoAutoFit: true, walletInfo: 'tagline', walletInfoText: '' };
 }
 function seed() { return { users: [], customers: [], events: [] }; }
 async function sha256(text) {
@@ -236,7 +236,7 @@ function joinLink(user) {
   const payload = { v: 1, shop: user.shop, reward: program.reward, stampsNeeded: program.stampsNeeded,
     c1: program.design.c1, c2: program.design.c2, preset: program.design.preset, icon: program.design.icon,
     template: program.design.template || 'classic', type: program.design.type, tagline: program.design.tagline,
-    stampLogo: !!program.design.stampLogo, walletInfo: program.design.walletInfo || 'tagline', walletInfoText: walletInfoValue(user, program.design).value,
+    stampLogo: !!program.design.stampLogo, logoAutoFit: program.design.logoAutoFit !== false, walletInfo: program.design.walletInfo || 'tagline', walletInfoText: walletInfoValue(user, program.design).value,
     phone: (user.settings && user.settings.phone) || '' };
   return location.origin + location.pathname + '#/join/' + b64urlEncode(payload);
 }
@@ -249,7 +249,7 @@ function joinView(payloadStr) {
   }
   const design = { ...defaultDesign(), c1: d.c1 || defaultDesign().c1, c2: d.c2 || defaultDesign().c2,
     preset: d.preset || 'red', icon: d.icon || '★', template: d.template || 'classic',
-    type: d.type || 'محل عادي', tagline: d.tagline || 'اختم واكسب', stampLogo: !!d.stampLogo,
+    type: d.type || 'محل عادي', tagline: d.tagline || 'اختم واكسب', stampLogo: !!d.stampLogo, logoAutoFit: d.logoAutoFit !== false,
     walletInfo: d.walletInfo || 'tagline', walletInfoText: d.walletInfoText || '',
     bg: (TEMPLATE_DESIGNS[d.template] || {}).bg || 'aurora',
     pattern: (TEMPLATE_DESIGNS[d.template] || {}).pattern || 'circles',
@@ -345,7 +345,10 @@ function walletInfoValue(user, design) {
   if (mode === 'contact' && user && user.settings && user.settings.phone) return { label: 'للتواصل', value: String(user.settings.phone).slice(0, 64) };
   if (mode === 'address' && user && user.settings && user.settings.address) return { label: 'عنوان المحل', value: String(user.settings.address).slice(0, 64) };
   if ((mode === 'contact' || mode === 'address' || mode === 'custom') && String(d.walletInfoText || '').trim() && !user) return { label: mode === 'address' ? 'عنوان المحل' : mode === 'contact' ? 'للتواصل' : 'عرض الكارت', value: String(d.walletInfoText).trim().slice(0, 64) };
-  return { label: 'عن المحل', value: String(d.tagline || d.type || 'اختم واكسب').slice(0, 64) };
+  const lines=[String(d.tagline || d.type || 'اختم واكسب')];
+  if(user&&user.settings&&user.settings.phone)lines.push('للتواصل: '+user.settings.phone);
+  if(user&&user.settings&&user.settings.address)lines.push(user.settings.address);
+  return { label: 'عن المحل', value: lines.join('\n').slice(0, 160) };
 }
 function logoStampHTML(design, filled, gift=false) {
   const shape = design.template === 'phone' ? 'battery-shape' : 'circle-shape';
@@ -356,6 +359,7 @@ function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName
   const done = stamps >= stampsNeeded;
   const isPhone = isPhoneTemplate(d.template);
   const useLogoStamp = !!(d.stampLogo && d.logo);
+  const autoFit = d.logoAutoFit !== false;
   const cells = Array.from({ length: stampsNeeded }, (_, i) => {
     if (useLogoStamp) return logoStampHTML(d, i < stamps, done && i === stampsNeeded - 1);
     if (isPhone) return templateStamp(d.template, i < stamps, done && i === stampsNeeded - 1);
@@ -365,7 +369,7 @@ function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName
   const pct = Math.min(100, Math.round(stamps / stampsNeeded * 100));
   const shopLogo = d.logo ? `<img class="lc-logo-img" src="${esc(d.logo)}" alt="لوجو المحل">` : (isPhone ? phoneBrandMark() : `<span class="lc-logo-emoji">${esc(d.logoEmoji || '★')}</span>`);
   const left = Math.max(0, stampsNeeded - stamps);
-  return `<div class="loyal-card ${isPhone ? 'template-' + esc(d.template) : ''} bg-${esc(d.bg || 'aurora')} pattern-${esc(d.pattern)} finish-${esc(d.finish || 'glossy')}" style="--c1:${esc(d.c1)};--c2:${esc(d.c2)}">
+  return `<div class="loyal-card ${autoFit ? 'logo-autofit' : 'logo-manualfit'} ${isPhone ? 'template-' + esc(d.template) : ''} bg-${esc(d.bg || 'aurora')} pattern-${esc(d.pattern)} finish-${esc(d.finish || 'glossy')}" style="--c1:${esc(d.c1)};--c2:${esc(d.c2)}">
     <div class="lc-shine"></div><div class="lc-orb"></div><div class="lc-watermark">${logoMark()}</div>
     <div class="lc-top">
       <div class="lc-id"><div class="lc-loly-logo">${logoMark()}</div>
@@ -547,6 +551,66 @@ function drawCircleStamp(ctx,x,y,r,kind,filled,gift){
   }
   ctx.restore();
 }
+
+/* ظبط تلقائي للوجو: قص الحواف الشفافة/الفاضية أو ذات اللون الموحد حول
+   اللوجو، ثم احتواؤه كاملًا في المنتصف من غير قص ولا تمديد ولا تشويه. */
+function logoContentBox(img){
+  try{
+    const maxSide=512, sc=Math.min(1,maxSide/Math.max(img.width,img.height));
+    const w=Math.max(1,Math.round(img.width*sc)), h=Math.max(1,Math.round(img.height*sc));
+    const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+    const ctx=cv.getContext('2d',{willReadFrequently:true}); ctx.drawImage(img,0,0,w,h);
+    const data=ctx.getImageData(0,0,w,h).data;
+    const px=(x,y)=>{const i=(y*w+x)*4;return [data[i],data[i+1],data[i+2],data[i+3]];};
+    const corners=[px(0,0),px(w-1,0),px(0,h-1),px(w-1,h-1)];
+    const opaqueCorners=corners.filter(c=>c[3]>200);
+    // لون خلفية موحد لو أركان الصورة متقاربة جدًا
+    let bg=null;
+    if(opaqueCorners.length>=3){
+      const avg=[0,1,2].map(k=>opaqueCorners.reduce((a,c)=>a+c[k],0)/opaqueCorners.length);
+      const lum=(avg[0]+avg[1]+avg[2])/3;
+      // نقص الحواف الموحدة الفاتحة/الغامقة جدًا بس، عشان خلفية لوجو ملونة كاملة متتاكلش
+      if((lum>235||lum<18)&&opaqueCorners.every(c=>Math.abs(c[0]-avg[0])<18&&Math.abs(c[1]-avg[1])<18&&Math.abs(c[2]-avg[2])<18)) bg=avg;
+    }
+    let minX=w,minY=h,maxX=-1,maxY=-1;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const c=px(x,y);
+      if(c[3]<12) continue; // شفاف = فاضي
+      if(bg&&Math.abs(c[0]-bg[0])<22&&Math.abs(c[1]-bg[1])<22&&Math.abs(c[2]-bg[2])<22) continue;
+      if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y;
+    }
+    if(maxX<0) return {x:0,y:0,w:img.width,h:img.height};
+    const inv=1/sc, pad=Math.max(2,Math.round(Math.min(w,h)*0.01));
+    minX=Math.max(0,minX-pad); minY=Math.max(0,minY-pad);
+    maxX=Math.min(w-1,maxX+pad); maxY=Math.min(h-1,maxY+pad);
+    return {x:minX*inv,y:minY*inv,w:(maxX-minX+1)*inv,h:(maxY-minY+1)*inv};
+  }catch(e){ return {x:0,y:0,w:img.width,h:img.height}; }
+}
+function trimmedLogoCanvas(img,maxSide=512){
+  const box=logoContentBox(img);
+  const sc=Math.min(1,maxSide/Math.max(box.w,box.h));
+  const cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(box.w*sc)); cv.height=Math.max(1,Math.round(box.h*sc));
+  cv.getContext('2d').drawImage(img,box.x,box.y,box.w,box.h,0,0,cv.width,cv.height);
+  return cv;
+}
+async function autoFitLogoDataUrl(src){
+  const img=await loadLogoImage(src); if(!img) return src;
+  try{ return trimmedLogoCanvas(img).toDataURL('image/png'); }catch(e){ return src; }
+}
+async function fittedWalletLogoDataUrl(src){
+  const img=await loadLogoImage(src); if(!img) return '';
+  try{
+    const t=trimmedLogoCanvas(img,512);
+    const cv=document.createElement('canvas'); cv.width=cv.height=320;
+    const ctx=cv.getContext('2d');
+    const pad=320*0.08, avail=320-pad*2;
+    const sc=Math.min(avail/t.width,avail/t.height);
+    const dw=t.width*sc, dh=t.height*sc;
+    ctx.drawImage(t,(320-dw)/2,(320-dh)/2,dw,dh);
+    return cv.toDataURL('image/png');
+  }catch(e){ return ''; }
+}
 function loadLogoImage(src){
   return new Promise(resolve=>{
     if(!src){resolve(null);return;}
@@ -555,7 +619,7 @@ function loadLogoImage(src){
     img.src=src;
   });
 }
-function drawLogoStamp(ctx,x,y,w,h,img,filled,gift,round){
+function drawLogoStamp(ctx,x,y,w,h,img,filled,gift,round,autoFit=true){
   ctx.save();ctx.translate(x-w/2,y-h/2);
   const r=round?Math.min(w,h)/2:Math.min(18,w*0.18);
   ctx.beginPath();ctx.roundRect(0,0,w,h,r);
@@ -563,8 +627,10 @@ function drawLogoStamp(ctx,x,y,w,h,img,filled,gift,round){
     ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=16;ctx.shadowOffsetY=6;
     ctx.fillStyle='#FFFDF8';ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
     ctx.save();ctx.clip();
-    const sc=Math.max(w/img.width,h/img.height);
-    ctx.drawImage(img,(w-img.width*sc)/2,(h-img.height*sc)/2,img.width*sc,img.height*sc);
+    const box=autoFit?logoContentBox(img):{x:0,y:0,w:img.width,h:img.height};
+    const pad=autoFit?Math.min(w,h)*0.09:0;
+    const sc=autoFit?Math.min((w-pad*2)/box.w,(h-pad*2)/box.h):Math.max(w/box.w,h/box.h);
+    ctx.drawImage(img,box.x,box.y,box.w,box.h,(w-box.w*sc)/2,(h-box.h*sc)/2,box.w*sc,box.h*sc);
     ctx.restore();
     ctx.beginPath();ctx.roundRect(0,0,w,h,r);
     ctx.lineWidth=4;ctx.strokeStyle=gift?'#F2B93B':'rgba(255,253,248,.95)';ctx.stroke();
@@ -572,8 +638,10 @@ function drawLogoStamp(ctx,x,y,w,h,img,filled,gift,round){
   }else{
     ctx.fillStyle='rgba(255,253,248,.30)';ctx.fill();
     ctx.save();ctx.clip();ctx.globalAlpha=.32;ctx.filter='grayscale(1)';
-    const sc=Math.max(w/img.width,h/img.height);
-    ctx.drawImage(img,(w-img.width*sc)/2,(h-img.height*sc)/2,img.width*sc,img.height*sc);
+    const box=autoFit?logoContentBox(img):{x:0,y:0,w:img.width,h:img.height};
+    const pad=autoFit?Math.min(w,h)*0.09:0;
+    const sc=autoFit?Math.min((w-pad*2)/box.w,(h-pad*2)/box.h):Math.max(w/box.w,h/box.h);
+    ctx.drawImage(img,box.x,box.y,box.w,box.h,(w-box.w*sc)/2,(h-box.h*sc)/2,box.w*sc,box.h*sc);
     ctx.restore();
     ctx.beginPath();ctx.roundRect(0,0,w,h,r);
     ctx.lineWidth=4;ctx.strokeStyle='rgba(255,253,248,.85)';ctx.setLineDash([10,8]);ctx.stroke();ctx.setLineDash([]);
@@ -626,7 +694,7 @@ async function walletStripDataUrl(user,customer){
       const gift=ready&&i===needed-1;
       if(logoImg){
         const bw=d.template==='phone'?Math.min(92,spacing*0.58):r*2, bh=d.template==='phone'?150:r*2;
-        drawLogoStamp(ctx,x0+i*spacing,d.template==='phone'?205:198,bw,bh,logoImg,i<stamps,gift,d.template!=='phone');
+        drawLogoStamp(ctx,x0+i*spacing,d.template==='phone'?205:198,bw,bh,logoImg,i<stamps,gift,d.template!=='phone',d.logoAutoFit!==false);
       }
       else if(d.template==='phone') drawBattery(ctx,x0+i*spacing,205,Math.min(92,spacing*0.58),150,i<stamps,gift);
       else if(d.template.startsWith('phone-')) drawCircleStamp(ctx,x0+i*spacing,198,gift?r*1.12:r,d.template,i<stamps,gift);
@@ -681,11 +749,14 @@ async function passPayload(user, customer, opts = {}) {
     // With an info row chosen: 3 secondary + 1 auxiliary (the info row fills
     // the space above the QR; the status line is dropped, count stays in the
     // header/strip). With 'none': the original 4 secondary fields.
+    // WalletWallet API لا يدعم auxiliaryFields (المفتاح غير المعروف بيتم تجاهله)،
+    // فصف المعلومات بيتبعت كحقل رابع في secondaryFields عشان يظهر فعليًا على الكارت.
     secondaryFields: walletInfoValue(user, d).value ? [
       { label: 'REWARD', value: program.reward },
       { label: 'STAMPS', value: `${Math.min(customer.stamps, needed)} / ${needed}`,
         changeMessage: ready ? '🎁 مبروك! كمّلت أختامك ومكافأتك جاهزة في ' + user.shop : '⭐ اتختم كارتك في ' + user.shop + '، أختامك بقت %@' },
-      { label: 'العميل', value: customer.name }
+      { label: 'العميل', value: customer.name },
+      walletInfoValue(user, d)
     ] : [
       { label: 'REWARD', value: program.reward },
       { label: 'STAMPS', value: `${Math.min(customer.stamps, needed)} / ${needed}`,
@@ -693,7 +764,6 @@ async function passPayload(user, customer, opts = {}) {
       { label: 'العميل', value: customer.name },
       { label: 'الحالة', value: ready ? '🎁 المكافأة جاهزة' : `فاضل ${left} ${left === 1 ? 'ختم' : 'أختام'}` }
     ],
-    ...(walletInfoValue(user, d).value ? { auxiliaryFields: [walletInfoValue(user, d)] } : {}),
     headerFields: [{ label: 'REWARD CARD', value: ready ? '🎁' : `${Math.min(customer.stamps, needed)}/${needed}` }],
     backFields: [
       { label: 'كود الكارت', value: customer.code },
@@ -714,7 +784,7 @@ async function passPayload(user, customer, opts = {}) {
     if (/^#[0-9a-fA-F]{6}$/.test(d.c1 || '')) body.color = d.c1;
     const strip = await walletStripDataUrl(user, customer);
     if (strip) body.stripURL = strip;
-    const logo = (d.logo && /^data:image\/png/.test(d.logo)) ? d.logo : walletLogoDataUrl();
+    const logo = (d.logo && /^data:image\//.test(d.logo)) ? ((d.logoAutoFit!==false ? await fittedWalletLogoDataUrl(d.logo) : d.logo) || walletLogoDataUrl()) : walletLogoDataUrl();
     if (logo) { body.logoURL = logo; body.iconURL = walletLogoDataUrl() || logo; }
     const locations = shopLocations(user);
     if (locations.length) {
@@ -1076,6 +1146,8 @@ function designerHTML(state, prefix) {
           <div class="choice-row" id="${prefix}-logo-emojis">${['★','♥','☕','🍔','🛍️','✂️','💎','🌿'].map(e=>`<button type="button" class="choice ${!d.logo && d.logoEmoji===e?'on':''}" data-logo-emoji="${e}">${e}</button>`).join('')}</div>
           <p class="field-hint">ارفع صورة لوجو محلك وهتظهر جوه الكارت، أو اختار رمز جاهز.</p>
           <label class="check-row" style="margin-top:10px"><input type="checkbox" id="${prefix}-stamp-logo" ${d.stampLogo ? 'checked' : ''}> الختم يبقى لوجو المحل نفسه</label>
+          <label class="check-row" style="margin-top:8px"><input type="checkbox" id="${prefix}-logo-autofit" ${d.logoAutoFit !== false ? 'checked' : ''}> ظبط تلقائي لمكان اللوجو في الختم</label>
+          <p class="field-hint">بيقص الحواف الفاضية حول اللوجو ويوسّطه ويحجمه جوه الختم تلقائيًا من غير قص ولا تشويه، مهما كان مقاسه مربع أو عريض أو طويل.</p>
           <p class="field-hint" id="${prefix}-stamp-logo-hint">${d.logo ? 'الأختام الممتلئة هتظهر لوجو محلك، والفارغة نسخة باهتة منه.' : 'ارفع لوجو المحل الأول عشان الختم يبقى اللوجو، ولحد وقتها هيظهر شكل الختم العادي.'}</p>
         </div>
       </div>
@@ -1089,7 +1161,7 @@ function designerHTML(state, prefix) {
         </select></label>
         <label>نص العرض الحالي<input id="${prefix}-wallet-info-text" value="${esc(d.walletInfoText || '')}" maxlength="64" placeholder="مثال: خصم 10% لحاملي الكارت"></label>
       </div>
-      <p class="field-hint">الصف ده بيملأ المساحة اللي بين بيانات الكارت والـ QR في المحفظة. ارتفاع الكارت نفسه ثابت من Apple ومش بيتصغر، فده أقصى تحكم متاح في المساحة دي. رقم التواصل والعنوان بييجوا من إعدادات البزنس.</p>
+      <p class="field-hint">الصف ده شغال افتراضيًا وبيظهر ضمن بيانات الكارت في المحفظة (جملة المحل، وبيتضاف لها رقم التواصل والعنوان من إعدادات البزنس لو موجودين). بصراحة: Apple مثبتة ارتفاع الكارت ومكان الـ QR تحت، فجزء من المساحة الفاضية فوق الـ QR هيفضل موجود مهما عملنا — ده أقصى ملء متاح فعليًا.</p>
       <div class="grid2">
         <label>جملة الكارت<input id="${prefix}-tagline" value="${esc(d.tagline || '')}" maxlength="32" placeholder="اختم واكسب"></label>
         <label>لمسة الكارت<select id="${prefix}-finish">
@@ -1176,17 +1248,24 @@ function bindDesigner(state, prefix, onChange) {
   if(lf) lf.addEventListener('change',()=>{ const file=lf.files&&lf.files[0]; if(!file)return;
     if(file.size>1500000){toast('الصورة كبيرة، اختار لوجو أصغر من 1.5MB.');return;}
     const img=new Image(); const url=URL.createObjectURL(file);
-    img.onload=()=>{ const cv=document.createElement('canvas'); const s=Math.min(320,Math.max(img.width,img.height));
-      cv.width=cv.height=s; const ctx=cv.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,s,s);
-      const scale=Math.min(s/img.width,s/img.height); const w=img.width*scale,h=img.height*scale;
-      ctx.drawImage(img,(s-w)/2,(s-h)/2,w,h); state.design.logo=cv.toDataURL('image/png');
+    img.onload=()=>{ let cv;
+      if(state.design.logoAutoFit!==false){ cv=trimmedLogoCanvas(img,512); }
+      else{ cv=document.createElement('canvas'); const s=Math.min(320,Math.max(img.width,img.height));
+        cv.width=cv.height=s; const ctx=cv.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,s,s);
+        const scale=Math.min(s/img.width,s/img.height); const w=img.width*scale,h=img.height*scale;
+        ctx.drawImage(img,(s-w)/2,(s-h)/2,w,h); }
+      state.design.logo=cv.toDataURL('image/png');
       const pv=$('#'+prefix+'-logo-preview'); if(pv) pv.innerHTML=`<img src="${state.design.logo}" alt="لوجو">`;
-      URL.revokeObjectURL(url); const hintEl=$('#'+prefix+'-stamp-logo-hint'); if(hintEl)hintEl.textContent='الأختام الممتلئة هتظهر لوجو محلك، والفارغة نسخة باهتة منه.'; paint(); toast('اتحط اللوجو جوه الكارت احفظ التصميم عشان يثبت.'); };
+      URL.revokeObjectURL(url); const hintEl=$('#'+prefix+'-stamp-logo-hint'); if(hintEl)hintEl.textContent='الأختام الممتلئة هتظهر لوجو محلك، والفارغة نسخة باهتة منه.'; paint(); toast('اتحط اللوجو واتظبط مكانه تلقائيًا، احفظ التصميم عشان يثبت.'); };
     img.onerror=()=>toast('مش عارف أقرأ الصورة دي، جرّب PNG أو JPG.');
     img.src=url; });
   const lr=$('#'+prefix+'-logo-remove'); if(lr) lr.onclick=()=>{state.design.logo='';paint();toast('اتشال اللوجو، احفظ التصميم.');};
   const sl=$('#'+prefix+'-stamp-logo'); if(sl) sl.addEventListener('change',e=>{state.design.stampLogo=e.target.checked;paint();
     if(e.target.checked&&!state.design.logo)toast('ارفع لوجو المحل الأول عشان الختم يبقى اللوجو.');});
+  const af=$('#'+prefix+'-logo-autofit'); if(af) af.addEventListener('change',async e=>{state.design.logoAutoFit=e.target.checked;
+    if(e.target.checked&&state.design.logo){ state.design.logo=await autoFitLogoDataUrl(state.design.logo);
+      const pv=$('#'+prefix+'-logo-preview'); if(pv) pv.innerHTML=`<img src="${state.design.logo}" alt="لوجو">`; }
+    paint(); toast(e.target.checked?'الظبط التلقائي شغال: اللوجو اتوسّط جوه الختم.':'الظبط التلقائي وقف.');});
   const wi=$('#'+prefix+'-wallet-info'); if(wi) wi.addEventListener('change',e=>{state.design.walletInfo=e.target.value;paint();});
   const wit=$('#'+prefix+'-wallet-info-text'); if(wit) wit.addEventListener('input',e=>{state.design.walletInfoText=e.target.value;if(state.design.walletInfo==='custom')paint();});
   paint();
