@@ -1,7 +1,7 @@
 // Loly Card service worker: network-first so updates arrive immediately,
 // cache only as an offline fallback for the app shell.
-const CACHE = 'loly-card-v20';
-const SHELL = ['./', 'index.html', 'assets/style.css?v=20', 'assets/app.js?v=20', 'assets/icon.svg', 'manifest.webmanifest'];
+const CACHE = 'loly-card-v21';
+const SHELL = ['./', 'index.html', 'assets/style.css?v=21', 'assets/app.js?v=21', 'assets/icon.svg', 'manifest.webmanifest'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });

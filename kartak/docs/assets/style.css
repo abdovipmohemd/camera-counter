@@ -1202,3 +1202,48 @@ nav.main{min-width:0;flex:0 1 auto}
 .lc-qr-wrap small{font-size:11.5px;font-weight:800;color:#FFE9A8}
 .dash-mini .lc-battery{width:30px;height:45px}
 @media(max-width:560px){.template-grid{grid-template-columns:1fr}.lc-batteries{gap:6px}.lc-phone-count{gap:8px}.lc-phone-count span{padding:5px 10px;font-size:13px}}
+
+/* ---------- phone-shop templates v21: blue / neon / gold ---------- */
+.template-choice.template-phone-blue{background:linear-gradient(145deg,#FFFFFF,#EAF4FF 65%,#CDE7FF);color:#0B3B7A;border-color:#9CC8F5}
+.template-choice.template-phone-blue small{color:#35679E}
+.template-choice.template-phone-neon{background:linear-gradient(145deg,#12002B,#2A0654 65%,#4C1D95);color:#F3E8FF;border-color:#7C3AED}
+.template-choice.template-phone-neon small{color:#D8B4FE}
+.template-choice.template-phone-gold{background:linear-gradient(145deg,#FFFBF0,#F7E7C3 65%,#E9C46A);color:#6B4E00;border-color:#D9B45C}
+.template-choice.template-phone-gold small{color:#8A6D2F}
+.template-batteries .lc-circle-stamp{width:34px;height:34px}
+.lc-circle-stamps{align-items:center;gap:clamp(7px,2.4vw,14px);flex-wrap:nowrap}
+.lc-circle-stamp{width:clamp(44px,11vw,62px);height:clamp(44px,11vw,62px);flex:0 1 62px;border-radius:50%;display:grid;place-items:center;border:2px dashed currentColor;opacity:.55}
+.lc-circle-stamp svg{width:72%;height:72%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.lc-circle-stamp .lc-circle-bolt{fill:currentColor;stroke:none}
+.lc-circle-stamp.on{opacity:1;border-style:solid;color:#FFFDF8;box-shadow:0 12px 26px rgba(0,0,0,.28)}
+.lc-circle-stamp.gift{transform:translateY(-4px) scale(1.07)}
+.loyal-card.template-phone-blue{background:radial-gradient(circle at 88% -8%,rgba(46,140,255,.28),transparent 44%),linear-gradient(145deg,#FFFFFF,#EAF4FF 62%,#CDE7FF);color:#0B3B7A;border-color:#9CC8F5;box-shadow:0 28px 56px rgba(11,94,215,.22)}
+.loyal-card.template-phone-blue .lc-type{background:rgba(11,94,215,.10);border-color:#9CC8F5;color:#0B5ED7}
+.loyal-card.template-phone-blue .lc-logo{background:#fff;border:1px solid #9CC8F5;color:#0B5ED7}
+.loyal-card.template-phone-blue .lc-shop,.loyal-card.template-phone-blue .lc-phone-count strong{color:#0B3B7A}
+.loyal-card.template-phone-blue .lc-reward{color:#0B5ED7}
+.loyal-card.template-phone-blue .lc-circle-stamp{color:#0B5ED7}
+.loyal-card.template-phone-blue .lc-circle-stamp.on{background:linear-gradient(145deg,#2E8CFF,#0B4FB8);border-color:#BFE0FF}
+.loyal-card.template-phone-blue .lc-phone-count span{border-color:#9CC8F5;background:#0B5ED7;color:#fff}
+.loyal-card.template-phone-blue .lc-qr-wrap small{color:#0B5ED7}
+.loyal-card.template-phone-neon{background:radial-gradient(circle at 88% -8%,rgba(168,85,247,.55),transparent 44%),radial-gradient(circle at 4% 108%,rgba(124,58,237,.4),transparent 46%),linear-gradient(145deg,#12002B,#2A0654 62%,#4C1D95);border-color:rgba(216,180,254,.6);box-shadow:0 28px 56px rgba(76,29,149,.5),inset 0 1px 0 rgba(216,180,254,.4)}
+.loyal-card.template-phone-neon .lc-type{background:rgba(124,58,237,.25);border-color:rgba(216,180,254,.6);color:#E9D5FF}
+.loyal-card.template-phone-neon .lc-logo{background:rgba(18,0,43,.72);border:1px solid rgba(216,180,254,.65);color:#C084FC;box-shadow:0 0 24px rgba(168,85,247,.55)}
+.loyal-card.template-phone-neon .lc-reward{color:#E9D5FF}
+.loyal-card.template-phone-neon .lc-circle-stamp{color:#D8B4FE}
+.loyal-card.template-phone-neon .lc-circle-stamp.on{background:linear-gradient(145deg,#3B0764,#7C3AED);border-color:#D8B4FE;box-shadow:0 0 26px rgba(168,85,247,.75)}
+.loyal-card.template-phone-neon .lc-phone-count span{border-color:rgba(216,180,254,.7);background:rgba(76,29,149,.65);color:#F3E8FF}
+.loyal-card.template-phone-neon .lc-qr-wrap small{color:#E9D5FF}
+.loyal-card.template-phone-gold{background:radial-gradient(circle at 88% -8%,rgba(233,196,106,.55),transparent 44%),linear-gradient(145deg,#FFFBF0,#F7E7C3 62%,#E9C46A);color:#6B4E00;border-color:#D9B45C;box-shadow:0 28px 56px rgba(160,110,25,.28)}
+.loyal-card.template-phone-gold .lc-type{background:rgba(201,150,46,.14);border-color:#D9B45C;color:#8A6D2F}
+.loyal-card.template-phone-gold .lc-logo{background:#FFFBF0;border:1px solid #D9B45C;color:#B97E1E}
+.loyal-card.template-phone-gold .lc-shop,.loyal-card.template-phone-gold .lc-phone-count strong{color:#6B4E00}
+.loyal-card.template-phone-gold .lc-reward{color:#8A6D2F}
+.loyal-card.template-phone-gold .lc-circle-stamp{color:#A06E19}
+.loyal-card.template-phone-gold .lc-circle-stamp.on{background:linear-gradient(145deg,#F2D492,#B97E1E);border-color:#FFF3C4}
+.loyal-card.template-phone-gold .lc-phone-count span{border-color:#D9B45C;background:linear-gradient(145deg,#F2D492,#D9A441);color:#5C4300}
+.loyal-card.template-phone-gold .lc-qr-wrap small{color:#8A6D2F}
+.dash-mini .lc-circle-stamp{width:38px;height:38px}
+@media(max-width:560px){.lc-circle-stamps{gap:6px}}
+.template-batteries .lc-circle-stamp{flex:0 0 34px}
+.template-batteries .lc-battery{flex:0 0 25px}
