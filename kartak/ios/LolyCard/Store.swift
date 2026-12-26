@@ -37,6 +37,7 @@ enum Keychain {
 @MainActor
 final class OwnerStore: ObservableObject {
     @Published var accounts: [ShopAccount] = []
+    @Published var partners: [PartnerAccount] = []
     @Published var unlocked = false
     @Published var syncMessage = ""
 
@@ -55,6 +56,7 @@ final class OwnerStore: ObservableObject {
     }
 
     private let accountsKey = "loly.accounts.v1"
+    private let partnersKey = "loly.partners.v1"
     private let ownerSaltKey = "loly.owner.salt"
     private let ownerHashKey = "loly.owner.hash"
 
@@ -66,6 +68,7 @@ final class OwnerStore: ObservableObject {
         let s = UserDefaults.standard.integer(forKey: "loly.defaultStamps")
         defaultStamps = s == 0 ? 5 : s
         loadAccounts()
+        loadPartners()
     }
 
     // MARK: Owner key
@@ -139,6 +142,78 @@ final class OwnerStore: ObservableObject {
         updateAccount(a)
         Task { await syncCreate(a, password: password) }
         return password
+    }
+
+    // MARK: Partners (الشريك/الأدمن) — stored locally on the owner's phone.
+    // A partner reaches their Android app through a LOLYP1. activation code.
+    // Editing permissions generates a NEW code; it only takes effect when the
+    // partner pastes it. Instant updates need central hosting (server sync).
+    @discardableResult
+    func createPartner(partner: String, shop: String, username: String,
+                       reward: String, stamps: Int, presetIndex: Int,
+                       perms: PartnerPerms, pin: String) -> PartnerAccount {
+        let salt = LolyCrypto.newSalt()
+        var account = PartnerAccount(
+            partner: partner, shop: shop, username: username, reward: reward,
+            stampsNeeded: min(12, max(2, stamps)), presetIndex: presetIndex,
+            perms: perms, pinSalt: salt,
+            pinHash: LolyCrypto.hashPassword(pin, salt: salt),
+            codeId: UUID().uuidString, issuedAt: Date(), createdAt: Date(),
+            lastCode: "")
+        account.lastCode = PartnerCode.make(account)
+        partners.insert(account, at: 0)
+        savePartners()
+        return account
+    }
+
+    /// Save edited partner fields/permissions and mint a fresh code
+    /// (new codeId + issuedAt). Pass newPIN to also change the PIN;
+    /// otherwise the existing PIN hash is kept, so the PIN stays the same.
+    @discardableResult
+    func regeneratePartnerCode(_ partner: PartnerAccount, newPIN: String? = nil) -> PartnerAccount {
+        var p = partner
+        if let newPIN, !newPIN.isEmpty {
+            p.pinSalt = LolyCrypto.newSalt()
+            p.pinHash = LolyCrypto.hashPassword(newPIN, salt: p.pinSalt)
+        }
+        p.codeId = UUID().uuidString
+        p.issuedAt = Date()
+        p.lastCode = PartnerCode.make(p)
+        if let i = partners.firstIndex(where: { $0.id == p.id }) {
+            partners[i] = p
+        } else {
+            partners.insert(p, at: 0)
+        }
+        savePartners()
+        return p
+    }
+
+    func deletePartner(_ partner: PartnerAccount) {
+        partners.removeAll { $0.id == partner.id }
+        savePartners()
+    }
+
+    private func loadPartners() {
+        guard let data = UserDefaults.standard.data(forKey: partnersKey),
+              let decoded = try? JSONDecoder().decode([PartnerAccount].self, from: data) else { return }
+        partners = decoded
+    }
+    private func savePartners() {
+        if let data = try? JSONEncoder().encode(partners) {
+            UserDefaults.standard.set(data, forKey: partnersKey)
+        }
+    }
+
+    func exportPartnersBackup() -> String {
+        guard let data = try? JSONEncoder().encode(partners) else { return "" }
+        return String(data: data, encoding: .utf8) ?? ""
+    }
+    func importPartnersBackup(_ text: String) -> Bool {
+        guard let data = text.data(using: .utf8),
+              let decoded = try? JSONDecoder().decode([PartnerAccount].self, from: data) else { return false }
+        partners = decoded
+        savePartners()
+        return true
     }
 
     // MARK: Persistence

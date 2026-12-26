@@ -245,15 +245,121 @@ extension Color {
     }
 }
 
-// MARK: - Theme (Loly Card v6 identity: warm cream, warm ink, cherry, amber)
+// MARK: - Theme (Loly Card 1.2 identity: luxurious dark, gold, cream)
+// `cream` is the app background (near-black warm), `paper` stays the light
+// cream used for text on dark and the logo mark, `ink` is dark text on cream.
 enum Theme {
-    static let cream = Color(hex: "#FAF5EC")
-    static let paper = Color(hex: "#FFFDF8")
-    static let ink = Color(hex: "#191410")
-    static let cherry = Color(hex: "#D92B3F")
+    static let cream = Color(hex: "#120E09")
+    static let paper = Color(hex: "#FBF3E2")
+    static let ink = Color(hex: "#211810")
+    static let cherry = Color(hex: "#F0566B")
     static let cherryDark = Color(hex: "#B01E30")
-    static let amber = Color(hex: "#E9A13B")
-    static let muted = Color(hex: "#6E6259")
-    static let line = Color(hex: "#E8DDD0")
-    static let green = Color(hex: "#1E9E74")
+    static let amber = Color(hex: "#D9A441")
+    static let muted = Color(hex: "#B8A586")
+    static let line = Color(hex: "#3D3222")
+    static let green = Color(hex: "#2FBF8F")
+    // Luxury dark/gold additions
+    static let gold = Color(hex: "#D9A441")
+    static let goldBright = Color(hex: "#F0D08A")
+    static let surface = Color(hex: "#1D1710")
+    static let surface2 = Color(hex: "#2A2115")
+    static let creamText = Color(hex: "#FBF3E2")
+    static let bgTop = Color(hex: "#1A130B")
+    static let bgBottom = Color(hex: "#0C0906")
+}
+
+// MARK: - Partner / admin account (owner-issued, for the Android partner app)
+struct PartnerPerms: Codable, Hashable {
+    var editCard: Bool = false
+    var addCustomer: Bool = true
+    var scanStamp: Bool = true
+    var notifications: Bool = false
+    var reports: Bool = false
+
+    var enabledCount: Int {
+        [editCard, addCustomer, scanStamp, notifications, reports].filter { $0 }.count
+    }
+    /// Arabic summary lines, e.g. "✓ سكان وختم" / "✗ تقارير"
+    var summaryLines: [String] {
+        [
+            (editCard, "تعديل شكل الكارت"),
+            (addCustomer, "إضافة عميل"),
+            (scanStamp, "سكان وختم"),
+            (notifications, "إشعارات"),
+            (reports, "تقارير"),
+        ].map { ($0.0 ? "✓ " : "✗ ") + $0.1 }
+    }
+    var payload: [String: Any] {
+        [
+            "editCard": editCard,
+            "addCustomer": addCustomer,
+            "scanStamp": scanStamp,
+            "notifications": notifications,
+            "reports": reports,
+        ]
+    }
+}
+
+struct PartnerAccount: Identifiable, Codable, Hashable {
+    var id: String = UUID().uuidString
+    var partner: String
+    var shop: String
+    /// Linked shop account username, or "" when the shop name is free text.
+    var username: String
+    var reward: String
+    var stampsNeeded: Int
+    var presetIndex: Int
+    var perms: PartnerPerms
+    var pinSalt: String
+    var pinHash: String
+    var codeId: String
+    var issuedAt: Date
+    var createdAt: Date
+    /// Last generated activation code, kept so the owner can re-copy/share it.
+    var lastCode: String
+
+    var preset: Preset { lolyPresets[min(max(presetIndex, 0), lolyPresets.count - 1)] }
+}
+
+// MARK: - Partner activation code: "LOLYP1." + base64url(JSON)
+// Unified format the Android partner app reads. pinHash = sha256(pinSalt + ":" + pin)
+// via LolyCrypto.hashPassword, same as shop passwords. The plain PIN is never stored.
+enum PartnerCode {
+    static func make(_ partner: PartnerAccount) -> String {
+        let formatter = ISO8601DateFormatter()
+        let payload: [String: Any] = [
+            "v": 1,
+            "kind": "partner",
+            "partner": partner.partner,
+            "shop": partner.shop,
+            "username": partner.username,
+            "reward": partner.reward,
+            "stampsNeeded": partner.stampsNeeded,
+            "presetIndex": partner.presetIndex,
+            "perms": partner.perms.payload,
+            "pinSalt": partner.pinSalt,
+            "pinHash": partner.pinHash,
+            "codeId": partner.codeId,
+            "issuedAt": formatter.string(from: partner.issuedAt),
+        ]
+        let data = (try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])) ?? Data()
+        return "LOLYP1." + LolyCrypto.base64URL(data)
+    }
+
+    /// Message to send the partner. Pass the plain PIN only right after
+    /// creating / changing it; otherwise the message says it is unchanged.
+    static func message(partner: PartnerAccount, code: String, pin: String?) -> String {
+        let pinLine = pin.map { "الـPIN بتاعك: \($0)" }
+            ?? "الـPIN بتاعك زي ما هو من غير تغيير."
+        return """
+        أهلًا \(partner.partner) 👋
+        اتعملك حساب شريك/أدمن على Loly Card لمحل \(partner.shop).
+        صلاحياتك:
+        \(partner.perms.summaryLines.joined(separator: "\n"))
+        افتح تطبيق Loly Card على الأندرويد، والصق كود التفعيل ده في خانة «كود الشريك»:
+        \(code)
+        \(pinLine)
+        بعد اللصق هيطلب منك الـPIN، اكتبه وهيفتح حسابك على طول.
+        """
+    }
 }

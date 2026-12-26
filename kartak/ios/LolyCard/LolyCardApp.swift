@@ -9,7 +9,7 @@ struct LolyCardApp: App {
             RootView()
                 .environmentObject(store)
                 .environment(\.layoutDirection, .rightToLeft)
-                .preferredColorScheme(.light)
+                .preferredColorScheme(.dark)
         }
     }
 }
