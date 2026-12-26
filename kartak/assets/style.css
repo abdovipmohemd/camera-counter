@@ -1284,3 +1284,8 @@ nav.main{min-width:0;flex:0 1 auto}
 .loyal-card.template-coffee-cream .lc-circle-stamp.on{background:linear-gradient(145deg,#FFF6E8,#D9B98C);border-color:#FFFDF8;color:#3B2416}
 .lc-circle-stamp,.lc-logo-stamp.circle-shape{flex:1 1 0;min-width:0;max-width:62px;aspect-ratio:1;height:auto}
 .lc-logo-stamp.battery-shape{flex:0 1 52px}
+
+/* v25 — plan update link box in owner panel */
+.plan-update-box{margin:16px 0}
+.plan-update-box label{margin-top:12px}
+.plan-update-box .row{flex-wrap:wrap}

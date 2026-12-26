@@ -75,7 +75,8 @@ function normalizeAccount(user) {
     user.programs = [{ id: 'main', name: 'برنامج الولاء', reward: user.reward || 'هدية',
       stampsNeeded: user.stampsNeeded || 5, design: { ...user.design } }];
   }
-  user.programs = user.programs.slice(0, Math.max(1, planLimits(user).programs)).map((p, i) => ({
+  /* البرامج والفروع الموجودة ما تتمسحش لو الباقة نزلت؛ الحد بيمنع إضافة جديد بس. */
+  user.programs = user.programs.slice(0, 10).map((p, i) => ({
     id: String(p.id || ('program-' + (i + 1))), name: String(p.name || ('برنامج ' + (i + 1))),
     reward: String(p.reward || user.reward || 'هدية'),
     stampsNeeded: Math.min(12, Math.max(2, Number(p.stampsNeeded) || 5)),
@@ -88,7 +89,7 @@ function normalizeAccount(user) {
     user.branches = [{ id: 'branch-1', name: 'الفرع الرئيسي', address: user.settings.address || '',
       lat: user.settings.lat || '', lng: user.settings.lng || '', nearMsg: user.settings.nearMsg || '' }];
   }
-  user.branches = user.branches.slice(0, Math.max(1, planLimits(user).branches)).map((b, i) => ({
+  user.branches = user.branches.slice(0, 10).map((b, i) => ({
     id: String(b.id || ('branch-' + (i + 1))), name: String(b.name || ('فرع ' + (i + 1))),
     address: String(b.address || ''), lat: String(b.lat || ''), lng: String(b.lng || ''),
     nearMsg: String(b.nearMsg || user.settings.nearMsg || '') }));
@@ -215,18 +216,38 @@ function b64urlEncode(obj) {
 }
 function b64urlDecode(str) {
   let t = String(str || '').trim();
-  const m = t.match(/#\/activate\/([A-Za-z0-9_-]+)/); if (m) t = m[1];
+  const m = t.match(/#\/(?:activate|plan|join)\/([A-Za-z0-9_-]+)/); if (m) t = m[1];
   t = t.replace(/-/g, '+').replace(/_/g, '/');
   while (t.length % 4) t += '=';
   return JSON.parse(decodeURIComponent(escape(atob(t))));
 }
 function activationLink(user) {
   normalizeAccount(user);
-  const payload = { v: 2, username: user.username, shop: user.shop, plan: user.plan,
+  const payload = { v: 2, iat: Date.now(), username: user.username, shop: user.shop, plan: user.plan,
     reward: user.reward, stampsNeeded: user.stampsNeeded, design: user.design,
     programs: user.programs, activeProgramId: user.activeProgramId, branches: user.branches,
     salt: user.salt, passwordHash: user.passwordHash };
   return location.origin + location.pathname + '#/activate/' + b64urlEncode(payload);
+}
+/* لينك تحديث الباقة (v25): الباقة محفوظة في localStorage على جهاز العميل،
+   فتغييرها عند المالك ما يوصلش لوحده لحد الاستضافة المركزية. اللينك ده
+   بيحدّث الباقة بس: ما بيحملش باسورد ولا تصميم، وموقّع بإثبات مربوط
+   بهاش باسورد الحساب المحفوظ على جهاز العميل، فتعديل الباقة في اللينك
+   أو تزويره من حد ما يعرفش الهاش بيترفض. العميل يفتحه مرة واحدة على
+   نفس المتصفح اللي فعّل عليه حسابه فتتحدث حدوده فورًا وبياناته زي ما هي. */
+async function planProof(user, plan, iat) {
+  return sha256('loly-plan-v1:' + (user.passwordHash || '') + ':' + user.username + ':' + plan + ':' + iat);
+}
+async function planUpdateLink(user) {
+  const iat = Date.now();
+  const payload = { v: 1, kind: 'plan', username: user.username, shop: user.shop,
+    plan: user.plan, iat, proof: await planProof(user, user.plan, iat) };
+  return location.origin + location.pathname + '#/plan/' + b64urlEncode(payload);
+}
+function planLimitsText(user) {
+  const l = planLimits(user);
+  return 'حتى ' + l.customers + ' عميل · ' + l.programs + ' برنامج · ' + l.branches +
+    ' فرع · ' + l.notifications + ' إشعار شهريًا';
 }
 /* لينك انضمام العميل من QR الكاونتر: بيحمل بيانات عرض المحل بس
    (اسم، مكافأة، أختام، ألوان، واتساب المحل) من غير أي سر.
@@ -1089,11 +1110,11 @@ function loginView() {
         <button class="btn full" type="submit" id="login-submit" style="margin-top:22px">دخول لوحة التحكم ←</button>
         <p class="field-hint center">${icon('lock')} حسابك خاص بمحلك، وعملاؤك وكروتك مش بيظهروا لأي محل تاني.</p>
       </form>
-      <div class="demo-box"><strong>أول مرة تدخل من الجهاز ده؟</strong> اليوزر والباسورد لوحدهم مش كفاية: لازم تفعّل الحساب على المتصفح ده الأول. الصق لينك التفعيل اللي جالك من إدارة Loly Card هنا وهنفعّله وندخّلك على طول:
+      <div class="demo-box"><strong>أول مرة تدخل من الجهاز ده؟</strong> اليوزر والباسورد لوحدهم مش كفاية: لازم تفعّل الحساب على المتصفح ده الأول. الصق لينك التفعيل اللي جالك من إدارة Loly Card هنا وهنفعّله وندخّلك على طول (ولو حسابك متفعل أصلًا وجالك لينك تحديث باقة، الصقه هنا برضو):
         <form id="activate-paste-form" style="margin-top:10px">
-          <input name="link" required dir="ltr" style="text-align:left" placeholder="الصق لينك التفعيل هنا">
+          <input name="link" required dir="ltr" style="text-align:left" placeholder="الصق لينك التفعيل أو تحديث الباقة هنا">
           <p class="error" id="activate-paste-error" hidden></p>
-          <button class="btn full" type="submit" style="margin-top:10px">فعّل حسابي وادخل ←</button>
+          <button class="btn full" type="submit" style="margin-top:10px">فعّل / حدّث حسابي وادخل ←</button>
         </form></div>
     </div>
   </section>`;
@@ -1963,7 +1984,7 @@ function renderDashBody(db, user) {
 
       <div class="panel"><h3>${icon('gift')} باقتك الحالية</h3>
         <p>${planBadge(user)}</p>
-        <p class="sub">العملاء ${mine().length}/${planLimits(user).customers} · البرامج ${user.programs.length}/${planLimits(user).programs} · الفروع ${user.branches.length}/${planLimits(user).branches} · الإشعارات ${notificationUsage(user)}/${planLimits(user).notifications} الشهر ده. تغيير الباقة من إدارة Loly Card، وبعدها افتح لينك التفعيل الجديد.</p>
+        <p class="sub">العملاء ${mine().length}/${planLimits(user).customers} · البرامج ${user.programs.length}/${planLimits(user).programs} · الفروع ${user.branches.length}/${planLimits(user).branches} · الإشعارات ${notificationUsage(user)}/${planLimits(user).notifications} الشهر ده. تغيير الباقة من إدارة Loly Card، وبعدها افتح لينك تحديث الباقة اللي الإدارة تبعتهولك مرة واحدة على المتصفح ده وهتتحدث حدودك فورًا من غير ما يضيع أي عميل أو ختم.</p>
         ${waLink(siteConfig().whatsapp,'أهلًا، عايز أرقّي باقة محل '+user.shop+' في Loly Card.') ? `<a class="btn" target="_blank" rel="noopener" href="${waLink(siteConfig().whatsapp,'أهلًا، عايز أرقّي باقة محل '+user.shop+' في Loly Card.')}">${icon('message')} اطلب ترقية واتساب</a>` : ''}
       </div>
       <div class="panel"><h3>${icon('pin')} فروع المحل</h3>
@@ -2274,8 +2295,8 @@ function ownerView(db) {
         <label class="owner-plan-label">الباقة<select data-owner-plan="${esc(u.username)}">${PLANS.map(pl=>`<option value="${pl.id}" ${pl.id===u.plan?'selected':''}>${pl.name} — ${siteConfig().prices[pl.id]} جنيه/شهر</option>`).join('')}</select></label></div>
       <span class="owner-status ${u.active ? 'on' : 'off'}">${u.active ? 'شغال' : 'موقوف'}</span>
       <div class="owner-actions">
-        <button class="btn small ghost" data-owner-link="${esc(u.username)}">لينك تفعيل جديد</button>
-        <button class="btn small ghost" data-owner-pass="${esc(u.username)}">باسورد جديد</button>
+        <button class="btn small" data-owner-planlink="${esc(u.username)}">لينك تحديث باقة</button>
+        <button class="btn small ghost" data-owner-link="${esc(u.username)}">باسورد جديد + لينك تفعيل</button>
         <button class="btn small ghost" data-owner-toggle="${esc(u.username)}">${u.active ? 'إيقاف' : 'تشغيل'}</button>
         <button class="btn small ghost danger" data-owner-del="${esc(u.username)}">حذف</button>
       </div></div>`;
@@ -2309,6 +2330,8 @@ function ownerView(db) {
     </div>
     <div class="panel owner-panel">
       <h3>${icon('users')} حسابات المحلات</h3>
+      <p class="sub">تغيير باقة أي حساب من هنا بيتحفظ عندك، وبيطلعلك على طول «لينك تحديث باقة» برسالة جاهزة تبعتها للعميل. <strong>التحديث مش هيوصل تلقائيًا:</strong> هيتفعّل في حساب العميل أول ما يفتح اللينك مرة واحدة على نفس المتصفح اللي فعّل عليه حسابه، وعملاؤه وأختامه وتصميمه وباسورده زي ما هما. التحديث الفوري التلقائي من غير لينك محتاج الاستضافة المركزية.</p>
+      <div id="owner-plan-update"></div>
       ${rows || '<p class="sub">لسه مفيش حسابات. اطلع أول حساب من فوق.</p>'}
     </div>
     <div class="panel owner-panel">
@@ -2332,7 +2355,7 @@ function ownerView(db) {
         <button class="btn small" type="submit">غيّر المفتاح</button>
         <button class="btn small ghost" type="button" id="owner-lock">اقفل اللوحة</button>
       </form>
-      <p class="field-hint">بصراحة: نسخة GitHub Pages بياناتها على الجهاز ده، ولينك التفعيل بينقل الحساب لتليفون العميل. الإيقاف والحذف من هنا بيأثروا على نسخة الجهاز ده؛ التحكم المركزي الفوري على كل الأجهزة بيشتغل لما السيرفر والبوت يتنشروا على استضافة دائمة.</p>
+      <p class="field-hint">بصراحة: نسخة GitHub Pages بياناتها على الجهاز ده، ولينك التفعيل بينقل الحساب لتليفون العميل. الإيقاف والحذف من هنا بيأثروا على نسخة الجهاز ده، وتغيير الباقة يوصل للعميل بلينك تحديث الباقة لما يفتحه؛ التحكم المركزي الفوري على كل الأجهزة بيشتغل لما السيرفر والبوت يتنشروا على استضافة دائمة.</p>
     </div>`);
 }
 function showActivation(db, user, password) {
@@ -2353,6 +2376,32 @@ function showActivation(db, user, password) {
     catch { toast('النسخ اترفض من المتصفح، انسخ اللينك يدويًا.'); }
   };
   box?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+async function showPlanUpdate(user) {
+  const box = $('#owner-plan-update'); if (!box) return;
+  if (!user.passwordHash) {
+    box.innerHTML = `<div class="demo-box owner-created"><strong>حساب ${esc(user.shop)} محتاج لينك تفعيل الأول</strong>
+      <p>الحساب ده ما عندوش باسورد مشفّر محفوظ، فلينك تحديث الباقة مش هيتأكد منه على جهاز العميل. اعمل «باسورد جديد + لينك تفعيل» وابعتله الرسالة، وبعدها لينك تحديث الباقة هيشتغل.</p></div>`;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' }); return;
+  }
+  const link = await planUpdateLink(user);
+  const msg = 'أهلًا ' + user.shop + ' 👋\nباقتك في Loly Card بقت الباقة ' + planOf(user).name +
+    ' (' + siteConfig().prices[user.plan] + ' جنيه/شهر): ' + planLimitsText(user) +
+    '.\nافتح لينك تحديث الباقة ده مرة واحدة على نفس المتصفح اللي فعّلت عليه حسابك، وهتتحدث باقتك فورًا من غير ما يضيع أي عميل أو ختم أو تصميم، وباسوردك زي ما هو:\n' + link;
+  box.innerHTML = `<div class="demo-box owner-created plan-update-box">
+    <strong>لينك تحديث باقة ${esc(user.shop)} جاهز — الباقة ${planOf(user).name} ✓</strong>
+    <p>ابعت اللينك ده للعميل. <strong>التحديث مش هيوصل تلقائيًا:</strong> هيتفعّل في حسابه أول ما يفتح اللينك مرة واحدة على نفس المتصفح اللي فعّل عليه حسابه، وعملاؤه وأختامه وتصميمه وباسورده زي ما هما. التحديث الفوري التلقائي من غير لينك محتاج الاستضافة المركزية.</p>
+    <label>لينك تحديث الباقة<input readonly dir="ltr" style="text-align:left" value="${esc(link)}" onclick="this.select()"></label>
+    <div class="row wrap" style="margin-top:12px">
+      <button class="btn small" id="owner-plan-copy" type="button">انسخ الرسالة كاملة</button>
+      <a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">ابعت واتساب</a>
+    </div></div>`;
+  const copy = $('#owner-plan-copy');
+  if (copy) copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(msg); toast('اتنسخت رسالة تحديث الباقة، الصقها للعميل.'); }
+    catch { toast('النسخ اترفض من المتصفح، انسخ اللينك يدويًا.'); }
+  };
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function bindOwner(db) {
   const err = m => { const e = $('#owner-error'); if (e) { e.textContent = m; e.hidden = false; } };
@@ -2387,13 +2436,19 @@ function bindOwner(db) {
     render(); showActivation(db, db.users.find(u => u.username === username), String(f.get('password')));
     toast('اتعمل حساب ' + user.shop);
   });
-  $$('[data-owner-plan]').forEach(sel => sel.onchange = () => {
+  $$('[data-owner-plan]').forEach(sel => sel.onchange = async () => {
     const u = db.users.find(x => x.username === sel.dataset.ownerPlan); if (!u) return;
     u.plan = PLAN_BY_ID[sel.value] ? sel.value : 'starter';
     normalizeAccount(u);
     logEvent(db, u.username, 'owner-plan', 'تغيير باقة الحساب إلى ' + planOf(u).name);
     save(db); render();
-    toast('باقة ' + u.shop + ' بقت ' + planOf(u).name + '. ابعتله لينك تفعيل جديد عشان توصله على تليفونه.');
+    const fresh = load().users.find(x => x.username === u.username) || u;
+    await showPlanUpdate(fresh);
+    toast('باقة ' + u.shop + ' بقت ' + planOf(u).name + ' عندك. ابعتله لينك تحديث الباقة اللي طلعلك عشان توصله.');
+  });
+  $$('[data-owner-planlink]').forEach(b => b.onclick = async () => {
+    const u = db.users.find(x => x.username === b.dataset.ownerPlanlink); if (!u) return;
+    await showPlanUpdate(u);
   });
   $$('[data-owner-toggle]').forEach(b => b.onclick = () => {
     const u = db.users.find(x => x.username === b.dataset.ownerToggle); if (!u) return;
@@ -2424,7 +2479,6 @@ function bindOwner(db) {
     showActivation(db, db.users.find(x => x.username === username), pw);
     toast(withLink ? 'اتعمل لينك تفعيل جديد بباسورد جديد لـ ' + u.shop : 'اتغيّر باسورد ' + u.shop);
   };
-  $$('[data-owner-pass]').forEach(b => b.onclick = () => resetPass(b.dataset.ownerPass, false));
   $$('[data-owner-link]').forEach(b => b.onclick = () => resetPass(b.dataset.ownerLink, true));
   $('#owner-site-form')?.addEventListener('submit', e => {
     e.preventDefault(); const f = new FormData(e.target);
@@ -2454,25 +2508,87 @@ function activateView(payloadStr, db) {
   }
   payload.username = String(payload.username).trim().toLowerCase();
   const existing = db.users.find(u => u.username.toLowerCase() === payload.username);
-  const user = { username: payload.username, shop: payload.shop || payload.username,
-    plan: PLAN_BY_ID[payload.plan] ? payload.plan : (existing?.plan || 'starter'),
-    reward: payload.reward || 'هدية', stampsNeeded: payload.stampsNeeded || 5,
-    design: { ...defaultDesign(), ...(payload.design || {}) },
-    programs: Array.isArray(payload.programs) ? payload.programs : existing?.programs,
-    activeProgramId: payload.activeProgramId || existing?.activeProgramId,
-    branches: Array.isArray(payload.branches) ? payload.branches : existing?.branches,
-    usage: existing?.usage,
-    salt: payload.salt, passwordHash: payload.passwordHash, active: true, createdBy: 'owner',
-    settings: existing?.settings };
+  const iat = Number(payload.iat) || 0;
+  if (existing && iat && existing.planIssuedAt && iat < existing.planIssuedAt) {
+    return `${authTop()}<section class="owner-wrap"><div class="panel owner-panel center">
+      ${logoMark('brand-mark')}<h3 style="margin-top:14px">اللينك ده قديم</h3>
+      <p class="sub">لينك التفعيل ده أقدم من آخر تحديث لباقة ${esc(existing.shop)}، فما غيّرناش حاجة عشان باقتك وباسوردك الحاليين ما يرجعوش لورا. باقتك الحالية ${planOf(existing).name}. لو محتاج تحديث، اطلب لينك تحديث باقة جديد من إدارة Loly Card.</p>
+      <p>${planBadge(existing)}</p>
+      <a class="btn full" href="#/login" style="margin-top:16px">روح لتسجيل الدخول ←</a></div></section>`;
+  }
+  const isUpdate = !!existing;
+  const user = isUpdate
+    ? { ...existing,
+        plan: PLAN_BY_ID[payload.plan] ? payload.plan : existing.plan,
+        salt: payload.salt, passwordHash: payload.passwordHash,
+        planIssuedAt: Math.max(existing.planIssuedAt || 0, iat) }
+    : { username: payload.username, shop: payload.shop || payload.username,
+        plan: PLAN_BY_ID[payload.plan] ? payload.plan : 'starter',
+        reward: payload.reward || 'هدية', stampsNeeded: payload.stampsNeeded || 5,
+        design: { ...defaultDesign(), ...(payload.design || {}) },
+        programs: Array.isArray(payload.programs) ? payload.programs : undefined,
+        activeProgramId: payload.activeProgramId,
+        branches: Array.isArray(payload.branches) ? payload.branches : undefined,
+        salt: payload.salt, passwordHash: payload.passwordHash, active: true, createdBy: 'owner',
+        planIssuedAt: iat };
   normalizeAccount(user);
   if (existing) Object.assign(existing, user); else db.users.push(user);
-  logEvent(db, user.username, 'activate', 'تفعيل الحساب من لينك المالك'); save(db);
-  setSession(user.username, true);
+  logEvent(db, user.username, isUpdate ? 'activate-update' : 'activate',
+    isUpdate ? 'تحديث الحساب والباقة من لينك تفعيل جديد' : 'تفعيل الحساب من لينك المالك'); save(db);
+  if (user.active !== false) setSession(user.username, true);
   return `${authTop()}<section class="owner-wrap"><div class="panel owner-panel center">
-    ${logoMark('brand-mark')}<h3 style="margin-top:14px">اتفعّل حساب ${esc(user.shop)} ✓</h3>
-    <p class="sub">دخلناك على حسابك على طول. بعد كده هتدخل باليوزر والباسورد عادي من نفس المتصفح ده.</p>
+    ${logoMark('brand-mark')}<h3 style="margin-top:14px">${isUpdate ? 'اتحدّث حساب' : 'اتفعّل حساب'} ${esc(user.shop)} ✓</h3>
+    <p class="sub">${isUpdate
+      ? 'باقتك بقت ' + planOf(user).name + ' (' + planLimitsText(user) + ')، وعملاؤك وأختامهم وتصميمك زي ما هما مفيش حاجة اتمسحت. الباسورد اللي في رسالة التفعيل هو اللي هتدخل بيه بعد كده.'
+      : 'دخلناك على حسابك على طول. بعد كده هتدخل باليوزر والباسورد عادي من نفس المتصفح ده.'}</p>
     <p>اليوزر: <code dir="ltr">${esc(user.username)}</code> · ${planBadge(user)}</p>
-    <a class="btn full" href="#/dashboard" style="margin-top:16px">ادخل لوحة التحكم ←</a></div></section>`;
+    ${user.active === false ? '<p class="error">حسابك موقوف حاليًا من الإدارة، كلّم إدارة Loly Card.</p>' : ''}
+    <a class="btn full" href="#/${user.active === false ? 'login' : 'dashboard'}" style="margin-top:16px">${user.active === false ? 'روح لتسجيل الدخول ←' : 'ادخل لوحة التحكم ←'}</a></div></section>`;
+}
+/* فتح لينك تحديث الباقة على جهاز العميل: بيغيّر الباقة وحدودها بس،
+   من غير ما يلمس الباسورد أو العملاء أو الأختام أو التصميم. */
+async function planUpdateView(payloadStr, db) {
+  let payload = null;
+  try { payload = b64urlDecode(payloadStr); } catch { payload = null; }
+  const shell = inner => `${authTop()}<section class="owner-wrap"><div class="panel owner-panel center">${inner}</div></section>`;
+  if (!payload || payload.kind !== 'plan' || !payload.username || !PLAN_BY_ID[payload.plan]) {
+    return shell(`<h3>لينك تحديث الباقة مش سليم</h3><p class="sub">اطلب لينك تحديث باقة جديد من إدارة Loly Card.</p>
+      <a class="btn full" href="#/login" style="margin-top:16px">روح لتسجيل الدخول ←</a>`);
+  }
+  const username = String(payload.username).trim().toLowerCase();
+  const existing = db.users.find(u => u.username.toLowerCase() === username);
+  if (!existing) {
+    return shell(`<h3>الحساب لسه مش متفعل على المتصفح ده</h3>
+      <p class="sub">لينك تحديث الباقة بيحدّث حساب متفعل أصلًا على نفس المتصفح. فعّل حسابك الأول بلينك التفعيل اللي جالك من إدارة Loly Card على المتصفح ده، وبعدين افتح لينك تحديث الباقة تاني.</p>
+      <a class="btn full" href="#/login" style="margin-top:16px">روح لتسجيل الدخول والتفعيل ←</a>`);
+  }
+  const iat = Number(payload.iat) || 0;
+  const proofOk = !!existing.passwordHash && payload.proof === await planProof(existing, payload.plan, iat);
+  if (!proofOk) {
+    return shell(`<h3>لينك تحديث الباقة مش سليم</h3>
+      <p class="sub">اللينك ده مش مطابق لحساب ${esc(existing.shop)} على الجهاز ده، فما غيّرناش حاجة. اطلب لينك تحديث باقة جديد من إدارة Loly Card، ومتفتحش لينكات باقة من حد غير الإدارة.</p>
+      <p>${planBadge(existing)}</p>
+      <a class="btn full" href="#/login" style="margin-top:16px">روح لتسجيل الدخول ←</a>`);
+  }
+  if (existing.planIssuedAt && iat < existing.planIssuedAt && payload.plan !== existing.plan) {
+    return shell(`${logoMark('brand-mark')}<h3 style="margin-top:14px">اللينك ده قديم</h3>
+      <p class="sub">في تحديث باقة أحدث اتطبق على حساب ${esc(existing.shop)} قبل كده، فما رجعناش باقتك لورا. باقتك الحالية ${planOf(existing).name} (${planLimitsText(existing)}).</p>
+      <p>${planBadge(existing)}</p>
+      <a class="btn full" href="#/login" style="margin-top:16px">روح لتسجيل الدخول ←</a>`);
+  }
+  existing.plan = payload.plan;
+  existing.planIssuedAt = Math.max(existing.planIssuedAt || 0, iat);
+  normalizeAccount(existing);
+  logEvent(db, existing.username, 'plan-update', 'تحديث الباقة إلى ' + planOf(existing).name + ' من لينك المالك');
+  save(db);
+  if (existing.active !== false && (!session() || session() === existing.username)) setSession(existing.username, true);
+  const mine = db.customers.filter(c => c.owner === existing.username).length;
+  const loggedIn = session() === existing.username;
+  return shell(`${logoMark('brand-mark')}<h3 style="margin-top:14px">باقتك بقت ${planOf(existing).name} ✓</h3>
+    <p>${planBadge(existing)}</p>
+    <p class="sub">${planLimitsText(existing)}. عملاؤك (${mine}) وأختامهم وتصميمك وباسوردك زي ما هما، مفيش حاجة اتمسحت.</p>
+    ${existing.active === false ? '<p class="error">حسابك موقوف حاليًا من الإدارة، كلّم إدارة Loly Card.</p>' : ''}
+    <a class="btn full" href="#/${loggedIn ? 'dashboard' : 'login'}" style="margin-top:16px">${loggedIn ? 'ادخل لوحة التحكم ←' : 'سجّل دخول ←'}</a>`);
 }
 
 /* ---------- router ---------- */
@@ -2490,7 +2606,7 @@ function render() {
   const route = (location.hash || '#/').replace('#', '') || '/';
   const db = load(); const user = currentUser(db);
   activeUsername = user ? user.username : '';
-  const standalone = route === '/login' || route === '/owner' || route.startsWith('/activate/') || route.startsWith('/join/');
+  const standalone = route === '/login' || route === '/owner' || route.startsWith('/activate/') || route.startsWith('/plan/') || route.startsWith('/join/');
   document.body.classList.toggle('auth-page', standalone);
   if (standalone) { $('#topbar').innerHTML = ''; $('#site-footer').innerHTML = ''; }
   else renderChrome(user);
@@ -2505,6 +2621,15 @@ function render() {
 
   if (route.startsWith('/activate/')) {
     app.innerHTML = activateView(route.slice('/activate/'.length), db); return;
+  }
+
+  if (route.startsWith('/plan/')) {
+    const payload = route.slice('/plan/'.length);
+    app.innerHTML = `${authTop()}<section class="owner-wrap"><div class="panel owner-panel center"><p class="sub">بنحدّث باقتك…</p></div></section>`;
+    planUpdateView(payload, db).then(html => {
+      if (((location.hash || '#/').replace('#', '') || '/') === route) app.innerHTML = html;
+    });
+    return;
   }
 
   if (route.startsWith('/join/')) {
@@ -2544,11 +2669,13 @@ function render() {
     $('#activate-paste-form')?.addEventListener('submit', e => {
       e.preventDefault();
       const raw = String(new FormData(e.target).get('link') || '').trim();
+      const planMatch = raw.match(/#\/plan\/([A-Za-z0-9_-]+)/);
+      if (planMatch) { location.hash = '#/plan/' + planMatch[1]; return; }
       let payload = null;
       try { payload = b64urlDecode(raw); } catch { payload = null; }
       if (!payload || !payload.username || !payload.passwordHash) {
         const er = $('#activate-paste-error');
-        er.textContent = 'اللينك ده مش سليم. انسخ لينك التفعيل كامل زي ما وصلك والصقه هنا.';
+        er.textContent = 'اللينك ده مش سليم. انسخ لينك التفعيل أو تحديث الباقة كامل زي ما وصلك والصقه هنا.';
         er.hidden = false; return; }
       const m = raw.match(/#\/activate\/([A-Za-z0-9_-]+)/);
       location.hash = '#/activate/' + (m ? m[1] : raw);
