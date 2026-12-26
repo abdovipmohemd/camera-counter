@@ -1167,3 +1167,38 @@ nav.main{min-width:0;flex:0 1 auto}
 .plan-account-badge.tier-gold{background:#fff0b8;color:#6b4e00}
 .owner-plan-label{margin-top:10px;max-width:320px}
 .owner-row-main .owner-plan-label select{margin-top:4px}
+
+/* ---------- phone-shop loyalty template (v20) ---------- */
+.template-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:11px}
+.template-choice{text-align:start;border:1.5px solid var(--line);background:var(--paper);border-radius:17px;padding:14px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:4px;min-width:0}
+.template-choice strong{font-size:15.5px}.template-choice small{color:var(--muted);line-height:1.55}
+.template-choice.on{border-color:#B01E30;box-shadow:0 0 0 3px rgba(176,30,48,.14)}
+.template-choice.template-phone{background:linear-gradient(145deg,#11100E,#2A1710 68%,#8A1408);color:#FFFDF8;border-color:#5C4632}
+.template-choice.template-phone small{color:#E9D8B8}
+.template-seals{color:#B97E1E;font-size:20px;letter-spacing:5px;margin-top:5px}
+.template-batteries{display:flex;gap:7px;margin-top:7px}
+.template-batteries .lc-battery{width:25px;height:38px}
+.loyal-card.template-phone{background:radial-gradient(circle at 88% -8%,rgba(217,43,63,.55),transparent 42%),radial-gradient(circle at 4% 108%,rgba(233,161,59,.34),transparent 44%),linear-gradient(145deg,#0B0A09,#1B1712 62%,#4A0D12);border-color:rgba(246,212,146,.55);box-shadow:0 28px 56px rgba(0,0,0,.42),inset 0 1px 0 rgba(246,212,146,.35)}
+.loyal-card.template-phone .lc-type{background:rgba(233,161,59,.16);border-color:rgba(246,212,146,.5);color:#FFE9A8}
+.loyal-card.template-phone .lc-logo{background:rgba(17,16,14,.72);border:1px solid rgba(246,212,146,.55);color:#E9A13B;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),0 10px 22px rgba(0,0,0,.35)}
+.phone-brand-mark{width:42px;height:38px}
+.loyal-card.template-phone .lc-shop{color:#FFFDF8}
+.loyal-card.template-phone .lc-reward{color:#FFE9A8}
+.lc-batteries{align-items:flex-end;gap:clamp(7px,2.4vw,14px);flex-wrap:nowrap}
+.lc-battery{width:clamp(34px,9vw,52px);height:clamp(52px,13vw,76px);flex:0 1 52px;display:block;filter:drop-shadow(0 9px 16px rgba(0,0,0,.38))}
+.lc-battery svg{width:100%;height:100%;overflow:visible}
+.lc-battery rect:first-child{fill:rgba(0,0,0,.42);stroke:rgba(255,253,248,.82);stroke-width:2.4;stroke-dasharray:5 4}
+.lc-battery path:first-of-type{fill:rgba(255,253,248,.75)}
+.lc-battery .lc-battery-bolt{fill:transparent}
+.lc-battery.on rect:first-child{fill:transparent;stroke:#F6D492;stroke-dasharray:none}
+.lc-battery.on{background:linear-gradient(180deg,#FFE9A8,#E9A13B 52%,#B01E30);border-radius:11px}
+.lc-battery.on svg{position:relative;z-index:1}
+.lc-battery.on .lc-battery-bolt{fill:#FFFDF8}
+.lc-battery.gift{background:linear-gradient(180deg,#FFF3C4,#F2B93B 48%,#D92B3F);transform:translateY(-4px) scale(1.06)}
+.lc-phone-count{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:15px;text-align:center}
+.lc-phone-count strong{font-size:clamp(24px,6vw,34px);line-height:1;color:#FFFDF8}
+.lc-phone-count span{border:1px solid rgba(246,212,146,.65);background:rgba(138,20,8,.5);color:#FFE9A8;border-radius:999px;padding:6px 14px;font-weight:800}
+.lc-qr-wrap{display:flex;flex-direction:column;align-items:center;gap:5px;flex:0 0 auto}
+.lc-qr-wrap small{font-size:11.5px;font-weight:800;color:#FFE9A8}
+.dash-mini .lc-battery{width:30px;height:45px}
+@media(max-width:560px){.template-grid{grid-template-columns:1fr}.lc-batteries{gap:6px}.lc-phone-count{gap:8px}.lc-phone-count span{padding:5px 10px;font-size:13px}}
