@@ -1247,3 +1247,38 @@ nav.main{min-width:0;flex:0 1 auto}
 @media(max-width:560px){.lc-circle-stamps{gap:6px}}
 .template-batteries .lc-circle-stamp{flex:0 0 34px}
 .template-batteries .lc-battery{flex:0 0 25px}
+
+/* v23: logo stamps, wallet info row, premium themes */
+.lc-logo-stamp{width:clamp(44px,11vw,62px);height:clamp(44px,11vw,62px);flex:0 1 62px;border-radius:50%;overflow:hidden;position:relative;display:block;border:2px dashed rgba(255,253,248,.85);background:rgba(255,253,248,.92)}
+.lc-logo-stamp.battery-shape{width:clamp(34px,9vw,52px);height:clamp(52px,13vw,76px);flex-basis:52px;border-radius:11px}
+.lc-logo-stamp img{width:100%;height:100%;object-fit:cover;display:block}
+.lc-logo-stamp:not(.on) img{opacity:.32;filter:grayscale(1)}
+.lc-logo-stamp.on{border-style:solid;border-color:rgba(255,253,248,.95);box-shadow:0 12px 26px rgba(0,0,0,.30)}
+.lc-logo-stamp.gift{transform:translateY(-4px) scale(1.07);border-color:#F2B93B}
+.lc-logo-stamp b{position:absolute;top:-4px;inset-inline-end:-2px;color:#F2B93B;font-size:18px;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.dash-mini .lc-logo-stamp{width:34px;height:34px}
+.dash-mini .lc-logo-stamp.battery-shape{width:30px;height:45px}
+.lc-wallet-info{margin-top:12px;padding:10px 14px;border-radius:14px;background:rgba(255,253,248,.14);border:1px solid rgba(255,253,248,.35);display:flex;flex-direction:column;gap:2px}
+.lc-wallet-info small{font-size:11px;letter-spacing:.04em;opacity:.85}
+.lc-wallet-info strong{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.lc-icon-stamp{font-size:clamp(20px,5vw,28px);line-height:1}
+.loyal-card.template-royal-black{background:radial-gradient(circle at 88% -8%,rgba(233,161,59,.42),transparent 44%),linear-gradient(145deg,#0D0B07,#1D1810 58%,#3A2C12);border-color:rgba(246,212,146,.6);box-shadow:0 28px 56px rgba(0,0,0,.45)}
+.loyal-card.template-royal-black .lc-circle-stamp{color:#E9C46A}
+.loyal-card.template-royal-black .lc-circle-stamp.on{background:linear-gradient(145deg,#F2D492,#B97E1E);border-color:#FFF3C4;color:#3A2C12}
+.loyal-card.template-emerald-lux{background:radial-gradient(circle at 88% -8%,rgba(233,196,106,.34),transparent 44%),linear-gradient(145deg,#04231B,#06392B 58%,#0E7A5F);border-color:rgba(233,196,106,.55);box-shadow:0 28px 56px rgba(4,35,27,.5)}
+.loyal-card.template-emerald-lux .lc-circle-stamp{color:#E9C46A}
+.loyal-card.template-emerald-lux .lc-circle-stamp.on{background:linear-gradient(145deg,#F2D492,#B97E1E);border-color:#FFF3C4;color:#06392B}
+.loyal-card.template-rose-gold{background:radial-gradient(circle at 88% -8%,rgba(255,255,255,.5),transparent 44%),linear-gradient(145deg,#6E2F3E,#B76E79 58%,#E8B4A0);border-color:rgba(255,230,220,.65);box-shadow:0 28px 56px rgba(110,47,62,.42)}
+.loyal-card.template-rose-gold .lc-circle-stamp{color:#FFE6DC}
+.loyal-card.template-rose-gold .lc-circle-stamp.on{background:linear-gradient(145deg,#FFF1E8,#E8B4A0);border-color:#FFF7F2;color:#8E4453}
+.loyal-card.template-platinum-night{background:radial-gradient(circle at 88% -8%,rgba(192,205,225,.4),transparent 44%),linear-gradient(145deg,#0A101D,#101827 58%,#33445E);border-color:rgba(192,205,225,.6);box-shadow:0 28px 56px rgba(10,16,29,.55)}
+.loyal-card.template-platinum-night .lc-circle-stamp{color:#C0CDE1}
+.loyal-card.template-platinum-night .lc-circle-stamp.on{background:linear-gradient(145deg,#E8EEF6,#93A5BE);border-color:#FFFFFF;color:#101827}
+.loyal-card.template-ruby-velvet{background:radial-gradient(circle at 88% -8%,rgba(233,161,59,.3),transparent 44%),linear-gradient(145deg,#2E0810,#4A0E18 58%,#8E1F2F);border-color:rgba(246,212,146,.5);box-shadow:0 28px 56px rgba(46,8,16,.55)}
+.loyal-card.template-ruby-velvet .lc-circle-stamp{color:#F6D492}
+.loyal-card.template-ruby-velvet .lc-circle-stamp.on{background:linear-gradient(145deg,#F2D492,#B97E1E);border-color:#FFF3C4;color:#4A0E18}
+.loyal-card.template-coffee-cream{background:radial-gradient(circle at 88% -8%,rgba(246,224,196,.38),transparent 44%),linear-gradient(145deg,#241407,#3B2416 58%,#8A5A33);border-color:rgba(246,224,196,.55);box-shadow:0 28px 56px rgba(36,20,7,.5)}
+.loyal-card.template-coffee-cream .lc-circle-stamp{color:#F6E0C4}
+.loyal-card.template-coffee-cream .lc-circle-stamp.on{background:linear-gradient(145deg,#FFF6E8,#D9B98C);border-color:#FFFDF8;color:#3B2416}
+.lc-circle-stamp,.lc-logo-stamp.circle-shape{flex:1 1 0;min-width:0;max-width:62px;aspect-ratio:1;height:auto}
+.lc-logo-stamp.battery-shape{flex:0 1 52px}

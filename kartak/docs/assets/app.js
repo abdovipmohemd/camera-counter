@@ -120,12 +120,24 @@ const CARD_TEMPLATES = [
   { id: 'phone-blue', name: 'تليفونات أبيض وأزرق', hint: 'أبيض نظيف وأزرق · أختام موبايل' },
   { id: 'phone-neon', name: 'تليفونات بنفسجي نيون', hint: 'بنفسجي غامق نيون · برق في دوائر' },
   { id: 'phone-gold', name: 'تليفونات ذهبي فاتح', hint: 'ذهبي فاتح فخم · أختام كابلات شحن' },
+  { id: 'royal-black', name: 'أسود ملكي', hint: 'أسود وذهبي ملكي · أختام تيجان' },
+  { id: 'emerald-lux', name: 'زمردي فخم', hint: 'زمردي عميق وذهبي · أختام جواهر' },
+  { id: 'rose-gold', name: 'روز جولد', hint: 'وردي معدني ناعم · أختام قلوب' },
+  { id: 'platinum-night', name: 'بلاتيني ليلي', hint: 'كحلي وفضي بلاتيني · أختام نجوم' },
+  { id: 'ruby-velvet', name: 'مخمل ياقوتي', hint: 'عنابي مخملي وذهبي · أختام ورود' },
+  { id: 'coffee-cream', name: 'قهوة وكريمة', hint: 'بني قهوة وكريمي · أختام فناجين' },
 ];
 const TEMPLATE_DESIGNS = {
   phone: { c1: '#11100E', c2: '#8A1408', preset: 'dark', icon: '⚡', pattern: 'none', bg: 'carbon', type: 'محل تليفونات', finish: 'metallic', tagline: 'هواتف وإكسسوارات' },
   'phone-blue': { c1: '#0B5ED7', c2: '#7EC3FF', preset: 'blue', icon: '📱', pattern: 'none', bg: 'clean', type: 'محل تليفونات', finish: 'glossy', tagline: 'هواتف وإكسسوارات' },
   'phone-neon': { c1: '#1B0533', c2: '#7C3AED', preset: 'purple', icon: '⚡', pattern: 'dots', bg: 'stars', type: 'محل تليفونات', finish: 'glossy', tagline: 'هواتف وإكسسوارات' },
   'phone-gold': { c1: '#C9962E', c2: '#E9C46A', preset: 'orange', icon: '🔌', pattern: 'none', bg: 'clean', type: 'محل تليفونات', finish: 'metallic', tagline: 'هواتف وإكسسوارات' },
+  'royal-black': { c1: '#14110B', c2: '#8A6D2F', preset: 'dark', icon: '👑', pattern: 'dots', bg: 'royal', type: 'محل عادي', finish: 'metallic', tagline: 'تجربة ملكية' },
+  'emerald-lux': { c1: '#06392B', c2: '#0E7A5F', preset: 'green', icon: '◆', pattern: 'diag', bg: 'royal', type: 'محل عادي', finish: 'metallic', tagline: 'فخامة تستاهلها' },
+  'rose-gold': { c1: '#8E4453', c2: '#E8B4A0', preset: 'red', icon: '♥', pattern: 'circles', bg: 'aurora', type: 'محل عادي', finish: 'metallic', tagline: 'دلّع نفسك' },
+  'platinum-night': { c1: '#101827', c2: '#5B6B82', preset: 'blue', icon: '★', pattern: 'stars', bg: 'stars', type: 'محل عادي', finish: 'metallic', tagline: 'اختم واكسب' },
+  'ruby-velvet': { c1: '#4A0E18', c2: '#8E1F2F', preset: 'red', icon: '✿', pattern: 'circles', bg: 'royal', type: 'محل عادي', finish: 'matte', tagline: 'اختم واكسب' },
+  'coffee-cream': { c1: '#3B2416', c2: '#8A5A33', preset: 'orange', icon: '☕', pattern: 'dots', bg: 'mesh', type: 'كافيه', finish: 'matte', tagline: 'قهوتك علينا' },
 };
 function isPhoneTemplate(t) { return !!TEMPLATE_DESIGNS[t]; }
 const STAMP_ICONS = ['★', '⚡', '♥', '●', '✿', '☕', '◆'];
@@ -178,7 +190,7 @@ function extractCode(text) {
 }
 
 function defaultDesign() {
-  return { template: 'classic', c1: PRESETS[0].c1, c2: PRESETS[0].c2, preset: 'red', icon: '★', pattern: 'circles', bg: 'aurora', type: 'محل عادي', logo: '', logoEmoji: '★', finish: 'glossy', tagline: 'اختم واكسب' };
+  return { template: 'classic', c1: PRESETS[0].c1, c2: PRESETS[0].c2, preset: 'red', icon: '★', pattern: 'circles', bg: 'aurora', type: 'محل عادي', logo: '', logoEmoji: '★', finish: 'glossy', tagline: 'اختم واكسب', stampLogo: false, walletInfo: 'tagline', walletInfoText: '' };
 }
 function seed() { return { users: [], customers: [], events: [] }; }
 async function sha256(text) {
@@ -224,6 +236,7 @@ function joinLink(user) {
   const payload = { v: 1, shop: user.shop, reward: program.reward, stampsNeeded: program.stampsNeeded,
     c1: program.design.c1, c2: program.design.c2, preset: program.design.preset, icon: program.design.icon,
     template: program.design.template || 'classic', type: program.design.type, tagline: program.design.tagline,
+    stampLogo: !!program.design.stampLogo, walletInfo: program.design.walletInfo || 'tagline', walletInfoText: walletInfoValue(user, program.design).value,
     phone: (user.settings && user.settings.phone) || '' };
   return location.origin + location.pathname + '#/join/' + b64urlEncode(payload);
 }
@@ -236,7 +249,8 @@ function joinView(payloadStr) {
   }
   const design = { ...defaultDesign(), c1: d.c1 || defaultDesign().c1, c2: d.c2 || defaultDesign().c2,
     preset: d.preset || 'red', icon: d.icon || '★', template: d.template || 'classic',
-    type: d.type || 'محل عادي', tagline: d.tagline || 'اختم واكسب',
+    type: d.type || 'محل عادي', tagline: d.tagline || 'اختم واكسب', stampLogo: !!d.stampLogo,
+    walletInfo: d.walletInfo || 'tagline', walletInfoText: d.walletInfoText || '',
     bg: (TEMPLATE_DESIGNS[d.template] || {}).bg || 'aurora',
     pattern: (TEMPLATE_DESIGNS[d.template] || {}).pattern || 'circles',
     finish: (TEMPLATE_DESIGNS[d.template] || {}).finish || 'glossy' };
@@ -316,14 +330,34 @@ function circleStamp(kind, filled, gift=false) {
 }
 function templateStamp(template, filled, gift=false) {
   if (template === 'phone') return batteryStamp(filled, gift);
-  if (isPhoneTemplate(template)) return circleStamp(template, filled, gift);
+  if (template.startsWith('phone-')) return circleStamp(template, filled, gift);
+  if (isPhoneTemplate(template)) {
+    const ic = (TEMPLATE_DESIGNS[template] || {}).icon || '★';
+    return `<span class="lc-circle-stamp lc-icon-stamp ${filled ? 'on' : ''} ${gift ? 'gift' : ''}" aria-hidden="true">${gift ? '★' : ic}</span>`;
+  }
   return '';
+}
+function walletInfoValue(user, design) {
+  const d = { ...defaultDesign(), ...design };
+  const mode = d.walletInfo || 'tagline';
+  if (mode === 'none') return { label: '', value: '' };
+  if (mode === 'custom' && String(d.walletInfoText || '').trim()) return { label: 'عرض الكارت', value: String(d.walletInfoText).trim().slice(0, 64) };
+  if (mode === 'contact' && user && user.settings && user.settings.phone) return { label: 'للتواصل', value: String(user.settings.phone).slice(0, 64) };
+  if (mode === 'address' && user && user.settings && user.settings.address) return { label: 'عنوان المحل', value: String(user.settings.address).slice(0, 64) };
+  if ((mode === 'contact' || mode === 'address' || mode === 'custom') && String(d.walletInfoText || '').trim() && !user) return { label: mode === 'address' ? 'عنوان المحل' : mode === 'contact' ? 'للتواصل' : 'عرض الكارت', value: String(d.walletInfoText).trim().slice(0, 64) };
+  return { label: 'عن المحل', value: String(d.tagline || d.type || 'اختم واكسب').slice(0, 64) };
+}
+function logoStampHTML(design, filled, gift=false) {
+  const shape = design.template === 'phone' ? 'battery-shape' : 'circle-shape';
+  return `<span class="lc-logo-stamp ${shape} ${filled ? 'on' : ''} ${gift ? 'gift' : ''}" aria-hidden="true"><img src="${esc(design.logo)}" alt="">${gift ? '<b>★</b>' : ''}</span>`;
 }
 function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName = '', code = '', qrId = '' }) {
   const d = { ...defaultDesign(), ...design };
   const done = stamps >= stampsNeeded;
   const isPhone = isPhoneTemplate(d.template);
+  const useLogoStamp = !!(d.stampLogo && d.logo);
   const cells = Array.from({ length: stampsNeeded }, (_, i) => {
+    if (useLogoStamp) return logoStampHTML(d, i < stamps, done && i === stampsNeeded - 1);
     if (isPhone) return templateStamp(d.template, i < stamps, done && i === stampsNeeded - 1);
     if (i === stampsNeeded - 1 && done) return '<span class="lc-stamp gift">★</span>';
     return `<span class="lc-stamp ${i < stamps ? 'on' : ''}">${i < stamps ? esc(d.icon) : '<i></i>'}</span>`;
@@ -344,6 +378,7 @@ function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName
     ${isPhone ? `<div class="lc-phone-count"><strong>${Math.min(stamps, stampsNeeded)} من ${stampsNeeded}</strong><span>${done ? 'هديتك جاهزة' : esc(reward || 'الخامس هدية')}</span></div>` : ''}
     <div class="lc-progress"><i style="width:${pct}%"></i></div>
     <div class="lc-status">${done ? '★ المكافأة جاهزة للاستلام' : `فاضل ${left} ${left===1?'ختم':'أختام'} على المكافأة`}</div>
+    ${(() => { const info = walletInfoValue(null, d); return info.value ? `<div class="lc-wallet-info"><small>${esc(info.label)}</small><strong>${esc(info.value)}</strong></div>` : ''; })()}
     <div class="lc-bottom">
       <div>${customerName ? `<div class="lc-name">${esc(customerName)}</div>` : ''}${code ? `<span class="lc-code">${esc(code)}</span>` : `<span class="lc-name">${stamps}/${stampsNeeded} أختام</span>`}</div>
       ${qrId ? `<div class="lc-qr-wrap">${isPhone ? '<small>امسح للختم</small>' : ''}<div class="lc-qr" id="${qrId}"></div></div>` : '<div class="lc-chip" aria-hidden="true"></div>'}
@@ -512,18 +547,52 @@ function drawCircleStamp(ctx,x,y,r,kind,filled,gift){
   }
   ctx.restore();
 }
-function walletStripDataUrl(user,customer){
+function loadLogoImage(src){
+  return new Promise(resolve=>{
+    if(!src){resolve(null);return;}
+    const img=new Image();
+    img.onload=()=>resolve(img); img.onerror=()=>resolve(null);
+    img.src=src;
+  });
+}
+function drawLogoStamp(ctx,x,y,w,h,img,filled,gift,round){
+  ctx.save();ctx.translate(x-w/2,y-h/2);
+  const r=round?Math.min(w,h)/2:Math.min(18,w*0.18);
+  ctx.beginPath();ctx.roundRect(0,0,w,h,r);
+  if(filled){
+    ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=16;ctx.shadowOffsetY=6;
+    ctx.fillStyle='#FFFDF8';ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    ctx.save();ctx.clip();
+    const sc=Math.max(w/img.width,h/img.height);
+    ctx.drawImage(img,(w-img.width*sc)/2,(h-img.height*sc)/2,img.width*sc,img.height*sc);
+    ctx.restore();
+    ctx.beginPath();ctx.roundRect(0,0,w,h,r);
+    ctx.lineWidth=4;ctx.strokeStyle=gift?'#F2B93B':'rgba(255,253,248,.95)';ctx.stroke();
+    if(gift){ctx.fillStyle='#F2B93B';ctx.font='800 34px Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',w/2,-4);}
+  }else{
+    ctx.fillStyle='rgba(255,253,248,.30)';ctx.fill();
+    ctx.save();ctx.clip();ctx.globalAlpha=.32;ctx.filter='grayscale(1)';
+    const sc=Math.max(w/img.width,h/img.height);
+    ctx.drawImage(img,(w-img.width*sc)/2,(h-img.height*sc)/2,img.width*sc,img.height*sc);
+    ctx.restore();
+    ctx.beginPath();ctx.roundRect(0,0,w,h,r);
+    ctx.lineWidth=4;ctx.strokeStyle='rgba(255,253,248,.85)';ctx.setLineDash([10,8]);ctx.stroke();ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+async function walletStripDataUrl(user,customer){
   try{
     const program=programOf(user,customer),d=program.design,needed=Math.max(2,Math.min(12,program.stampsNeeded||5));
     const stamps=Math.min(customer.stamps,needed),ready=customer.stamps>=needed;
     const cv=document.createElement('canvas');cv.width=1080;cv.height=360;
     const ctx=cv.getContext('2d');
     const bg=ctx.createLinearGradient(0,0,1080,360);
-    const lightStrip = d.template==='phone-blue'||d.template==='phone-gold';
+    const lightStrip = d.template==='phone-blue'||d.template==='phone-gold'||d.template==='rose-gold';
     if(d.template==='phone'){bg.addColorStop(0,'#0B0A09');bg.addColorStop(0.62,'#1B1712');bg.addColorStop(1,'#8A1408');}
     else if(d.template==='phone-blue'){bg.addColorStop(0,'#FFFFFF');bg.addColorStop(0.62,'#EAF4FF');bg.addColorStop(1,'#CDE7FF');}
     else if(d.template==='phone-neon'){bg.addColorStop(0,'#12002B');bg.addColorStop(0.6,'#2A0654');bg.addColorStop(1,'#4C1D95');}
     else if(d.template==='phone-gold'){bg.addColorStop(0,'#FFFBF0');bg.addColorStop(0.62,'#F7E7C3');bg.addColorStop(1,'#E9C46A');}
+    else if(TEMPLATE_DESIGNS[d.template]){bg.addColorStop(0,shade(d.c1,0.75));bg.addColorStop(0.58,d.c1);bg.addColorStop(1,d.c2);}
     else{bg.addColorStop(0,shade(d.c1,0.72));bg.addColorStop(0.55,d.c1);bg.addColorStop(1,d.c2);}
     ctx.fillStyle=bg;ctx.fillRect(0,0,1080,360);
     // rich glow + watermark stamp pattern
@@ -552,10 +621,16 @@ function walletStripDataUrl(user,customer){
     // stamp seals row
     const spacing=Math.min(168,940/needed),r=Math.min(66,spacing*0.40);
     const x0=540-(needed-1)*spacing/2;
+    const logoImg=(d.stampLogo&&d.logo)?await loadLogoImage(d.logo):null;
     for(let i=0;i<needed;i++){
       const gift=ready&&i===needed-1;
-      if(d.template==='phone') drawBattery(ctx,x0+i*spacing,205,Math.min(92,spacing*0.58),150,i<stamps,gift);
-      else if(isPhoneTemplate(d.template)) drawCircleStamp(ctx,x0+i*spacing,198,gift?r*1.12:r,d.template,i<stamps,gift);
+      if(logoImg){
+        const bw=d.template==='phone'?Math.min(92,spacing*0.58):r*2, bh=d.template==='phone'?150:r*2;
+        drawLogoStamp(ctx,x0+i*spacing,d.template==='phone'?205:198,bw,bh,logoImg,i<stamps,gift,d.template!=='phone');
+      }
+      else if(d.template==='phone') drawBattery(ctx,x0+i*spacing,205,Math.min(92,spacing*0.58),150,i<stamps,gift);
+      else if(d.template.startsWith('phone-')) drawCircleStamp(ctx,x0+i*spacing,198,gift?r*1.12:r,d.template,i<stamps,gift);
+      else if(isPhoneTemplate(d.template)) drawSeal(ctx,x0+i*spacing,198,gift?r*1.12:r,(TEMPLATE_DESIGNS[d.template]||{}).icon||d.icon||'★',i<stamps,gift);
       else drawSeal(ctx,x0+i*spacing,198,gift?r*1.12:r,d.icon||'★',i<stamps,gift);
     }
     return cv.toDataURL('image/png');
@@ -579,7 +654,7 @@ function stampRowText(stamps,needed,icon){
   return Array.from({length:needed},(_,i)=>i<stamps?`⬤${icon}`:'◯').join('  ');
 }
 
-function passPayload(user, customer, opts = {}) {
+async function passPayload(user, customer, opts = {}) {
   const program = programOf(user, customer);
   const d = program.design;
   const needed = Math.max(2, Math.min(12, program.stampsNeeded || 5));
@@ -602,13 +677,23 @@ function passPayload(user, customer, opts = {}) {
       { label: ready ? '🎁 REWARD READY' : 'SCAN TO STAMP · امسح واختم',
         value: stampRowText(customer.stamps, needed, (TEMPLATE_DESIGNS[d.template] || {}).icon || d.icon || '★') }
     ],
-    secondaryFields: [
+    // Apple allows 4 secondary+auxiliary fields combined on a QR store card.
+    // With an info row chosen: 3 secondary + 1 auxiliary (the info row fills
+    // the space above the QR; the status line is dropped, count stays in the
+    // header/strip). With 'none': the original 4 secondary fields.
+    secondaryFields: walletInfoValue(user, d).value ? [
+      { label: 'REWARD', value: program.reward },
+      { label: 'STAMPS', value: `${Math.min(customer.stamps, needed)} / ${needed}`,
+        changeMessage: ready ? '🎁 مبروك! كمّلت أختامك ومكافأتك جاهزة في ' + user.shop : '⭐ اتختم كارتك في ' + user.shop + '، أختامك بقت %@' },
+      { label: 'العميل', value: customer.name }
+    ] : [
       { label: 'REWARD', value: program.reward },
       { label: 'STAMPS', value: `${Math.min(customer.stamps, needed)} / ${needed}`,
         changeMessage: ready ? '🎁 مبروك! كمّلت أختامك ومكافأتك جاهزة في ' + user.shop : '⭐ اتختم كارتك في ' + user.shop + '، أختامك بقت %@' },
       { label: 'العميل', value: customer.name },
       { label: 'الحالة', value: ready ? '🎁 المكافأة جاهزة' : `فاضل ${left} ${left === 1 ? 'ختم' : 'أختام'}` }
     ],
+    ...(walletInfoValue(user, d).value ? { auxiliaryFields: [walletInfoValue(user, d)] } : {}),
     headerFields: [{ label: 'REWARD CARD', value: ready ? '🎁' : `${Math.min(customer.stamps, needed)}/${needed}` }],
     backFields: [
       { label: 'كود الكارت', value: customer.code },
@@ -627,7 +712,7 @@ function passPayload(user, customer, opts = {}) {
   if (rich) {
     // Pro/trial branding: exact shop color, gold-seal strip artwork, Loly logo.
     if (/^#[0-9a-fA-F]{6}$/.test(d.c1 || '')) body.color = d.c1;
-    const strip = walletStripDataUrl(user, customer);
+    const strip = await walletStripDataUrl(user, customer);
     if (strip) body.stripURL = strip;
     const logo = (d.logo && /^data:image\/png/.test(d.logo)) ? d.logo : walletLogoDataUrl();
     if (logo) { body.logoURL = logo; body.iconURL = walletLogoDataUrl() || logo; }
@@ -652,13 +737,13 @@ async function walletWrite(path, method, user, customer, opts = {}) {
   const richOff = localStorage.getItem('loly-wallet-rich') === 'off';
   if (!richOff) {
     try {
-      return await walletFetch(path, { method, body: JSON.stringify(passPayload(user, customer, { ...opts, rich: true })) });
+      return await walletFetch(path, { method, body: JSON.stringify(await passPayload(user, customer, { ...opts, rich: true })) });
     } catch (e) {
       if (!isProRejection(e)) throw e;
       localStorage.setItem('loly-wallet-rich', 'off');
     }
   }
-  return walletFetch(path, { method, body: JSON.stringify(passPayload(user, customer, opts)) });
+  return walletFetch(path, { method, body: JSON.stringify(await passPayload(user, customer, opts)) });
 }
 async function sendWalletMessage(db, user, customer, text) {
   if (!customer.walletSerial) throw new Error('العميل ده لسه معندوش كارت محفظة صادر. اصدره من «كارت المحفظة» عند العميل الأول.');
@@ -990,8 +1075,21 @@ function designerHTML(state, prefix) {
           ${d.logo ? `<button type="button" class="btn small ghost" id="${prefix}-logo-remove">شيل اللوجو</button>` : ''}
           <div class="choice-row" id="${prefix}-logo-emojis">${['★','♥','☕','🍔','🛍️','✂️','💎','🌿'].map(e=>`<button type="button" class="choice ${!d.logo && d.logoEmoji===e?'on':''}" data-logo-emoji="${e}">${e}</button>`).join('')}</div>
           <p class="field-hint">ارفع صورة لوجو محلك وهتظهر جوه الكارت، أو اختار رمز جاهز.</p>
+          <label class="check-row" style="margin-top:10px"><input type="checkbox" id="${prefix}-stamp-logo" ${d.stampLogo ? 'checked' : ''}> الختم يبقى لوجو المحل نفسه</label>
+          <p class="field-hint" id="${prefix}-stamp-logo-hint">${d.logo ? 'الأختام الممتلئة هتظهر لوجو محلك، والفارغة نسخة باهتة منه.' : 'ارفع لوجو المحل الأول عشان الختم يبقى اللوجو، ولحد وقتها هيظهر شكل الختم العادي.'}</p>
         </div>
       </div>
+      <div class="grid2">
+        <label>صف المعلومات تحت بيانات الكارت<select id="${prefix}-wallet-info">
+          <option value="tagline" ${(d.walletInfo||'tagline')==='tagline'?'selected':''}>جملة المحل</option>
+          <option value="custom" ${d.walletInfo==='custom'?'selected':''}>عرض حالي / نص من عندك</option>
+          <option value="contact" ${d.walletInfo==='contact'?'selected':''}>رقم التواصل</option>
+          <option value="address" ${d.walletInfo==='address'?'selected':''}>عنوان المحل</option>
+          <option value="none" ${d.walletInfo==='none'?'selected':''}>من غير صف إضافي</option>
+        </select></label>
+        <label>نص العرض الحالي<input id="${prefix}-wallet-info-text" value="${esc(d.walletInfoText || '')}" maxlength="64" placeholder="مثال: خصم 10% لحاملي الكارت"></label>
+      </div>
+      <p class="field-hint">الصف ده بيملأ المساحة اللي بين بيانات الكارت والـ QR في المحفظة. ارتفاع الكارت نفسه ثابت من Apple ومش بيتصغر، فده أقصى تحكم متاح في المساحة دي. رقم التواصل والعنوان بييجوا من إعدادات البزنس.</p>
       <div class="grid2">
         <label>جملة الكارت<input id="${prefix}-tagline" value="${esc(d.tagline || '')}" maxlength="32" placeholder="اختم واكسب"></label>
         <label>لمسة الكارت<select id="${prefix}-finish">
@@ -1014,9 +1112,14 @@ function designerHTML(state, prefix) {
 function bindDesigner(state, prefix, onChange) {
   const paint = () => {
     const needed = state.stampsNeeded;
+    const previewDesign = { ...state.design };
+    if ((previewDesign.walletInfo === 'contact' || previewDesign.walletInfo === 'address') && state.settings) {
+      previewDesign.walletInfoText = previewDesign.walletInfo === 'contact' ? (state.settings.phone || '') : (state.settings.address || '');
+      if (!previewDesign.walletInfoText) previewDesign.walletInfo = 'tagline';
+    }
     $('#' + prefix + '-preview').innerHTML = cardHTML({
       shop: state.shop, reward: state.reward, stampsNeeded: needed,
-      stamps: Math.max(1, needed - 2), design: state.design,
+      stamps: Math.max(1, needed - 2), design: previewDesign,
       customerName: 'عميلك', code: 'K-DEMO1', qrId: prefix + '-qr'
     });
     paintQR(prefix + '-qr', 'K-DEMO1');
@@ -1078,10 +1181,14 @@ function bindDesigner(state, prefix, onChange) {
       const scale=Math.min(s/img.width,s/img.height); const w=img.width*scale,h=img.height*scale;
       ctx.drawImage(img,(s-w)/2,(s-h)/2,w,h); state.design.logo=cv.toDataURL('image/png');
       const pv=$('#'+prefix+'-logo-preview'); if(pv) pv.innerHTML=`<img src="${state.design.logo}" alt="لوجو">`;
-      URL.revokeObjectURL(url); paint(); toast('اتحط اللوجو جوه الكارت احفظ التصميم عشان يثبت.'); };
+      URL.revokeObjectURL(url); const hintEl=$('#'+prefix+'-stamp-logo-hint'); if(hintEl)hintEl.textContent='الأختام الممتلئة هتظهر لوجو محلك، والفارغة نسخة باهتة منه.'; paint(); toast('اتحط اللوجو جوه الكارت احفظ التصميم عشان يثبت.'); };
     img.onerror=()=>toast('مش عارف أقرأ الصورة دي، جرّب PNG أو JPG.');
     img.src=url; });
   const lr=$('#'+prefix+'-logo-remove'); if(lr) lr.onclick=()=>{state.design.logo='';paint();toast('اتشال اللوجو، احفظ التصميم.');};
+  const sl=$('#'+prefix+'-stamp-logo'); if(sl) sl.addEventListener('change',e=>{state.design.stampLogo=e.target.checked;paint();
+    if(e.target.checked&&!state.design.logo)toast('ارفع لوجو المحل الأول عشان الختم يبقى اللوجو.');});
+  const wi=$('#'+prefix+'-wallet-info'); if(wi) wi.addEventListener('change',e=>{state.design.walletInfo=e.target.value;paint();});
+  const wit=$('#'+prefix+'-wallet-info-text'); if(wit) wit.addEventListener('input',e=>{state.design.walletInfoText=e.target.value;if(state.design.walletInfo==='custom')paint();});
   paint();
   return paint;
 }
@@ -1500,7 +1607,7 @@ function renderDashBody(db, user) {
 
   if (dashTab === 'design') {
     const program = activeProgram(user);
-    const state = { shop: user.shop, reward: program.reward, stampsNeeded: program.stampsNeeded, design: { ...program.design } };
+    const state = { shop: user.shop, reward: program.reward, stampsNeeded: program.stampsNeeded, design: { ...program.design }, settings: user.settings || {} };
     body.innerHTML = `<div class="panel"><h3>${icon('gift')} برامج الولاء — الباقة ${planOf(user).name}</h3>
       <p class="sub">عندك ${user.programs.length} من ${planLimits(user).programs} برنامج. اختار البرنامج النشط وعدّل تصميمه ومكافأته تحت، والعملاء الجدد يقدروا يدخلوا أي برنامج من تبويب العملاء.</p>
       <div class="row wrap">${user.programs.map(pr => `<button class="btn small ${pr.id===user.activeProgramId?'':'ghost'}" data-program-select="${esc(pr.id)}">${esc(pr.name)} · ${pr.stampsNeeded} أختام = ${esc(pr.reward)}</button>`).join('')}
