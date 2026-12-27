@@ -11,7 +11,7 @@ const SITE_CFG_KEY = 'loly-site-config-v2';
    بتتظبط من لوحة المالك (#/owner). لحد ما المشروع يتنقل لاستضافة مركزية،
    الإعداد بيتحفظ على جهاز المالك؛ والرقم النهائي يتحط هنا كقيمة افتراضية
    عشان يظهر لكل الزوار على أي جهاز. */
-const SITE_DEFAULTS = { whatsapp: '01013299581', prices: { starter: 999, growth: 1999, pro: 3999 } };
+const SITE_DEFAULTS = { whatsapp: '01013299581', prices: { trial: 0, starter: 999, growth: 1999, pro: 3999 } };
 function siteConfig() {
   let cfg = {};
   try { cfg = JSON.parse(localStorage.getItem(SITE_CFG_KEY)) || {}; } catch { cfg = {}; }
@@ -30,6 +30,9 @@ function waLink(number, text) {
   return d.length >= 11 ? 'https://wa.me/' + d + '?text=' + encodeURIComponent(text) : '';
 }
 const PLANS = [
+  { id: 'trial', name: 'تجربة', en: 'TRIAL', tier: 'trial', tag: 'جرّب على ١٠ كروت بس', popular: false,
+    limits: { customers: 10, programs: 1, branches: 1, notifications: 50, campaigns: false, export: false, fullReports: false },
+    features: ['برنامج ولاء واحد بتصميم محلك', 'حتى ١٠ كروت للتجربة', 'Apple وGoogle Wallet', 'QR كاونتر جاهز للطباعة', 'صفحة كاشير بكود تفعيل', '٥٠ إشعار شهريًا', 'رقّي لأي باقة مدفوعة وكمّل بنفس بياناتك'] },
   { id: 'starter', name: 'العادية', en: 'CLASSIC', tier: 'normal', tag: 'لمحل واحد بيبدأ', popular: false,
     limits: { customers: 100, programs: 1, branches: 1, notifications: 200, campaigns: false, export: false, fullReports: false },
     features: ['برنامج ولاء واحد بتصميم محلك', 'حتى ١٠٠ عميل وفرع واحد', 'Apple وGoogle Wallet', 'QR كاونتر جاهز للطباعة', 'وضع كاشير بـ PIN', '٢٠٠ إشعار شهريًا', 'تقارير آخر ٧ أيام'] },
@@ -41,7 +44,7 @@ const PLANS = [
     features: ['كل اللي في الباقة الفضية', 'حتى ٦٠٠ عميل و١٠ برامج ولاء', 'حتى ١٠ فروع على نفس الحساب', '٢٠٠٠٠ إشعار شهريًا', 'تنبيه قرب المحل لكل فرع', 'دعم مخصص وإعداد معاك خطوة بخطوة'] },
 ];
 const PLAN_BY_ID = Object.fromEntries(PLANS.map(p => [p.id, p]));
-function planOf(user) { return PLAN_BY_ID[user?.plan] || PLANS[0]; }
+function planOf(user) { return PLAN_BY_ID[user?.plan] || PLAN_BY_ID.starter; }
 function planLimits(user) { return planOf(user).limits; }
 function currentMonthKey() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
 function notificationUsage(user) {
@@ -54,14 +57,30 @@ function planUsage(db, user) {
     notifications: notificationUsage(user) };
 }
 function upgradeText(user, what) {
-  const next = user.plan === 'starter' ? 'الفضية' : 'الذهبية';
+  const next = user.plan === 'trial' ? 'العادية' : user.plan === 'starter' ? 'الفضية' : 'الذهبية';
   return what + ' وصل لحد الباقة ' + planOf(user).name + '. رقّي للباقة ' + next + ' من إدارة Loly Card عشان تكمل.';
 }
-function planBadge(user) { const p = planOf(user); return `<span class="badge plan-account-badge tier-${p.tier}">الباقة ${p.name} · ${siteConfig().prices[p.id]} جنيه/شهر</span>`; }
+function planPriceText(plan) { return plan.id === 'trial' ? '١٠ كروت للتجربة' : siteConfig().prices[plan.id] + ' جنيه/شهر'; }
+function planBadge(user) { const p = planOf(user); return `<span class="badge plan-account-badge tier-${p.tier}">باقة ${p.name} · ${planPriceText(p)}</span>`; }
 function programOf(user, customer) {
   const list = user.programs || [];
-  return list.find(p => p.id === customer?.programId) || list.find(p => p.id === user.activeProgramId) || list[0] ||
+  /* عزل البرامج: عميل مربوط ببرنامج معين يفضل على برنامجه هو بس.
+     لو البرنامج اتشال، ما ننقلوش لبرنامج تاني (خصم يبقى اشتراك مثلًا)؛
+     نرجّع نسخة من نوعه الأصلي عشان كرته ما يتغيّرش نوعه أبدًا. */
+  if (customer && customer.programId) {
+    return list.find(p => p.id === customer.programId) ||
+      { id: customer.programId, name: customer.programName || 'برنامج سابق',
+        cardType: CARD_TYPES[customer.programType] ? customer.programType : 'stamps',
+        reward: customer.programReward || user.reward, stampsNeeded: user.stampsNeeded || 5,
+        stampsPerVisit: 1, pointsPerVisit: 10, pointsNeeded: 100, discountPercent: 10,
+        discountApplies: 'على كل الطلبات', discountExpiryDays: 0, subVisits: 10, subDays: 30,
+        design: { ...defaultDesign(), ...(user.design || {}) } };
+  }
+  return list.find(p => p.id === user.activeProgramId) || list[0] ||
     { id: 'main', name: 'برنامج الولاء', reward: user.reward, stampsNeeded: user.stampsNeeded, design: user.design };
+}
+function programCustomers(db, user, programId) {
+  return db.customers.filter(c => c.owner === user.username && c.programId === programId);
 }
 function activeProgram(user) { return programOf(user, null); }
 const CARD_TYPES = { stamps:'كارت أختام', points:'كارت نقاط', discount:'كارت خصم', subscription:'كارت اشتراك' };
@@ -188,10 +207,17 @@ function normalizeAccount(user) {
   const first = user.branches[0];
   user.settings.address = first.address; user.settings.lat = first.lat; user.settings.lng = first.lng;
   if (first.nearMsg) user.settings.nearMsg = first.nearMsg;
+  if (!Array.isArray(user.cashiers)) user.cashiers = [];
+  user.cashiers = user.cashiers.slice(0, 50).map(c => ({
+    id: String(c.id || ''), name: String(c.name || 'كاشير'),
+    status: ['pending','active','revoked'].includes(c.status) ? c.status : 'pending',
+    createdAt: Number(c.createdAt) || 0, exp: Number(c.exp) || 0,
+    usedAt: Number(c.usedAt) || 0, tokenHash: String(c.tokenHash || '') })).filter(c => c.id);
   notificationUsage(user);
   return user;
 }
 function planWaText(plan) {
+  if (plan.id === 'trial') return 'أهلًا، عايز أبدأ باقة تجربة Loly Card (١٠ كروت) لمحلي. ممكن تفعّلوهالي؟';
   return 'أهلًا، أنا مهتم بباقة «' + plan.name + '» في Loly Card (' +
     siteConfig().prices[plan.id] + ' جنيه/شهر). عايز أعرف تفاصيل الاشتراك وابدأ ازاي.';
 }
@@ -490,12 +516,13 @@ function bindJoin(payloadStr) {
       const shopUser = d && d.username ? db.users.find(u => u.username === d.username && u.active !== false) : null;
       if (shopUser) {
         activeUsername = shopUser.username;
-        const program = (shopUser.programs||[]).find(p=>p.id===d.programId) || activeProgram(shopUser);
+        const program = (shopUser.programs||[]).find(p=>p.id===d.programId);
+        if (!program) throw new Error('برنامج الكارت ده ما بقاش شغال عند المحل. اطلب QR جديد من الكاشير.');
         let c = db.customers.find(x => x.owner===shopUser.username && x.phone===phone && x.programId===program.id);
         if (!c) {
           if (db.customers.filter(x=>x.owner===shopUser.username).length >= planLimits(shopUser).customers)
             throw new Error('المحل وصل لحد عملاء باقته، كلّم المحل يرقّي الباقة.');
-          c = { owner: shopUser.username, programId: program.id, name, phone, code: newCode(), stamps:0, totalStamps:0, points:0, visitsUsed:0, rewards:0, createdAt:Date.now(), lastVisit:Date.now() };
+          c = { owner: shopUser.username, programId: program.id, programType: cardTypeOf(program), programName: program.name, programReward: program.reward, name, phone, code: newCode(), stamps:0, totalStamps:0, points:0, visitsUsed:0, rewards:0, createdAt:Date.now(), lastVisit:Date.now() };
           if (cardTypeOf(program)==='subscription') c.subExpiresAt = Date.now()+program.subDays*86400000;
           if (cardTypeOf(program)==='discount' && program.discountExpiryDays) c.discountExpiresAt = Date.now()+program.discountExpiryDays*86400000;
           db.customers.unshift(c); logEvent(db, shopUser.username, 'issue', 'انضمام ذاتي وإصدار كارت لـ '+name+' '+c.code); save(db);
@@ -542,7 +569,40 @@ function clearSession(){ localStorage.removeItem(SESSION_KEY); sessionStorage.re
 function logEvent(db, owner, type, text){ db.events=db.events||[]; db.events.unshift({owner,type,text,at:Date.now()}); db.events=db.events.slice(0,300); }
 function currentUser(db) { const u = db.users.find(u => u.username === session()); return (u && u.active !== false) ? u : null; }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function newCode() { return 'K-' + Math.random().toString(36).slice(2, 8).toUpperCase(); }
+function newCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no O/0/I/1 look-alikes
+  return 'K-' + [...crypto.getRandomValues(new Uint8Array(6))].map(b => chars[b % chars.length]).join('');
+}
+/* كود الكارت من QR أو كتابة يدوية: نجرّب الكود زي ما هو، ولو ما اتلقاش
+   نجرّب تبديل الحروف المتشابهة (O/0 وI/1) لأنها بتتلخبط في القراءة. */
+function codeVariants(code) {
+  const base = String(code || '').toUpperCase();
+  const out = [base];
+  const swap = (a, b) => base.split('').map(ch => ch === a ? b : ch === b ? a : ch).join('');
+  for (const v of [swap('O', '0'), swap('I', '1'), swap('O', '0').split('').map(ch => ch === 'I' ? '1' : ch === '1' ? 'I' : ch).join('')]) {
+    if (!out.includes(v)) out.push(v);
+  }
+  return out;
+}
+function findCustomerByCode(db, username, raw) {
+  const code = extractCode(raw);
+  const variants = codeVariants(code);
+  const mine = db.customers.filter(x => x.owner === username);
+  for (const v of variants) {
+    const hit = mine.find(x => String(x.code).toUpperCase() === v);
+    if (hit) return { customer: hit, code, matchedCode: v };
+  }
+  // Diagnosis: the card exists on this device but under another shop
+  // account (e.g. scanner opened under a different shop login).
+  for (const v of variants) {
+    const other = db.customers.find(x => x.owner !== username && String(x.code).toUpperCase() === v);
+    if (other) {
+      const otherShop = db.users.find(u => u.username === other.owner);
+      return { customer: null, code, otherShop: otherShop ? otherShop.shop : other.owner, otherCustomer: other };
+    }
+  }
+  return { customer: null, code };
+}
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3400);
@@ -1340,11 +1400,13 @@ function homeView(user) {
         </div>
         <div class="plan-body">
         <h3>الباقة ${plan.name}</h3><p class="plan-tag">${plan.tag}</p>
-        <p class="plan-price"><strong>${siteConfig().prices[plan.id]}</strong><span class="plan-cur">جنيه</span><span class="plan-per">/ شهريًا</span></p>
+        ${plan.id === 'trial'
+          ? `<p class="plan-price"><strong>١٠</strong><span class="plan-cur">كروت</span><span class="plan-per">للتجربة</span></p>`
+          : `<p class="plan-price"><strong>${siteConfig().prices[plan.id]}</strong><span class="plan-cur">جنيه</span><span class="plan-per">/ شهريًا</span></p>`}
         <ul>${plan.features.map(f => `<li><span class="plan-check">${icon('check')}</span>${f}</li>`).join('')}</ul>
         ${link
-          ? `<a class="btn ${plan.popular ? '' : 'ghost'} full wa-btn" href="${link}" target="_blank" rel="noopener">${icon('message')} اشترك واتساب</a>`
-          : `<button class="btn ${plan.popular ? '' : 'ghost'} full wa-btn" type="button" data-plan-wa="${plan.id}">${icon('message')} اشترك واتساب</button>`}
+          ? `<a class="btn ${plan.popular ? '' : 'ghost'} full wa-btn" href="${link}" target="_blank" rel="noopener">${icon('message')} ${plan.id === 'trial' ? 'ابدأ التجربة واتساب' : 'اشترك واتساب'}</a>`
+          : `<button class="btn ${plan.popular ? '' : 'ghost'} full wa-btn" type="button" data-plan-wa="${plan.id}">${icon('message')} ${plan.id === 'trial' ? 'ابدأ التجربة واتساب' : 'اشترك واتساب'}</button>`}
         </div>
       </article>`; }).join('')}</div>
     <p class="field-hint center" style="margin-top:18px">الدفع والاشتراك بيتموا بالتواصل المباشر واتساب، وحسابك بيوصلك يوزر وباسورد جاهزين. مفيش تسجيل عام على الموقع.</p>
@@ -1656,6 +1718,197 @@ function designerPage(user) {
   </section>`;
 }
 
+
+/* ---------- cashier activation (one-time code + device binding) ----------
+   Owner (app or panel) or shop settings mint a signed activation link +
+   6-digit code. Proof is tied to the shop password hash, so a forwarded
+   link alone cannot enter: the code is required, expires in 48h, works
+   once, then this device is remembered. Without central hosting the
+   registry lives in the shop account on this device; a cashier on a
+   separate phone syncs for real only once central hosting exists. */
+const CASHIER_DEVICE_KEY = 'loly-cashier-device-v1';
+function cashierDevice() {
+  try { return JSON.parse(localStorage.getItem(CASHIER_DEVICE_KEY)) || null; } catch { return null; }
+}
+async function cashierProof(user, cashierId, code, exp) {
+  return sha256('loly-cashier-v1:' + (user.passwordHash || '') + ':' + user.username + ':' + cashierId + ':' + code + ':' + exp);
+}
+async function makeCashierActivation(user, name, db) {
+  const cashierId = 'cashier-' + [...crypto.getRandomValues(new Uint8Array(6))]
+    .map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+  const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+  const iat = Date.now(), exp = iat + 48 * 3600 * 1000;
+  const payload = { v: 1, kind: 'cashier', username: user.username, shop: user.shop,
+    cashierId, name: String(name || 'كاشير').slice(0, 40), iat, exp,
+    proof: await cashierProof(user, cashierId, code, exp) };
+  /* لقطة سجل عملاء المحل وقت إصدار الكود (من الويب بس، لأن تطبيق المالك
+     ما عندوش بيانات العملاء): بتخلي المسح يلاقي العميل حتى لو العميل
+     اتسجل على جهاز تاني، وبتتدمج إضافة بس من غير ما تكتب فوق أرصدة
+     موجودة. اللقطة بتقدم مع الوقت؛ المزامنة الحية محتاجة استضافة مركزية. */
+  if (db) {
+    payload.snapshotAt = iat;
+    payload.programs = (user.programs || []).map(pr => ({ ...pr, design: { ...pr.design, logo: '' } }));
+    payload.customers = db.customers.filter(c => c.owner === user.username).map(c => ({
+      code: c.code, name: c.name, phone: c.phone || '', programId: c.programId,
+      programType: c.programType || '', programName: c.programName || '',
+      stamps: c.stamps || 0, totalStamps: c.totalStamps || 0, points: c.points || 0,
+      totalPoints: c.totalPoints || 0, visits: c.visits || 0, visitsUsed: c.visitsUsed || 0,
+      rewards: c.rewards || 0, walletSerial: c.walletSerial || '',
+      walletShareUrl: c.walletShareUrl || '', walletGoogleUrl: c.walletGoogleUrl || '',
+      subExpiresAt: c.subExpiresAt || 0, discountExpiresAt: c.discountExpiresAt || 0,
+      createdAt: c.createdAt || iat, lastVisit: c.lastVisit || iat }));
+  }
+  const link = location.origin + location.pathname + '#/cashier/' + b64urlEncode(payload);
+  return { cashierId, code, exp, link, name: payload.name };
+}
+function cashierMessage(user, act) {
+  return 'أهلًا ' + act.name + ' 👋\nاتعملك حساب كاشير على Loly Card لمحل ' + user.shop + '.\n' +
+    'افتح اللينك ده على جهاز المحل اللي حسابه متفعل عليه:\n' + act.link + '\n' +
+    'وكود التفعيل (مرة واحدة بس، وينتهي بعد ٤٨ ساعة): ' + act.code + '\n' +
+    'ادخل الكود أول مرة بس، وبعدها الجهاز هيفتكرك وتفتح صفحة الكاشير على طول للمسح والختم بس.';
+}
+async function boundCashier(db) {
+  const dev = cashierDevice();
+  if (!dev || !dev.username || !dev.cashierId || !dev.token) return null;
+  const user = db.users.find(u => u.username === dev.username && u.active !== false);
+  if (!user) return null;
+  normalizeAccount(user);
+  const rec = user.cashiers.find(c => c.id === dev.cashierId);
+  if (!rec || rec.status !== 'active') return null;
+  if (rec.tokenHash !== await sha256('loly-cashier-device:' + dev.token)) return null;
+  return { user, rec, dev };
+}
+function cashierShell(user, title, inner) {
+  const d = activeProgram(user).design || {};
+  return `<section class="cashier-page" style="--cc1:${esc(d.c1 || '#B01E30')};--cc2:${esc(d.c2 || '#E0643C')}">
+    <div class="cashier-shell">
+      <header class="cashier-top">
+        <span class="cashier-shop-mark">${esc((user.shop || 'L').trim().charAt(0))}</span>
+        <div class="cashier-top-names"><strong>${esc(user.shop)}</strong><small>${esc(title)}</small></div>
+        <span class="cashier-only-badge">${icon('scan')} كاشير بس</span>
+      </header>
+      <div id="dash-body">${inner || ''}</div>
+      <p class="cashier-foot">Loly Card · مسح وختم واستلام بس، من غير لوحة تحكم</p>
+    </div>
+  </section>`;
+}
+function cashierGateView(db, payloadStr) {
+  let d = null;
+  try { d = b64urlDecode(payloadStr); } catch { d = null; }
+  const plain = inner => `<section class="cashier-page"><div class="cashier-shell">
+    <div class="cashier-card">${inner}</div>
+    <p class="cashier-foot">Loly Card · صفحة الكاشير</p></div></section>`;
+  if (!d || d.kind !== 'cashier' || !d.username || !d.cashierId) {
+    return plain(`<h2>لينك تفعيل الكاشير مش سليم</h2>
+      <p class="sub">اطلب لينك وكود تفعيل جديد من إدارة Loly Card أو من صاحب المحل.</p>`);
+  }
+  const user = db.users.find(u => u.username === String(d.username).toLowerCase() && u.active !== false);
+  if (!user) {
+    return plain(`<h2>حساب المحل مش متفعل على الجهاز ده</h2>
+      <p class="sub">صفحة كاشير ${esc(d.shop || 'المحل')} بتتفتح على جهاز المحل اللي حسابه متفعل عليه أصلًا، عشان عملاء المحل وكروتهم على الجهاز ده. فعّل حساب المحل الأول على الجهاز ده، وبعدين افتح لينك الكاشير تاني. اللينك لوحده مش بيدخّل حد.</p>`);
+  }
+  normalizeAccount(user);
+  const rec = user.cashiers.find(c => c.id === d.cashierId);
+  if (rec && rec.status === 'revoked') {
+    return cashierShell(user, 'تفعيل الكاشير', `<div class="cashier-card"><h2>الكاشير ده اتلغى</h2>
+      <p class="sub">تفعيل «${esc(rec.name)}» اتلغى من المحل. اطلب كود تفعيل جديد لو لسه هتشتغل كاشير.</p></div>`);
+  }
+  if (rec && rec.status === 'active') {
+    return cashierShell(user, 'تفعيل الكاشير', `<div class="cashier-card"><h2>الكود ده اتستخدم خلاص</h2>
+      <p class="sub">كود تفعيل «${esc(rec.name)}» اشتغل مرة واحدة على جهاز تاني، ومش بيشتغل تاني. لو ده جهازك واتقفلت بره، اطلب كود جديد من إدارة Loly Card أو صاحب المحل.</p></div>`);
+  }
+  if (Number(d.exp) && Date.now() > Number(d.exp)) {
+    return cashierShell(user, 'تفعيل الكاشير', `<div class="cashier-card"><h2>الكود انتهت مدته</h2>
+      <p class="sub">كود تفعيل الكاشير صالح ٤٨ ساعة بس. اطلب لينك وكود جديد.</p></div>`);
+  }
+  return cashierShell(user, 'تفعيل الكاشير لأول مرة', `<div class="cashier-card">
+    <span class="eyebrow">أهلًا ${esc(d.name || 'كاشير')} 👋</span>
+    <h2>فعّل صفحة الكاشير</h2>
+    <p class="sub">اكتب كود التفعيل اللي وصلك من الإدارة أو صاحب المحل. الكود بيشتغل مرة واحدة بس، وبعدها الجهاز ده هيفتكرك وتفتح صفحة الكاشير على طول من غير كود.</p>
+    <form id="cashier-activate-form">
+      <label>كود التفعيل (٦ أرقام)<input name="code" required inputmode="numeric" autocomplete="one-time-code"
+        pattern="[0-9]{6}" maxlength="6" dir="ltr" style="text-align:center;font-size:24px;letter-spacing:6px" placeholder="••••••"></label>
+      <p class="error" id="cashier-activate-error" hidden></p>
+      <button class="btn full" type="submit" style="margin-top:16px">${icon('lock')} فعّل وافتح الكاشير</button>
+    </form>
+    <p class="field-hint">اللينك لوحده مش بيدخّل حد: من غير الكود مفيش دخول، والكود بعد ما يشتغل مرة ما بيشتغلش تاني.</p>
+  </div>`);
+}
+function bindCashierGate(db, payloadStr) {
+  const form = $('#cashier-activate-form');
+  if (!form) return;
+  let d = null;
+  try { d = b64urlDecode(payloadStr); } catch { d = null; }
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const er = $('#cashier-activate-error');
+    const fail = m => { er.textContent = m; er.hidden = false; };
+    const code = String(new FormData(e.target).get('code') || '').trim();
+    const user = db.users.find(u => u.username === String(d?.username || '').toLowerCase() && u.active !== false);
+    if (!user || !d) return fail('حساب المحل مش موجود على الجهاز ده.');
+    normalizeAccount(user);
+    if (Date.now() > Number(d.exp || 0)) return fail('الكود انتهت مدته. اطلب كود جديد.');
+    const rec = user.cashiers.find(c => c.id === d.cashierId);
+    if (rec && rec.status !== 'pending') return fail('الكود ده اتستخدم أو اتلغى خلاص. اطلب كود جديد.');
+    if (!/^[0-9]{6}$/.test(code)) return fail('الكود ٦ أرقام.');
+    const proof = await cashierProof(user, d.cashierId, code, Number(d.exp));
+    if (proof !== d.proof) return fail('الكود غلط. راجعه زي ما وصلك من الإدارة بالظبط.');
+    let merged = 0;
+    if (Array.isArray(d.programs)) {
+      for (const pr of d.programs) {
+        if (pr && pr.id && !user.programs.some(x => x.id === pr.id)) user.programs.push(pr);
+      }
+      normalizeAccount(user);
+    }
+    if (Array.isArray(d.customers)) {
+      for (const sc of d.customers) {
+        if (!sc || !sc.code) continue;
+        if (db.customers.some(x => x.owner === user.username &&
+            String(x.code).toUpperCase() === String(sc.code).toUpperCase())) continue;
+        db.customers.push({ ...sc, owner: user.username });
+        merged++;
+      }
+    }
+    const token = [...crypto.getRandomValues(new Uint8Array(24))]
+      .map(b => b.toString(16).padStart(2, '0')).join('');
+    const tokenHash = await sha256('loly-cashier-device:' + token);
+    const entry = { id: d.cashierId, name: String(d.name || 'كاشير'), status: 'active',
+      createdAt: Number(d.iat) || Date.now(), exp: Number(d.exp) || 0,
+      usedAt: Date.now(), tokenHash };
+    /* دمج اللقطة فوق ممكن يكون استبدل مصفوفة الكاشير (normalizeAccount)،
+       فندور على السجل من جديد قبل الحفظ. */
+    const freshRec = user.cashiers.find(c => c.id === d.cashierId);
+    if (freshRec) Object.assign(freshRec, entry); else user.cashiers.push(entry);
+    localStorage.setItem(CASHIER_DEVICE_KEY, JSON.stringify(
+      { username: user.username, cashierId: d.cashierId, name: entry.name, token }));
+    logEvent(db, user.username, 'cashier', 'تفعيل كاشير ' + entry.name + ' على جهاز جديد');
+    save(db);
+    toast('اتفعّل الكاشير ✅ الجهاز ده هيفتكرك بعد كده.' + (merged ? ' واتزامن ' + merged + ' عميل من لقطة التفعيل.' : ''));
+    location.hash = '#/scanner';
+    render();
+  });
+}
+function addVisitAmount(c, program, amount) {
+  const t = cardTypeOf(program);
+  const amt = Math.max(1, Math.min(100000, Math.round(Number(amount) || 1)));
+  c.lastVisit = Date.now();
+  if (t === 'points') { c.points = (Number(c.points) || 0) + amt; c.totalPoints = (Number(c.totalPoints) || 0) + amt; return '+' + amt + ' نقطة'; }
+  if (t === 'discount') {
+    if (c.discountExpiresAt && c.discountExpiresAt <= Date.now()) throw new Error('كارت الخصم خلصت مدته، جدّده الأول.');
+    c.visits = (Number(c.visits) || 0) + 1;
+    return 'اتسجلت زيارة بخصم ' + (Number(program.discountPercent) || 10) + '%';
+  }
+  if (t === 'subscription') {
+    if (c.subExpiresAt && c.subExpiresAt <= Date.now()) throw new Error('الاشتراك خلصت مدته، جدّده الأول.');
+    if ((Number(c.visitsUsed) || 0) + amt > programGoal(program)) throw new Error('الزيارات دي أكتر من اللي فاضل في الاشتراك (' + Math.max(0, programGoal(program) - (Number(c.visitsUsed) || 0)) + ').');
+    c.visitsUsed = (Number(c.visitsUsed) || 0) + amt;
+    return 'زيارة ' + c.visitsUsed + ' من ' + programGoal(program);
+  }
+  c.stamps = Math.min(99, (Number(c.stamps) || 0) + amt);
+  c.totalStamps = (Number(c.totalStamps) || 0) + amt;
+  return c.stamps + ' من ' + programGoal(program);
+}
+
 /* ---------- dashboard ---------- */
 let cashierMode = false;
 const CASHIER_LOCK = 'loly-cashier-lock-v1';
@@ -1667,13 +1920,9 @@ async function verifyCashierPin(user, pin) {
 let dashTab = 'overview';
 function dashboardView(user, db) {
   if (cashierMode) {
-    return `<section class="cashier-shell">
-      <div class="cashier-head">${logoMark('brand-mark')}
-        <div><strong>${esc(user.shop)}</strong><small>وضع الكاشير — مسح وختم بس</small></div>
-        <button class="btn small ghost" id="exit-cashier" type="button">${icon('lock')} خروج بـ PIN</button>
-      </div>
-      <div id="dash-body"></div>
-    </section>`;
+    return cashierShell(user, 'وضع الكاشير — مسح وختم بس',
+      `<div class="row" style="justify-content:flex-end;margin-bottom:12px">
+        <button class="btn small ghost" id="exit-cashier" type="button">${icon('lock')} خروج بـ PIN</button></div>`);
   }
   const tabs = [['overview', 'home', 'نظرة عامة'], ['scan', 'scan', 'مسح QR'], ['counter', 'qr', 'QR الكاونتر'], ['customers', 'users', 'العملاء'], ['design', 'sliders', 'تصميم الكارت'], ['notifications', 'bell', 'التنبيهات'], ['reports', 'chart', 'تقارير'], ['settings', 'gear', 'إعدادات البزنس'], ['wallet', 'wallet', 'ربط المحفظة']];
   const mine = db ? db.customers.filter(c => c.owner === user.username) : [];
@@ -1794,8 +2043,8 @@ function openModal(html) {
 function closeModal() { $('#modal-root').innerHTML = ''; }
 
 function scanBody(db, user, body, restricted, autoAdd) {
-  body.innerHTML = `<div class="panel"><h3>${icon('scan')} مسح QR العميل</h3>
-    <p class="sub">${autoAdd ? 'صفحة الماسح: وجّه الكاميرا على QR كارت العميل والزيارة هتتسجل لوحدها أول ما الكود يتقرأ.' : 'وجّه الكاميرا على QR كارت العميل وهنلاقيه فورًا من عملاء محلك، وبعدها اختم أو عدّل أو سلّم المكافأة.'}</p>
+  body.innerHTML = `<div class="${restricted ? 'cashier-card' : 'panel'}"><h3>${icon('scan')} مسح QR العميل</h3>
+    <p class="sub">${restricted ? 'وجّه الكاميرا على QR كارت العميل، وبعدها حدّد الكمية وزوّدها أو سلّم المكافأة. ده آخرك هنا: مسح وتزويد بس.' : 'وجّه الكاميرا على QR كارت العميل وهنلاقيه فورًا من عملاء محلك، وبعدها اختم أو عدّل أو سلّم المكافأة.'}</p>
     <div class="scan-stage" id="scan-stage">
       <video id="scan-video" playsinline muted></video>
       <div class="scan-frame"></div>
@@ -1824,34 +2073,53 @@ function scanBody(db, user, body, restricted, autoAdd) {
   };
   window.__lolyStopScan = stopScan;
   const showCustomer = raw => {
-    const code = extractCode(raw);
-    const c = db.customers.filter(x => x.owner === user.username).find(x => x.code.toUpperCase() === code);
+    const found = findCustomerByCode(db, user.username, raw);
+    const code = found.code;
+    const c = found.customer;
     const box = $('#scan-result');
     if (!c) {
-      box.innerHTML = `<div class="empty"><span class="big">${logoMark('empty-mark')}</span>الكود <strong dir="ltr">${esc(code || '—')}</strong> مش من عملاء محلك. اتأكد إن العميل مسجّل عندك وإن الكارت بتاع محلك.</div>`;
-      status('اتقرأ الكود بس العميل مش موجود عندك.');
+      if (found.otherShop) {
+        box.innerHTML = `<div class="empty"><span class="big">${logoMark('empty-mark')}</span>
+          الكود <strong dir="ltr">${esc(code)}</strong> اتقرأ صح، بس الكارت ده تبع محل <strong>${esc(found.otherShop)}</strong>،
+          وانت فاتح كاشير محل <strong>${esc(user.shop)}</strong>. افتح صفحة كاشير محل ${esc(found.otherShop)} (بلينك وكود التفعيل بتوعه) وامسح الكارت هناك، وهيتلاقى العميل ويتختم على برنامجه الصح.</div>`;
+        status('الكارت تبع محل تاني: ' + found.otherShop);
+        return;
+      }
+      box.innerHTML = `<div class="empty"><span class="big">${logoMark('empty-mark')}</span>الكود <strong dir="ltr">${esc(code || '—')}</strong> مش من عملاء محلك على الجهاز ده. اتأكد إن العميل مسجّل عندك، وإنك فاتح كاشير المحل الصح، وإن حساب المحل متفعل على الجهاز ده (بيانات العملاء على جهاز المحل لحد الاستضافة المركزية).</div>`;
+      status('اتقرأ الكود بس العميل مش موجود عندك على الجهاز ده.');
       return;
     }
     status('لقينا العميل ' + c.name);
     if (restricted) {
-      const program = programOf(user,c), needed = programGoal(program), ready = customerReady(c,program), type = cardTypeOf(program);
-      if (autoAdd && !showCustomer._autoDone?.has(c.code + ':' + Math.floor(Date.now()/8000))) {
-        (showCustomer._autoDone = showCustomer._autoDone || new Set()).add(c.code + ':' + Math.floor(Date.now()/8000));
-        try { const msg = addVisit(c, program); logEvent(db,user.username,'stamp','ماسح كاشير '+c.name+': '+msg); save(db);
-          toast('اتسجلت زيارة ' + c.name + ' لوحدها: ' + msg); syncWalletPass(db,user,c,'⭐ '+msg+' في '+user.shop);
-        } catch(e){ toast(e.message); }
-      }
+      const program = programOf(user,c), ready = customerReady(c,program), type = cardTypeOf(program);
+      const defAmt = type==='points' ? Math.max(1, Number(program.pointsPerVisit)||10)
+        : type==='stamps' ? Math.max(1, Number(program.stampsPerVisit)||1) : 1;
+      const amtLabel = type==='points' ? 'زوّد كام نقطة؟' : type==='subscription' ? 'زوّد كام زيارة؟'
+        : type==='discount' ? 'الخصم بيطبق على الزيارة دي' : 'زوّد كام ختم؟';
       box.innerHTML = `<div class="scan-found"><div class="customer-card">
         ${cardHTML(customerCardArgs(user, c, program))}
-        <div class="row between wrap"><span><span class="badge ${ready?'green':''}">${progressText(c,program)}</span></span>
+        <div class="row between wrap"><span><span class="badge ${ready?'green':''}">${progressText(c,program)}</span>
+        <span class="badge">${esc(program.name)} · ${CARD_TYPES[type]}</span></span>
         <span class="muted small">${c.phone ? esc(c.phone) : ''}</span></div>
+        ${type==='discount' ? '' : `<div class="cashier-amount">
+          <span>${amtLabel}</span>
+          <button class="step-btn" type="button" data-amt-step="-1" aria-label="نقّص">−</button>
+          <input type="number" min="1" max="${type==='points'?100000:99}" value="${defAmt}" data-cashier-amount="${c.code}" aria-label="الكمية">
+          <button class="step-btn" type="button" data-amt-step="1" aria-label="زوّد">+</button>
+        </div>`}
         <div class="customer-actions">
-          <button class="btn" data-cashier-stamp="${c.code}">${type==='points'?'+ نقاط زيارة':type==='discount'?'سجّل زيارة بخصم':type==='subscription'?'سجّل زيارة اشتراك':'+ ختم زيارة'}</button>
+          <button class="btn" data-cashier-stamp="${c.code}">${type==='points'?'+ زوّد النقاط':type==='discount'?'سجّل زيارة بخصم':type==='subscription'?'+ زوّد زيارات':'+ زوّد أختام'}</button>
           <button class="btn ghost" data-cashier-redeem="${c.code}" ${type==='discount'||type==='subscription'||ready ? '' : 'disabled'}>${type==='discount'?'تطبيق الخصم':type==='subscription'?'تجديد الاشتراك':'استلام المكافأة'}</button>
         </div></div></div>`;
+      const amtInput = box.querySelector('[data-cashier-amount]');
+      box.querySelectorAll('[data-amt-step]').forEach(b => b.onclick = () => {
+        if (!amtInput) return;
+        const step = type==='points' ? defAmt : 1;
+        amtInput.value = Math.max(1, (Number(amtInput.value)||defAmt) + Number(b.dataset.amtStep) * step);
+      });
       const stampBtn = box.querySelector('[data-cashier-stamp]');
       if (stampBtn) stampBtn.onclick = async () => {
-        try { const msg = addVisit(c, program);
+        try { const msg = addVisitAmount(c, program, amtInput ? amtInput.value : 1);
           logEvent(db, user.username, 'stamp', 'زيارة كاشير ' + c.name + ': ' + msg);
           save(db); toast(c.name + ': ' + msg);
           showCustomer(c.code); await syncWalletPass(db, user, c, '⭐ '+msg+' في '+user.shop);
@@ -1936,7 +2204,7 @@ function scanBody(db, user, body, restricted, autoAdd) {
 
 function renderDashBody(db, user) {
   const body = $('#dash-body');
-  if (cashierMode) { scanBody(db, user, body, true, true); return; }
+  if (cashierMode) { scanBody(db, user, body, true, false); return; }
   const mine = () => db.customers.filter(c => c.owner === user.username);
   const monthAgo = Date.now() - (user.settings?.absentDays || 30) * 24 * 3600 * 1000;
 
@@ -2003,7 +2271,7 @@ function renderDashBody(db, user) {
       if (mine().length >= planLimits(user).customers) { toast(upgradeText(user, 'عدد العملاء')); return; }
       const phone = String(f.get('phone') || '').trim();
       if (phone && mine().some(c => c.phone === phone) && !confirm('الرقم ده عنده كارت قبل كده. تصدر كارت تاني لنفس الرقم؟')) return;
-      const nc={ owner: user.username, programId: String(f.get('program') || user.activeProgramId), name: String(f.get('name')).trim(), phone, code: newCode(), stamps: 0, totalStamps: 0, points: 0, visitsUsed: 0, rewards: 0, createdAt: Date.now(), lastVisit: Date.now() };
+      const ncProgramId = String(f.get('program') || user.activeProgramId); const nc={ owner: user.username, programId: ncProgramId, programType: cardTypeOf((user.programs||[]).find(p=>p.id===ncProgramId) || activeProgram(user)), name: String(f.get('name')).trim(), phone, code: newCode(), stamps: 0, totalStamps: 0, points: 0, visitsUsed: 0, rewards: 0, createdAt: Date.now(), lastVisit: Date.now() };
       const ncProgram = programOf(user, nc);
       if (cardTypeOf(ncProgram)==='subscription') nc.subExpiresAt = Date.now()+ncProgram.subDays*86400000;
       if (cardTypeOf(ncProgram)==='discount' && ncProgram.discountExpiryDays) nc.discountExpiresAt = Date.now()+ncProgram.discountExpiryDays*86400000;
@@ -2018,14 +2286,17 @@ function renderDashBody(db, user) {
 
   if (dashTab === 'counter') {
     const link = joinLink(user);
+    const counterProgram = activeProgram(user);
     const hasPhone = waNumber(user.settings?.phone || '').length >= 11;
     body.innerHTML = `<div class="panel"><h3>${icon('qr')} QR الكاونتر الجاهز للطباعة</h3>
       <p class="sub">اطبع الستاند ده وحطه على الكاونتر أو الترابيزة. العميل يمسح QR بكاميرا موبايله، يكتب اسمه ورقمه، والكارت يتصدر له يضيفه على Apple Wallet أو Google Wallet.</p>
+      <div class="row wrap" style="margin-bottom:12px">${user.programs.map(pr => `<button class="btn small ${pr.id===counterProgram.id?'':'ghost'}" data-counter-program="${esc(pr.id)}">${esc(pr.name)} · ${CARD_TYPES[cardTypeOf(pr)]}</button>`).join('')}</div>
+      <p class="field-hint">الـ QR ده لبرنامج «${esc(counterProgram.name)}» بس. كل برنامج له QR انضمام لوحده، والعميل اللي ينضم منه بيبقى على البرنامج ده بس.</p>
       ${hasPhone ? '' : '<p class="error">لسه مفيش رقم واتساب للمحل، فطلب العميل مش هيوصل واتساب. حط رقم موبايل المحل من «إعدادات البزنس» الأول وبعدين اطبع.</p>'}
       <div class="standee" id="standee">
         <div class="standee-head">${logoMark('standee-mark')}<div><strong dir="ltr">Loly Card</strong><small>كارت ولاء ${esc(user.shop)}</small></div></div>
         <h4>امسح واطلب كارتك</h4>
-        <p>اجمع ${activeProgram(user).stampsNeeded} أختام وخد «${esc(activeProgram(user).reward)}»<br>الكارت على Apple Wallet وGoogle Wallet، من غير تطبيق</p>
+        <p>${cardTypeOf(counterProgram)==='discount' ? 'خصم ' + (counterProgram.discountPercent||10) + '% ' + esc(counterProgram.discountApplies||'على كل الطلبات') : cardTypeOf(counterProgram)==='points' ? 'اجمع ' + counterProgram.pointsNeeded + ' نقطة وخد «' + esc(counterProgram.reward) + '»' : cardTypeOf(counterProgram)==='subscription' ? 'اشتراك ' + counterProgram.subVisits + ' زيارة على موبايلك' : 'اجمع ' + counterProgram.stampsNeeded + ' أختام وخد «' + esc(counterProgram.reward) + '»'}<br>الكارت على Apple Wallet وGoogle Wallet، من غير تطبيق</p>
         <div class="standee-qr" id="counter-qr"></div>
         <p class="standee-foot">وجّه كاميرا موبايلك على الكود · SCAN TO JOIN</p>
       </div>
@@ -2036,14 +2307,17 @@ function renderDashBody(db, user) {
       </div>
       <label style="margin-top:16px">لينك الانضمام اللي جوه الـ QR<input readonly dir="ltr" style="text-align:left" value="${esc(link)}" onclick="this.select()"></label>
       <div class="panel" style="margin-top:18px"><h3>${icon('scan')} صفحة ماسح الكاشير</h3>
-      <p class="sub">لينك يفتح على أي موبايل كاشير: يمسح QR كارت العميل والزيارة تتسجل لوحدها. بيطلب دخول حساب المحل، ولو وضع الكاشير بـ PIN مفعّل بيشتغل بيه مقفول على المسح بس.</p>
-      <div class="row wrap"><a class="btn dark" href="#/scanner">افتح صفحة الماسح</a>
-      <button class="btn ghost" id="scanner-copy" type="button">انسخ لينك الماسح</button></div>
-      <label style="margin-top:14px">لينك الماسح<input readonly dir="ltr" style="text-align:left" value="${esc(location.origin + location.pathname + '#/scanner')}" onclick="this.select()"></label></div>
+      <p class="sub">الكاشير آخره مسح وتزويد واستلام بس، من غير لوحة تحكم. كل كاشير له لينك تفعيل وكود مرة واحدة من «إعدادات البزنس ← الكاشير» أو من تطبيق المالك: يدخل الكود أول مرة بس وبعدها الجهاز بيفتكره. اللينك لوحده من غير كود ما بيدخّلش حد.</p>
+      <div class="row wrap"><a class="btn dark" href="#/scanner">افتح صفحة الكاشير</a>
+      <button class="btn ghost" id="scanner-copy" type="button">انسخ لينك الكاشير</button></div>
+      <label style="margin-top:14px">لينك الكاشير (للجهاز المتفعل)<input readonly dir="ltr" style="text-align:left" value="${esc(location.origin + location.pathname + '#/scanner')}" onclick="this.select()"></label></div>
       <p class="field-hint">لو غيّرت اسم المحل أو المكافأة أو رقم الواتساب، اطبع نسخة جديدة عشان الـ QR يبقى محدّث.</p></div>`;
     paintQRSize('counter-qr', link, 280);
+    $$('[data-counter-program]').forEach(b => b.onclick = () => {
+      user.activeProgramId = b.dataset.counterProgram; syncLegacyProgram(user); save(db); render();
+    });
     const scCopy = $('#scanner-copy');
-    if (scCopy) scCopy.onclick = async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname + '#/scanner'); toast('اتنسخ لينك الماسح.'); } catch { toast('النسخ اترفض، انسخه يدويًا.'); } };
+    if (scCopy) scCopy.onclick = async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname + '#/scanner'); toast('اتنسخ لينك الكاشير.'); } catch { toast('النسخ اترفض، انسخه يدويًا.'); } };
     $('#counter-copy').onclick = async () => {
       try { await navigator.clipboard.writeText(link); toast('اتنسخ لينك الانضمام.'); }
       catch { toast('النسخ اترفض، انسخ اللينك يدويًا.'); }
@@ -2120,7 +2394,7 @@ function renderDashBody(db, user) {
     };
     $('#designer-slot').innerHTML = designerHTML(state, 'dash');
     bindDesigner(state, 'dash');
-    const programWalletCustomers = () => db.customers.filter(c => c.owner === user.username && c.walletSerial && programOf(user, c).id === program.id);
+    const programWalletCustomers = () => programCustomers(db, user, program.id).filter(c => c.walletSerial);
     $('#dash-actions').innerHTML = `<button class="btn full" id="save-design">${icon('save')} حفظ تصميم «${esc(program.name)}»</button>
       <button class="btn full dark" id="sync-design-wallet" style="margin-top:10px">${icon('refresh')} تحديث كروت المحفظة بالشكل الجديد (${programWalletCustomers().length} كارت)</button>
       <p class="field-hint center" id="sync-design-status">الحفظ بيطبّق الشكل الجديد على عملاء البرنامج ده. زرار التحديث بيبعته فورًا لكروت المحفظة الموجودة من غير ما يستنى الختم الجاي، ومن غير تغيير عدد الأختام.</p>`;
@@ -2161,7 +2435,10 @@ function renderDashBody(db, user) {
   }
 
   if (dashTab === 'notifications' || dashTab === 'messages') {
-    const list = mine();
+    /* الإشعارات والحملات على برنامج واحد بس: البرنامج المختار حاليًا.
+       عملاء باقي البرامج ما يوصلهمش إشعار برنامج مش بتاعهم. */
+    const notifProgram = activeProgram(user);
+    const list = programCustomers(db, user, notifProgram.id);
     const absentList = list.filter(c => c.lastVisit < monthAgo);
     const readyList = list.filter(c => customerReady(c, programOf(user,c)) && cardTypeOf(programOf(user,c))!=='discount' && cardTypeOf(programOf(user,c))!=='subscription');
     const walletList = list.filter(c => c.walletSerial);
@@ -2190,6 +2467,8 @@ function renderDashBody(db, user) {
       ${walletKey() ? '<p class="ok-note">المحفظة مربوطة على الجهاز ده، الإشعارات الفعلية جاهزة للإرسال لعملاء المحفظة.</p>' : '<p class="error">لسه المحفظة مش مربوطة على الجهاز ده. اربطها من تبويب «ربط المحفظة» عشان الإشعار الفعلي يشتغل، ولحد وقتها انسخ الرسالة لواتساب.</p>'}
       <p class="${notificationUsage(user) >= planLimits(user).notifications ? 'error' : 'ok-note'}">باقة ${planOf(user).name}: استخدمت ${notificationUsage(user)} من ${planLimits(user).notifications} إشعار الشهر ده.${planLimits(user).campaigns ? '' : ' حملات الغايبين والعروض والرسائل الجماعية من الباقة الفضية.'}</p>
       <div class="panel"><h3>${icon('zap')} حملات جاهزة بضغطة</h3>
+      <div class="row wrap" style="margin-bottom:12px">${user.programs.map(pr => `<button class="btn small ${pr.id===notifProgram.id?'':'ghost'}" data-notif-program="${esc(pr.id)}">${esc(pr.name)} · ${CARD_TYPES[cardTypeOf(pr)]}</button>`).join('')}</div>
+      <p class="field-hint">الإشعارات دي لعملاء «${esc(notifProgram.name)}» بس (${list.length} عميل). بدّل البرنامج من فوق لو عايز تبعت لبرنامج تاني.</p>
       <p class="sub">اختار الموقف، واحنا مجهزين الرسالة والمجموعة الصح. الإشعار بيروح لعملاء Apple وGoogle Wallet، والنسخ لواتساب لأي عميل تاني.</p>
       <p class="field-hint">ملحوظة Google Wallet: جوجل بتسمح بـ 3 إشعارات بس لكل كارت في 24 ساعة، وبعدها الكارت بيتحدّث من غير إشعار لحد تاني يوم. ولازم إشعارات Google Wallet تبقى شغالة عند العميل من إعدادات موبايله.</p>
       <div class="msg-grid">${segs.map(([title, text, arr], i) => `
@@ -2240,7 +2519,7 @@ function renderDashBody(db, user) {
     const sendTo = async (arr, text, statusEl, campaign = false) => {
       const targets = arr.filter(c => c.walletSerial);
       if (campaign && !planLimits(user).campaigns) {
-        statusEl.textContent = 'حملات الغايبين والعروض والرسائل الجماعية مش في الباقة العادية. رقّي للفضية من إدارة Loly Card.';
+        statusEl.textContent = 'حملات الغايبين والعروض والرسائل الجماعية من الباقة الفضية. رقّي من إدارة Loly Card.';
         toast('الحملات من الباقة الفضية.'); return;
       }
       const remaining = planLimits(user).notifications - notificationUsage(user);
@@ -2270,6 +2549,9 @@ function renderDashBody(db, user) {
         + (fails.length ? ` فشل ${fails.length}: ${fails.join(' · ')}` : '');
       toast(ok ? `اتبعت الإشعار لـ ${ok} عميل` : 'الإرسال فشل، شوف السبب تحت الرسالة.');
     };
+    $$('[data-notif-program]').forEach(b => b.onclick = () => {
+      user.activeProgramId = b.dataset.notifProgram; syncLegacyProgram(user); save(db); render();
+    });
     $$('[data-copy-msg]').forEach(b => b.onclick = async () => {
       const text = segs[Number(b.dataset.copyMsg)][1];
       try { await navigator.clipboard.writeText(text); toast('اتنسخت الرسالة الصقها في واتساب.'); }
@@ -2407,6 +2689,21 @@ function renderDashBody(db, user) {
           </div><p class="field-hint" id="loc-status"></p>
         </form></div>
 
+      <div class="panel"><h3>${icon('scan')} الكاشير — تفعيل بكود مرة واحدة</h3>
+        <p class="sub">كل كاشير له لينك تفعيل وكود ٦ أرقام بيشتغل مرة واحدة وينتهي بعد ٤٨ ساعة. يدخل الكود أول مرة بس على جهاز المحل، وبعدها الجهاز بيفتكره ويفتح صفحة الكاشير على طول: مسح وتزويد واستلام بس، من غير لوحة تحكم. اللينك لوحده من غير كود ما بيدخّلش حد، وتقدر تعمل أكتر من كاشير وتلغي أي واحد.</p>
+        <div class="notif-people">${(user.cashiers||[]).length ? user.cashiers.map(c => `<div class="notif-person">
+          <div><strong>${esc(c.name)}</strong><small>${c.status==='active' ? 'متفعل على جهاز' + (c.usedAt ? ' من ' + new Date(c.usedAt).toLocaleDateString('ar-EG') : '') : c.status==='revoked' ? 'ملغي' : (c.exp && Date.now()>c.exp ? 'الكود انتهى، اعمل واحد جديد' : 'لسه ما اتفعلش · الكود صالح لحد ' + (c.exp ? new Date(c.exp).toLocaleString('ar-EG') : ''))}</small></div>
+          <span class="row wrap">${c.status!=='revoked' ? `<button class="btn small ghost danger" data-cashier-revoke="${esc(c.id)}">إلغاء</button>` : ''}
+          <button class="btn small ghost" data-cashier-del="${esc(c.id)}">حذف</button></span></div>`).join('')
+          : '<p class="muted">لسه مفيش كاشير. اعمل أول كاشير من تحت.</p>'}</div>
+        <form id="cashier-add-form" class="inline-form" style="margin-top:16px">
+          <input name="name" required placeholder="اسم الكاشير، مثال: أحمد" maxlength="40">
+          <button class="btn" type="submit">${icon('plus')} كاشير جديد + كود تفعيل</button>
+        </form>
+        <div id="cashier-created"></div>
+        <p class="field-hint">الكود بيظهر مرة واحدة هنا، ابعته للكاشير في رسالة خاصة. إلغاء كاشير متفعل بيقفله على جهازه على طول.</p>
+      </div>
+
       <div class="panel"><h3>${icon('lock')} وضع الكاشير بـ PIN</h3>
         <p class="sub">سلّم الموبايل أو التابلت للكاشير وانت مطمّن: وضع الكاشير بيفتح المسح والختم واستلام المكافأة بس، من غير إعدادات ولا عملاء ولا تقارير ولا مفتاح محفظة. الخروج منه بالـ PIN، وبيفضل مقفول حتى لو الصفحة اتحدّثت.</p>
         <p>${s.cashierPinHash ? `<span class="badge green">${icon('check')} PIN الكاشير متظبط</span>` : '<span class="badge">لسه مفيش PIN</span>'}</p>
@@ -2500,7 +2797,7 @@ function renderDashBody(db, user) {
     });
     $('#backup-export').onclick=()=>{
       const data={app:'Loly Card',version:6,exportedAt:new Date().toISOString(),
-        user:{shop:user.shop,reward:user.reward,stampsNeeded:user.stampsNeeded,design:user.design,programs:user.programs,activeProgramId:user.activeProgramId,branches:user.branches,settings:{...user.settings,cashierPinHash:'',cashierPinSalt:''}},
+        user:{shop:user.shop,reward:user.reward,stampsNeeded:user.stampsNeeded,design:user.design,programs:user.programs,activeProgramId:user.activeProgramId,branches:user.branches,settings:{...user.settings,cashierPinHash:'',cashierPinSalt:''},cashiers:(user.cashiers||[]).map(c=>({...c,tokenHash:''}))},
         customers:mine()};
       const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
       a.download='loly-card-backup.json';a.click();URL.revokeObjectURL(a.href);toast('اتنزّلت النسخة الاحتياطية');};
@@ -2523,6 +2820,46 @@ function renderDashBody(db, user) {
           normalizeAccount(user);}
         logEvent(db,user.username,'backup','استرجاع نسخة احتياطية');save(db);toast('اتسترجعت النسخة');render();
       }).catch(()=>toast('الملف ده مش نسخة Loly Card صحيحة.'));});
+    $('#cashier-add-form')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = String(new FormData(e.target).get('name') || '').trim() || 'كاشير';
+      const act = await makeCashierActivation(user, name, db);
+      user.cashiers = user.cashiers || [];
+      user.cashiers.push({ id: act.cashierId, name: act.name, status: 'pending',
+        createdAt: Date.now(), exp: act.exp, usedAt: 0, tokenHash: '' });
+      logEvent(db, user.username, 'cashier', 'إصدار كود تفعيل كاشير ' + act.name);
+      save(db);
+      const msg = cashierMessage(user, act);
+      const box = $('#cashier-created');
+      box.innerHTML = `<div class="demo-box owner-created">
+        <strong>كاشير «${esc(act.name)}» جاهز ✓</strong>
+        <p>ابعتله الرسالة دي في رسالة خاصة. الكود بيشتغل مرة واحدة وينتهي بعد ٤٨ ساعة، ومش هيظهر تاني هنا.</p>
+        <label>لينك التفعيل<input readonly dir="ltr" style="text-align:left" value="${esc(act.link)}" onclick="this.select()"></label>
+        <p>كود التفعيل: <strong dir="ltr" style="font-size:22px;letter-spacing:4px">${esc(act.code)}</strong></p>
+        <div class="row wrap"><button class="btn small" id="cashier-copy-msg" type="button">انسخ الرسالة كاملة</button>
+        <a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">ابعت واتساب</a></div></div>`;
+      $('#cashier-copy-msg').onclick = async () => {
+        try { await navigator.clipboard.writeText(msg); toast('اتنسخت رسالة الكاشير.'); }
+        catch { toast('النسخ اترفض، انسخ اللينك والكود يدويًا.'); }
+      };
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      e.target.reset();
+    });
+    $$('[data-cashier-revoke]').forEach(b => b.onclick = () => {
+      const c = (user.cashiers || []).find(x => x.id === b.dataset.cashierRevoke); if (!c) return;
+      if (!confirm('تلغي كاشير ' + c.name + '؟ هيتقفل على جهازه ومش هيعرف يدخل تاني إلا بكود جديد.')) return;
+      c.status = 'revoked'; c.tokenHash = '';
+      const dev = cashierDevice();
+      if (dev && dev.username === user.username && dev.cashierId === c.id) localStorage.removeItem(CASHIER_DEVICE_KEY);
+      logEvent(db, user.username, 'cashier', 'إلغاء كاشير ' + c.name); save(db); render();
+      toast('اتلغى كاشير ' + c.name);
+    });
+    $$('[data-cashier-del]').forEach(b => b.onclick = () => {
+      const c = (user.cashiers || []).find(x => x.id === b.dataset.cashierDel); if (!c) return;
+      if (!confirm('تحذف كاشير ' + c.name + ' من القايمة؟')) return;
+      user.cashiers = user.cashiers.filter(x => x !== c);
+      logEvent(db, user.username, 'cashier', 'حذف كاشير ' + c.name); save(db); render();
+    });
     $('#cashier-pin-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);
       const pin=String(f.get('pin')||'');
       if(!/^[0-9]{4,6}$/.test(pin)){toast('الـ PIN لازم ٤ لـ ٦ أرقام.');return;}
@@ -2686,10 +3023,11 @@ function ownerView(db) {
       <div class="owner-row-main"><strong>${esc(u.shop)}</strong>
         <span dir="ltr">${esc(u.username)}</span>
         <small>${cust}/${planLimits(u).customers} عميل · ${u.programs.length}/${planLimits(u).programs} برنامج · ${u.branches.length}/${planLimits(u).branches} فرع · ${notificationUsage(u)}/${planLimits(u).notifications} إشعار · ${activeProgram(u).stampsNeeded} أختام = ${esc(activeProgram(u).reward)}</small>
-        <label class="owner-plan-label">الباقة<select data-owner-plan="${esc(u.username)}">${PLANS.map(pl=>`<option value="${pl.id}" ${pl.id===u.plan?'selected':''}>${pl.name} — ${siteConfig().prices[pl.id]} جنيه/شهر</option>`).join('')}</select></label></div>
+        <label class="owner-plan-label">الباقة<select data-owner-plan="${esc(u.username)}">${PLANS.map(pl=>`<option value="${pl.id}" ${pl.id===u.plan?'selected':''}>${pl.name} — ${planPriceText(pl)}</option>`).join('')}</select></label></div>
       <span class="owner-status ${u.active ? 'on' : 'off'}">${u.active ? 'شغال' : 'موقوف'}</span>
       <div class="owner-actions">
         <button class="btn small" data-owner-planlink="${esc(u.username)}">لينك تحديث باقة</button>
+        <button class="btn small ghost" data-owner-cashier="${esc(u.username)}">كاشير جديد + كود</button>
         <button class="btn small ghost" data-owner-link="${esc(u.username)}">باسورد جديد + لينك تفعيل</button>
         <button class="btn small ghost" data-owner-toggle="${esc(u.username)}">${u.active ? 'إيقاف' : 'تشغيل'}</button>
         <button class="btn small ghost danger" data-owner-del="${esc(u.username)}">حذف</button>
@@ -2716,7 +3054,7 @@ function ownerView(db) {
           <label>المكافأة<input name="reward" required placeholder="مثال: الخامس هدية"></label>
           <label>عدد الأختام<input name="stamps" type="number" min="2" max="12" value="5" required></label>
         </div>
-        <label>باقة الحساب<select name="plan">${PLANS.map(pl=>`<option value="${pl.id}">${pl.name} — ${siteConfig().prices[pl.id]} جنيه/شهر · ${pl.limits.customers} عميل · ${pl.limits.programs} برنامج · ${pl.limits.branches} فرع · ${pl.limits.notifications} إشعار</option>`).join('')}</select></label>
+        <label>باقة الحساب<select name="plan">${PLANS.map(pl=>`<option value="${pl.id}">${pl.name} — ${planPriceText(pl)} · ${pl.limits.customers} عميل · ${pl.limits.programs} برنامج · ${pl.limits.branches} فرع · ${pl.limits.notifications} إشعار</option>`).join('')}</select></label>
         <p class="error" id="owner-error" hidden></p>
         <button class="btn full" type="submit" style="margin-top:18px">اعمل الحساب وطلّع لينك التفعيل</button>
       </form>
@@ -2726,6 +3064,7 @@ function ownerView(db) {
       <h3>${icon('users')} حسابات المحلات</h3>
       <p class="sub">تغيير باقة أي حساب من هنا بيتحفظ عندك، وبيطلعلك على طول «لينك تحديث باقة» برسالة جاهزة تبعتها للعميل. <strong>التحديث مش هيوصل تلقائيًا:</strong> هيتفعّل في حساب العميل أول ما يفتح اللينك مرة واحدة على نفس المتصفح اللي فعّل عليه حسابه، وعملاؤه وأختامه وتصميمه وباسورده زي ما هما. التحديث الفوري التلقائي من غير لينك محتاج الاستضافة المركزية.</p>
       <div id="owner-plan-update"></div>
+      <div id="owner-cashier-created"></div>
       ${rows || '<p class="sub">لسه مفيش حسابات. اطلع أول حساب من فوق.</p>'}
     </div>
     <div class="panel owner-panel">
@@ -2754,7 +3093,7 @@ function ownerView(db) {
 }
 function showActivation(db, user, password) {
   const link = activationLink(user);
-  const msg = `حساب محلك على Loly Card جاهز 🎉\nباقتك: ${planOf(user).name} (${siteConfig().prices[user.plan]} جنيه/شهر)\nافتح لينك التفعيل ده على تليفونك الأول:\n${link}\nوبعدين سجّل دخول:\nاليوزر: ${user.username}\nالباسورد: ${password}`;
+  const msg = `حساب محلك على Loly Card جاهز 🎉\nباقتك: ${planOf(user).name} (${planPriceText(planOf(user))})\nافتح لينك التفعيل ده على تليفونك الأول:\n${link}\nوبعدين سجّل دخول:\nاليوزر: ${user.username}\nالباسورد: ${password}`;
   const box = $('#owner-created');
   if (box) box.innerHTML = `<div class="demo-box owner-created">
     <strong>اتعمل حساب ${esc(user.shop)} ✓ — الباقة ${planOf(user).name}</strong>
@@ -2780,7 +3119,7 @@ async function showPlanUpdate(user) {
   }
   const link = await planUpdateLink(user);
   const msg = 'أهلًا ' + user.shop + ' 👋\nباقتك في Loly Card بقت الباقة ' + planOf(user).name +
-    ' (' + siteConfig().prices[user.plan] + ' جنيه/شهر): ' + planLimitsText(user) +
+    ' (' + planPriceText(planOf(user)) + '): ' + planLimitsText(user) +
     '.\nافتح لينك تحديث الباقة ده مرة واحدة على نفس المتصفح اللي فعّلت عليه حسابك، وهتتحدث باقتك فورًا من غير ما يضيع أي عميل أو ختم أو تصميم، وباسوردك زي ما هو:\n' + link;
   box.innerHTML = `<div class="demo-box owner-created plan-update-box">
     <strong>لينك تحديث باقة ${esc(user.shop)} جاهز — الباقة ${planOf(user).name} ✓</strong>
@@ -2811,10 +3150,10 @@ function bindOwner(db) {
     sessionStorage.setItem(OWNER_SESSION, '1'); render();
   });
   $('#owner-gen-pass')?.addEventListener('click', () => {
-    $('#owner-create-form').password.value = genPassword();
+    const cf = $('#owner-create-form'); if (cf && cf.password) cf.password.value = genPassword();
   });
   const createForm = $('#owner-create-form');
-  if (createForm && !createForm.password.value) createForm.password.value = genPassword();
+  if (createForm && createForm.password && !createForm.password.value) createForm.password.value = genPassword();
   createForm?.addEventListener('submit', async e => {
     e.preventDefault(); const f = new FormData(e.target);
     const username = String(f.get('username')).trim().toLowerCase();
@@ -2843,6 +3182,32 @@ function bindOwner(db) {
   $$('[data-owner-planlink]').forEach(b => b.onclick = async () => {
     const u = db.users.find(x => x.username === b.dataset.ownerPlanlink); if (!u) return;
     await showPlanUpdate(u);
+  });
+  $$('[data-owner-cashier]').forEach(b => b.onclick = async () => {
+    const u = db.users.find(x => x.username === b.dataset.ownerCashier); if (!u) return;
+    normalizeAccount(u);
+    const name = prompt('اسم الكاشير لمحل ' + u.shop, 'كاشير ' + ((u.cashiers || []).length + 1));
+    if (name === null) return;
+    const act = await makeCashierActivation(u, name.trim() || 'كاشير', db);
+    u.cashiers = u.cashiers || [];
+    u.cashiers.push({ id: act.cashierId, name: act.name, status: 'pending',
+      createdAt: Date.now(), exp: act.exp, usedAt: 0, tokenHash: '' });
+    logEvent(db, u.username, 'cashier', 'المالك أصدر كود تفعيل كاشير ' + act.name);
+    save(db);
+    const msg = cashierMessage(u, act);
+    const box = $('#owner-cashier-created');
+    box.innerHTML = `<div class="demo-box owner-created">
+      <strong>كاشير «${esc(act.name)}» لمحل ${esc(u.shop)} جاهز ✓</strong>
+      <p>ابعت الرسالة دي للكاشير في رسالة خاصة. الكود مرة واحدة وينتهي بعد ٤٨ ساعة، ويتفتح على جهاز المحل اللي حسابه متفعل عليه.</p>
+      <label>لينك التفعيل<input readonly dir="ltr" style="text-align:left" value="${esc(act.link)}" onclick="this.select()"></label>
+      <p>كود التفعيل: <strong dir="ltr" style="font-size:22px;letter-spacing:4px">${esc(act.code)}</strong></p>
+      <div class="row wrap"><button class="btn small" id="owner-cashier-copy" type="button">انسخ الرسالة كاملة</button>
+      <a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">ابعت واتساب</a></div></div>`;
+    $('#owner-cashier-copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(msg); toast('اتنسخت رسالة الكاشير.'); }
+      catch { toast('النسخ اترفض، انسخ اللينك والكود يدويًا.'); }
+    };
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
   $$('[data-owner-toggle]').forEach(b => b.onclick = () => {
     const u = db.users.find(x => x.username === b.dataset.ownerToggle); if (!u) return;
@@ -3000,7 +3365,7 @@ function render() {
   const route = (location.hash || '#/').replace('#', '') || '/';
   const db = load(); const user = currentUser(db);
   activeUsername = user ? user.username : '';
-  const standalone = route === '/login' || route === '/owner' || route === '/scanner' || route.startsWith('/activate/') || route.startsWith('/plan/') || route.startsWith('/join/');
+  const standalone = route === '/login' || route === '/owner' || route === '/scanner' || route.startsWith('/activate/') || route.startsWith('/plan/') || route.startsWith('/join/') || route.startsWith('/cashier/');
   document.body.classList.toggle('auth-page', standalone);
   if (standalone) { $('#topbar').innerHTML = ''; $('#site-footer').innerHTML = ''; }
   else renderChrome(user);
@@ -3031,15 +3396,35 @@ function render() {
     app.innerHTML = joinView(payload); bindJoin(payload); return;
   }
 
+  if (route.startsWith('/cashier/')) {
+    const payload = route.slice('/cashier/'.length);
+    boundCashier(db).then(bound => {
+      if (((location.hash || '#/').replace('#', '') || '/') !== route) return;
+      if (bound) { location.hash = '#/scanner'; render(); return; }
+      app.innerHTML = cashierGateView(db, payload);
+      bindCashierGate(db, payload);
+    });
+    app.innerHTML = `<section class="cashier-page"><div class="cashier-shell"><div class="cashier-card center"><p class="sub">بنفتح صفحة الكاشير…</p></div></div></section>`;
+    return;
+  }
+
   if (route === '/scanner') {
-    if (!user) { location.hash = '#/login'; toast('صفحة الماسح محتاجة دخول حساب المحل الأول على الموبايل ده.'); return; }
-    cashierMode = cashierLocked(user);
-    app.innerHTML = `<section class="cashier-shell">
-      <div class="cashier-head">${logoMark('brand-mark')}
-        <div><strong>${esc(user.shop)}</strong><small>صفحة ماسح الكاشير — الزيارة تتسجل لوحدها</small></div>
-        <a class="btn small ghost" href="#/dashboard">${icon('home')} اللوحة</a>
-      </div><div id="dash-body"></div></section>`;
-    scanBody(db, user, $('#dash-body'), true, true);
+    boundCashier(db).then(bound => {
+      if (((location.hash || '#/').replace('#', '') || '/') !== route) return;
+      const shopUser = bound ? bound.user : user;
+      if (!shopUser) {
+        app.innerHTML = `<section class="cashier-page"><div class="cashier-shell"><div class="cashier-card">
+          <h2>صفحة الكاشير محتاجة تفعيل</h2>
+          <p class="sub">الجهاز ده لسه مش متفعل كاشير. اطلب لينك وكود تفعيل من إدارة Loly Card أو صاحب المحل، وافتح اللينك على جهاز المحل وادخل الكود مرة واحدة بس وبعدها الجهاز هيفتكرك.</p>
+        </div><p class="cashier-foot">Loly Card · صفحة الكاشير</p></div></section>`;
+        return;
+      }
+      cashierMode = false;
+      app.innerHTML = cashierShell(shopUser,
+        bound ? ('أهلًا ' + bound.rec.name + ' · مسح وتزويد بس') : 'صفحة الكاشير — مسح وتزويد بس');
+      scanBody(db, shopUser, $('#dash-body'), true, false);
+    });
+    app.innerHTML = `<section class="cashier-page"><div class="cashier-shell"><div class="cashier-card center"><p class="sub">بنفتح صفحة الكاشير…</p></div></div></section>`;
     return;
   }
 
