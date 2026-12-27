@@ -38,6 +38,7 @@ enum Keychain {
 final class OwnerStore: ObservableObject {
     @Published var accounts: [ShopAccount] = []
     @Published var partners: [PartnerAccount] = []
+    @Published var cashiers: [CashierAccount] = []
     @Published var unlocked = false
     @Published var syncMessage = ""
 
@@ -57,6 +58,7 @@ final class OwnerStore: ObservableObject {
 
     private let accountsKey = "loly.accounts.v1"
     private let partnersKey = "loly.partners.v1"
+    private let cashiersKey = "loly.cashiers.v1"
     private let ownerSaltKey = "loly.owner.salt"
     private let ownerHashKey = "loly.owner.hash"
 
@@ -69,6 +71,7 @@ final class OwnerStore: ObservableObject {
         defaultStamps = s == 0 ? 5 : s
         loadAccounts()
         loadPartners()
+        loadCashiers()
     }
 
     // MARK: Owner key
@@ -128,6 +131,9 @@ final class OwnerStore: ObservableObject {
     func deleteAccount(_ account: ShopAccount) {
         accounts.removeAll { $0.username == account.username }
         saveAccounts()
+        // The shop's cashiers belong to the account; drop them with it.
+        cashiers.removeAll { $0.username == account.username }
+        saveCashiers()
         Task { await syncDelete(account) }
     }
 
@@ -214,6 +220,64 @@ final class OwnerStore: ObservableObject {
         partners = decoded
         savePartners()
         return true
+    }
+
+    // MARK: Cashiers (الكاشير) — stored locally on the owner's phone.
+    // A cashier reaches the shop device through a #/cashier/ link + 6-digit
+    // one-time code (48h). Revoking here only stops issuing/sharing the code
+    // from this app; revoking an already-activated device happens from the
+    // shop settings until central hosting exists.
+    func cashiers(for account: ShopAccount) -> [CashierAccount] {
+        cashiers.filter { $0.username == account.username }
+    }
+
+    /// Next default name for a shop: "كاشير 1", "كاشير 2", … (skips taken numbers).
+    func nextCashierName(for account: ShopAccount) -> String {
+        let taken = Set(cashiers(for: account).compactMap { cashier -> Int? in
+            let prefix = "كاشير "
+            guard cashier.name.hasPrefix(prefix) else { return nil }
+            return Int(cashier.name.dropFirst(prefix.count))
+        })
+        var n = 1
+        while taken.contains(n) { n += 1 }
+        return "كاشير \(n)"
+    }
+
+    @discardableResult
+    func createCashier(account: ShopAccount, name: String) -> CashierAccount {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        var cashier = CashierActivation.make(
+            siteURL: siteURL, account: account,
+            name: trimmed.isEmpty ? nextCashierName(for: account) : trimmed)
+        // cashierId is random; regenerate on the (near-impossible) collision.
+        while cashiers.contains(where: { $0.id == cashier.id }) {
+            cashier = CashierActivation.make(siteURL: siteURL, account: account, name: cashier.name)
+        }
+        cashiers.insert(cashier, at: 0)
+        saveCashiers()
+        return cashier
+    }
+
+    func revokeCashier(_ cashier: CashierAccount) {
+        guard let i = cashiers.firstIndex(where: { $0.id == cashier.id }) else { return }
+        cashiers[i].revoked = true
+        saveCashiers()
+    }
+
+    func deleteCashier(_ cashier: CashierAccount) {
+        cashiers.removeAll { $0.id == cashier.id }
+        saveCashiers()
+    }
+
+    private func loadCashiers() {
+        guard let data = UserDefaults.standard.data(forKey: cashiersKey),
+              let decoded = try? JSONDecoder().decode([CashierAccount].self, from: data) else { return }
+        cashiers = decoded
+    }
+    private func saveCashiers() {
+        if let data = try? JSONEncoder().encode(cashiers) {
+            UserDefaults.standard.set(data, forKey: cashiersKey)
+        }
     }
 
     // MARK: Persistence

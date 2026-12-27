@@ -425,6 +425,12 @@ struct AccountDetailView: View {
     @State private var showDelete = false
     @State private var newPasswordShown: String? = nil
     @State private var copied = ""
+    @State private var showNewCashier = false
+    @State private var newCashierName = ""
+    @State private var cashierCopied = ""
+    @State private var cashierNotice = ""
+    @State private var cashierToRevoke: CashierAccount? = nil
+    @State private var cashierToDelete: CashierAccount? = nil
 
     var account: ShopAccount? { store.accounts.first { $0.username == username } }
 
@@ -478,6 +484,93 @@ struct AccountDetailView: View {
                             Text("اتنسخ \(copied) ✓").font(.footnote).foregroundColor(Theme.green)
                         }
                     }
+                    Section("الكاشير") {
+                        Text("كل كاشير ليه لينك وكود خاص بيه، وينفع تعمل أكتر من كاشير لنفس المحل. الكود مرة واحدة وبينتهي بعد 48 ساعة من إصداره، وبيتفتح على جهاز المحل اللي حسابه متفعل عليه.")
+                            .font(.footnote).foregroundColor(Theme.muted)
+                        let shopCashiers = store.cashiers(for: account)
+                        if shopCashiers.isEmpty {
+                            Text("لسه مفيش كاشير للمحل ده.")
+                                .font(.footnote).foregroundColor(Theme.muted)
+                        }
+                        ForEach(shopCashiers) { cashier in
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "person.badge.key.fill")
+                                        .foregroundColor(Theme.goldBright)
+                                    Text(cashier.name).font(.headline)
+                                    Spacer()
+                                    Text(cashier.statusLabel)
+                                        .font(.caption.bold())
+                                        .padding(.horizontal, 10).padding(.vertical, 4)
+                                        .background(cashierStatusColor(cashier).opacity(0.15))
+                                        .foregroundColor(cashierStatusColor(cashier))
+                                        .clipShape(Capsule())
+                                }
+                                HStack(spacing: 6) {
+                                    Text("الكود:").font(.subheadline).foregroundColor(Theme.muted)
+                                    Text(cashier.code)
+                                        .font(.title3.monospaced().bold())
+                                        .environment(\.layoutDirection, .leftToRight)
+                                    Spacer()
+                                    Text("ينتهي: \(cashier.exp.formatted(date: .abbreviated, time: .shortened))")
+                                        .font(.footnote).foregroundColor(Theme.muted)
+                                }
+                                if cashier.isUsable {
+                                    HStack(spacing: 8) {
+                                        ShareLink(item: CashierActivation.message(cashier: cashier)) {
+                                            Label("ابعت الرسالة", systemImage: "paperplane.fill")
+                                        }
+                                        .buttonStyle(.bordered)
+                                        Button {
+                                            copyCashier(CashierActivation.message(cashier: cashier), label: "رسالة الكاشير")
+                                        } label: { Label("انسخ الرسالة", systemImage: "doc.on.doc") }
+                                        .buttonStyle(.bordered)
+                                    }
+                                    HStack(spacing: 8) {
+                                        Button {
+                                            copyCashier(cashier.link, label: "لينك الكاشير")
+                                        } label: { Label("انسخ اللينك", systemImage: "link") }
+                                        .buttonStyle(.bordered)
+                                        Button {
+                                            copyCashier(cashier.code, label: "كود الكاشير")
+                                        } label: { Label("انسخ الكود", systemImage: "number") }
+                                        .buttonStyle(.bordered)
+                                    }
+                                } else {
+                                    Text(cashier.revoked
+                                         ? "الكود ده ملغي ومش هيتشارك من هنا تاني. لو عايز كاشير جديد اعمله من تحت."
+                                         : "الكود ده انتهى. لو عايز كاشير جديد اعمله من تحت.")
+                                        .font(.footnote).foregroundColor(Theme.muted)
+                                }
+                                HStack(spacing: 8) {
+                                    if !cashier.revoked {
+                                        Button(role: .destructive) {
+                                            cashierToRevoke = cashier
+                                        } label: { Label("إلغاء الكود", systemImage: "xmark.circle") }
+                                        .buttonStyle(.bordered)
+                                    }
+                                    Button(role: .destructive) {
+                                        cashierToDelete = cashier
+                                    } label: { Label("حذف", systemImage: "trash") }
+                                    .buttonStyle(.bordered)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                        Button {
+                            newCashierName = store.nextCashierName(for: account)
+                            cashierNotice = ""
+                            showNewCashier = true
+                        } label: { Label("كاشير جديد", systemImage: "person.badge.plus") }
+                        if !cashierNotice.isEmpty {
+                            Text(cashierNotice).font(.footnote).foregroundColor(Theme.green)
+                        }
+                        if !cashierCopied.isEmpty {
+                            Text("اتنسخ \(cashierCopied) ✓").font(.footnote).foregroundColor(Theme.green)
+                        }
+                        Text("الإلغاء من التطبيق بيمنع إصدار/مشاركة الكود من هنا، وإلغاء جهاز متفعل بيتم من إعدادات المحل لحد الاستضافة المركزية. ولو غيّرت باسورد المحل، أكواد الكاشير اللي لسه ما اتفعلتش هتبطل تشتغل ولازم تعمل أكواد جديدة.")
+                            .font(.footnote).foregroundColor(Theme.muted)
+                    }
                     Section("تحكم") {
                         NavigationLink {
                             EditAccountView(username: account.username)
@@ -509,6 +602,40 @@ struct AccountDetailView: View {
                     }
                     Button("لأ، خليه", role: .cancel) {}
                 }
+                .alert("كاشير جديد", isPresented: $showNewCashier) {
+                    TextField("اسم الكاشير", text: $newCashierName)
+                    Button("اعمل الكود") {
+                        let cashier = store.createCashier(account: account, name: newCashierName)
+                        cashierNotice = "اتعمل \(cashier.name) ✓ ابعتله الرسالة (لينك + كود) من قسم الكاشير."
+                    }
+                    Button("إلغاء", role: .cancel) {}
+                } message: {
+                    Text("هيطلع لينك وكود 6 أرقام مرة واحدة، بينتهي بعد 48 ساعة. الكاشير يفتح اللينك على جهاز المحل اللي حسابه متفعل عليه ويدخّل الكود أول مرة بس.")
+                }
+                .confirmationDialog("إلغاء كود \(cashierToRevoke?.name ?? "الكاشير")؟",
+                                    isPresented: Binding(get: { cashierToRevoke != nil },
+                                                         set: { if !$0 { cashierToRevoke = nil } }),
+                                    titleVisibility: .visible) {
+                    Button("أيوه، الغي الكود", role: .destructive) {
+                        if let cashier = cashierToRevoke { store.revokeCashier(cashier) }
+                        cashierToRevoke = nil
+                    }
+                    Button("لأ، خليه", role: .cancel) { cashierToRevoke = nil }
+                } message: {
+                    Text("الإلغاء من التطبيق بيمنع إصدار/مشاركة الكود من هنا، وإلغاء جهاز متفعل بيتم من إعدادات المحل لحد الاستضافة المركزية.")
+                }
+                .confirmationDialog("حذف \(cashierToDelete?.name ?? "الكاشير")؟",
+                                    isPresented: Binding(get: { cashierToDelete != nil },
+                                                         set: { if !$0 { cashierToDelete = nil } }),
+                                    titleVisibility: .visible) {
+                    Button("أيوه، احذف", role: .destructive) {
+                        if let cashier = cashierToDelete { store.deleteCashier(cashier) }
+                        cashierToDelete = nil
+                    }
+                    Button("لأ، خليه", role: .cancel) { cashierToDelete = nil }
+                } message: {
+                    Text("هيتمسح من التطبيق هنا بس، ومش هتقدر ترجع للينك والكود بتوعه.")
+                }
             } else {
                 Text("الحساب ده اتحذف.").foregroundColor(Theme.muted)
             }
@@ -518,6 +645,17 @@ struct AccountDetailView: View {
     private func copy(_ text: String, label: String) {
         UIPasteboard.general.string = text
         copied = label
+    }
+
+    private func copyCashier(_ text: String, label: String) {
+        UIPasteboard.general.string = text
+        cashierCopied = label
+    }
+
+    private func cashierStatusColor(_ cashier: CashierAccount) -> Color {
+        if cashier.revoked { return Theme.cherry }
+        if cashier.isExpired { return Theme.muted }
+        return Theme.amber
     }
 }
 

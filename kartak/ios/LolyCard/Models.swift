@@ -28,6 +28,7 @@ let shopTypes = ["محل عادي", "كافيه", "مطعم", "سوبر مارك
 
 // MARK: - Subscription plans (same ids/limits as server + bot)
 enum ShopPlan: String, Codable, CaseIterable, Hashable, Identifiable {
+    case trial
     case starter
     case growth
     case pro
@@ -36,6 +37,7 @@ enum ShopPlan: String, Codable, CaseIterable, Hashable, Identifiable {
 
     var label: String {
         switch self {
+        case .trial: return "تجربة"
         case .starter: return "العادية"
         case .growth: return "الفضية"
         case .pro: return "الذهبية"
@@ -43,6 +45,7 @@ enum ShopPlan: String, Codable, CaseIterable, Hashable, Identifiable {
     }
     var price: Int {
         switch self {
+        case .trial: return 0
         case .starter: return 999
         case .growth: return 1999
         case .pro: return 3999
@@ -50,6 +53,7 @@ enum ShopPlan: String, Codable, CaseIterable, Hashable, Identifiable {
     }
     var customersLimit: Int {
         switch self {
+        case .trial: return 10
         case .starter: return 100
         case .growth: return 300
         case .pro: return 600
@@ -57,6 +61,7 @@ enum ShopPlan: String, Codable, CaseIterable, Hashable, Identifiable {
     }
     var programsLimit: Int {
         switch self {
+        case .trial: return 1
         case .starter: return 1
         case .growth: return 3
         case .pro: return 10
@@ -64,6 +69,7 @@ enum ShopPlan: String, Codable, CaseIterable, Hashable, Identifiable {
     }
     var branchesLimit: Int {
         switch self {
+        case .trial: return 1
         case .starter: return 1
         case .growth: return 1
         case .pro: return 10
@@ -71,17 +77,20 @@ enum ShopPlan: String, Codable, CaseIterable, Hashable, Identifiable {
     }
     var notificationsPerMonth: Int {
         switch self {
+        case .trial: return 50
         case .starter: return 200
         case .growth: return 2000
         case .pro: return 20000
         }
     }
-    var hasExport: Bool { self != .starter }
-    var hasFullReports: Bool { self != .starter }
-    var hasCampaigns: Bool { self != .starter }
+    var hasExport: Bool { self == .growth || self == .pro }
+    var hasFullReports: Bool { self == .growth || self == .pro }
+    var hasCampaigns: Bool { self == .growth || self == .pro }
 
-    /// "الفضية — 1999"
-    var displayName: String { "\(label) — \(price)" }
+    /// "الفضية — 1999" (trial has no price line: "تجربة — 10 كروت")
+    var displayName: String {
+        self == .trial ? "تجربة — \(customersLimit) كروت" : "\(label) — \(price)"
+    }
 
     /// One-line limits summary for pickers, detail and the activation message.
     var limitsSummary: String {
@@ -360,6 +369,96 @@ enum PartnerCode {
         \(code)
         \(pinLine)
         بعد اللصق هيطلب منك الـPIN، اكتبه وهيفتح حسابك على طول.
+        """
+    }
+}
+
+// MARK: - Cashier account (owner-issued, per shop; multiple per shop)
+// The cashier opens the activation link on the shop device (where the shop
+// account is already activated) and types the 6-digit code once; the website
+// then remembers that device. The plain code is kept here so the owner can
+// re-share it until it is used or expires (48h). Revoking here only stops
+// re-sharing from this app; revoking an already-activated device happens
+// from the shop settings until central hosting exists.
+struct CashierAccount: Identifiable, Codable, Hashable {
+    /// cashierId, e.g. "cashier-a1b2c3d4"
+    var id: String
+    /// Shop account username this cashier belongs to.
+    var username: String
+    var shop: String
+    var name: String
+    /// 6-digit one-time code (kept for re-sharing until used/expired).
+    var code: String
+    /// Full activation link: siteURL + "/#/cashier/" + base64url(JSON)
+    var link: String
+    var exp: Date
+    var createdAt: Date
+    var revoked: Bool
+
+    var isExpired: Bool { exp <= Date() }
+    /// The owner app cannot see whether the code was used on the shop device.
+    var statusLabel: String {
+        if revoked { return "ملغي" }
+        if isExpired { return "منتهي" }
+        return "لسه ما اتفعلش على حد علمنا"
+    }
+    /// Share/copy actions only make sense while the code can still be used.
+    var isUsable: Bool { !revoked && !isExpired }
+}
+
+// MARK: - Cashier activation link (same payload the website's #/cashier/ route reads)
+// proof = sha256Hex("loly-cashier-v1:" + passwordHash + ":" + username + ":"
+//                   + cashierId + ":" + code + ":" + expMs)
+// iat/exp are epoch milliseconds as integers, never doubles.
+enum CashierActivation {
+    static let validityHours: Int64 = 48
+
+    static func make(siteURL: String, account: ShopAccount, name: String,
+                     now: Date = Date()) -> CashierAccount {
+        let idChars = Array("abcdefghijklmnopqrstuvwxyz0123456789")
+        let cashierId = "cashier-" + String((0..<8).map { _ in idChars[Int.random(in: 0..<idChars.count)] })
+        let code = String((0..<6).map { _ in Character(String(Int.random(in: 0...9))) })
+        let iatMs = Int64(now.timeIntervalSince1970 * 1000)
+        let expMs = iatMs + validityHours * 60 * 60 * 1000
+        let proof = LolyCrypto.sha256Hex(
+            "loly-cashier-v1:" + account.passwordHash + ":" + account.username
+            + ":" + cashierId + ":" + code + ":" + String(expMs))
+        let payload: [String: Any] = [
+            "v": 1,
+            "kind": "cashier",
+            "username": account.username,
+            "shop": account.shop,
+            "cashierId": cashierId,
+            "name": name,
+            "iat": NSNumber(value: iatMs),
+            "exp": NSNumber(value: expMs),
+            "proof": proof,
+        ]
+        let data = (try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])) ?? Data()
+        var base = siteURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        if base.hasSuffix("/") { base.removeLast() }
+        return CashierAccount(
+            id: cashierId,
+            username: account.username,
+            shop: account.shop,
+            name: name,
+            code: code,
+            link: base + "/#/cashier/" + LolyCrypto.base64URL(data),
+            exp: Date(timeIntervalSince1970: Double(expMs) / 1000),
+            createdAt: Date(timeIntervalSince1970: Double(iatMs) / 1000),
+            revoked: false)
+    }
+
+    /// Message to send the shop/cashier: link and code separately.
+    static func message(cashier: CashierAccount) -> String {
+        """
+        أهلًا \(cashier.name) 👋
+        اتعملك حساب كاشير على Loly Card لمحل \(cashier.shop).
+        افتح اللينك ده على جهاز المحل اللي حساب المحل متفعل عليه:
+        \(cashier.link)
+        وبعدين دخّل الكود ده أول مرة بس:
+        \(cashier.code)
+        الكود ده مرة واحدة وبينتهي بعد 48 ساعة من إصداره، وبعد ما تدخّله أول مرة هيتحفظ على الجهاز ومش هتحتاجه تاني.
         """
     }
 }
