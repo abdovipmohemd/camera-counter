@@ -141,7 +141,7 @@ function stripProgress(c, program){ const t=cardTypeOf(program), bal=customerBal
 function customerCardArgs(user, c, program){
   const t=cardTypeOf(program), prog=stripProgress(c,program), goal=programGoal(program), bal=customerBalance(c,program);
   const left=Math.max(0,goal-bal);
-  return { shop:user.shop, reward:program.reward, stampsNeeded:prog.slots, stamps:prog.filled,
+  return { shop:user.shop, reward: t==='cars' ? (String(program.carReward||'').trim() || 'صيانة وضمان عربيتك') : program.reward, stampsNeeded:prog.slots, stamps:prog.filled,
     hero: t==='points' ? { kind:'points', label:(program.design&&program.design.pointsLabel)||'POINTS BALANCE', big:String(bal), unit:'PTS', sub:'الهدف '+goal+' نقطة' }
       : t==='discount' ? { kind:'discount', label:(program.design&&program.design.discountBadge)||'MEMBER', big:(Number(program.discountPercent)||10)+'% OFF', unit:'', sub:(program.discountApplies||'على كل الطلبات')+(c.discountExpiresAt?' · لحد '+new Date(c.discountExpiresAt).toLocaleDateString('ar-EG'):'') }
       : t==='subscription' ? { kind:'subscription', label:(program.design&&program.design.subLabel)||'VISITS LEFT', big:left+' / '+goal, unit:'', sub:c.subExpiresAt ? 'صالح لحد '+new Date(c.subExpiresAt).toLocaleDateString('ar-EG') : 'اشتراك '+goal+' زيارة' }
@@ -151,10 +151,10 @@ function customerCardArgs(user, c, program){
     design:program.design, customerName:c.name, code:c.code,
     countText: t==='discount' ? 'خصم '+(Number(program.discountPercent)||10)+'%' : progressText(c,program),
     rewardSuffix: t==='points' ? 'بعد '+goal+' نقطة' : t==='discount' ? 'خصم '+(Number(program.discountPercent)||10)+'% كل زيارة'
-      : t==='subscription' ? 'اشتراك '+goal+' زيارة' : t==='cars' ? 'صيانة '+goal+' مرة' : 'بعد '+goal+' أختام',
+      : t==='subscription' ? 'اشتراك '+goal+' زيارة' : t==='cars' ? 'ضمان '+(program.carWarrantyDays||365)+' يوم' : 'بعد '+goal+' أختام',
     statusText: t==='discount' ? (discountMaxUses(program) && discountUsesLeft(c,program)<=0 ? 'خلصت مرات الخصم، راجع إدارة المحل' : 'الخصم شغال مع كل زيارة')
       : t==='subscription' ? (customerReady(c,program) ? 'الاشتراك شغال · فاضل '+left+' زيارة' : 'الاشتراك خلص، جدّده من المحل')
-      : t==='cars' ? (customerReady(c,program) ? 'الضمان شغال · فاضل '+left+' صيانة' : 'خلصت الصيانات أو الضمان، جدّده من المحل')
+      : t==='cars' ? (customerReady(c,program) ? 'الضمان شغال' : 'خلصت الصيانات أو الضمان، جدّده من المحل')
       : prog.ready ? '★ المكافأة جاهزة للاستلام'
       : 'فاضل '+left+' '+(t==='points'?'نقطة':left===1?'ختم':'أختام')+' على المكافأة' };
 }
@@ -261,6 +261,7 @@ function normalizeAccount(user) {
     subVisits: Math.max(1, Math.min(365, Number(p.subVisits)||10)),
     subDays: Math.max(1, Math.min(3650, Number(p.subDays)||30)),
     carServices: Math.max(1, Math.min(365, Number(p.carServices)||6)),
+    carReward: String(p.carReward || '').slice(0, 64),
     carWarrantyDays: Math.max(1, Math.min(3650, Number(p.carWarrantyDays)||365)),
     carRemindDays: Math.max(0, Math.min(365, Number(p.carRemindDays ?? 30)||0)),
     design: { ...defaultDesign(), ...(p.design || {}) } }));
@@ -734,6 +735,25 @@ function logoStampHTML(design, filled, gift=false) {
   const shape = design.template === 'phone' ? 'battery-shape' : 'circle-shape';
   return `<span class="lc-logo-stamp ${shape} ${filled ? 'on' : ''} ${gift ? 'gift' : ''}" aria-hidden="true"><img src="${esc(design.logo)}" alt="">${gift ? '<b>★</b>' : ''}</span>`;
 }
+function carHeroSVG() {
+  return `<svg class="lc-hero-car" viewBox="0 0 1080 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="lcCarPaint" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset=".35" stop-color="#ffffff" stop-opacity=".35"/>
+      <stop offset=".65" stop-color="#000000" stop-opacity=".18"/><stop offset="1" stop-color="#000000" stop-opacity=".55"/>
+    </linearGradient><linearGradient id="lcCarGlass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E6B7E"/><stop offset="1" stop-color="#060D14"/>
+    </linearGradient></defs>
+    <ellipse cx="545" cy="326" rx="430" ry="14" fill="#000" opacity=".45"/>
+    <path d="M132 276C120 246 134 228 172 220C238 206 296 198 348 190C404 146 462 120 540 116C618 112 678 138 732 180C812 190 884 206 930 230C962 244 968 264 952 280L856 288A66 66 0 0 0 724 288L380 288A70 70 0 0 0 240 288L152 284Z" fill="url(#lcCarPaint)"/>
+    <path d="M388 190C432 148 478 130 540 128C600 126 648 146 694 184C614 196 468 198 388 190Z" fill="url(#lcCarGlass)" stroke="#E9C46A" stroke-width="3"/>
+    <path d="M168 234C400 206 700 206 940 244" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>
+    <path d="M176 246C410 220 690 220 928 254" fill="none" stroke="#E9C46A" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M876 232C912 236 938 242 952 250C930 256 898 254 874 246Z" fill="#FFF6D8"/>
+    <rect x="126" y="234" width="72" height="10" rx="5" fill="#FF2D3C"/>
+    ${[310,790].map(cx=>`<circle cx="${cx}" cy="282" r="50" fill="#0A0A0C"/><circle cx="${cx}" cy="282" r="33" fill="#9AA3AD"/><circle cx="${cx}" cy="282" r="27" fill="#14171B"/>${[0,1,2,3,4].map(i=>{const a=-Math.PI/2+i*Math.PI*2/5;return `<line x1="${cx}" y1="284" x2="${cx+Math.cos(a)*24}" y2="${284+Math.sin(a)*24}" stroke="#D7DDE3" stroke-width="7" stroke-linecap="round"/>`;}).join('')}<circle cx="${cx}" cy="284" r="8" fill="#E9C46A"/>`).join('')}
+    <rect x="0" y="321" width="1080" height="2" fill="#E9C46A" opacity=".7"/>
+  </svg>`;
+}
 function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName = '', code = '', qrId = '', countText = '', statusText = '', rewardSuffix = '', hero = null, heroPct = null }) {
   const d = { ...defaultDesign(), ...design };
   const done = stamps >= stampsNeeded;
@@ -748,6 +768,7 @@ function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName
   }).join('');
   const pct = heroPct!=null ? heroPct : Math.min(100, Math.round(stamps / stampsNeeded * 100));
   const heroHTML = hero ? `<div class="lc-hero lc-hero-${esc(hero.kind)}" dir="ltr">
+      ${hero.kind==='cars' ? carHeroSVG() : ''}
       ${hero.kind==='discount' ? '<span class="lc-hero-gift" aria-hidden="true">🎁</span>' : ''}
       <div class="lc-hero-main"><small>${esc(hero.label)}</small>
       <strong>${esc(hero.big)}${hero.unit ? ` <em>${esc(hero.unit)}</em>` : ''}</strong>
@@ -1072,30 +1093,177 @@ function drawBalanceBox(ctx,label,big,unit,ink,light){
     ctx.fillText(' '+unit,startX+bw,y+186);ctx.globalAlpha=1;}
   ctx.restore();
 }
-function drawCarService(ctx,label,left,goal,ink,light,expiryAt){
-  const x=110,y=44,w=860,h=272;
+/* كارت سيارات: مشهد سينمائي كامل مرسوم بالكود — عربية رياضية مفصّلة
+   بتدرجات ولمعة وإضاءة، من غير بوكس قالب ولا نقشة مربعات. ألوان
+   الدهان والخلفية جاية من ألوان المحل (c1/c2). */
+function drawCarService(ctx,label,left,goal,ink,light,expiryAt,design){
+  const d=design||{}, c1=/^#[0-9a-fA-F]{6}$/.test(d.c1||'')?d.c1:'#0B3D2E',
+        c2=/^#[0-9a-fA-F]{6}$/.test(d.c2||'')?d.c2:'#178A50';
+  const mix=(a,b,t)=>{const A=hexRgb(a),B=hexRgb(b);
+    return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')';};
+  const gold='#E9C46A';
   ctx.save();
-  ctx.beginPath();ctx.roundRect(x,y,w,h,34);
-  ctx.fillStyle=light?'rgba(255,255,255,.5)':'rgba(0,0,0,.30)';ctx.fill();
-  ctx.lineWidth=3;ctx.strokeStyle=light?'rgba(11,59,122,.28)':'rgba(255,253,248,.30)';ctx.stroke();
-  ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font='700 34px Alexandria,Arial,sans-serif';
-  try{ctx.letterSpacing='8px';}catch(e){}
-  ctx.fillText(label,540,y+50);
+  /* خلفية داكنة فخمة بتدرج مدروس من لون المحل */
+  let bg=ctx.createLinearGradient(0,0,1080,360);
+  bg.addColorStop(0,shade(c1,0.32));bg.addColorStop(0.55,shade(c1,0.62));bg.addColorStop(1,'#060807');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,1080,360);
+  /* كشاف إضاءة خلف العربية */
+  let spot=ctx.createRadialGradient(560,190,40,560,190,560);
+  spot.addColorStop(0,'rgba(255,246,220,.30)');spot.addColorStop(0.55,'rgba(255,246,220,.10)');spot.addColorStop(1,'rgba(255,246,220,0)');
+  ctx.fillStyle=spot;ctx.fillRect(0,0,1080,360);
+  let halo=ctx.createRadialGradient(980,10,10,980,10,420);
+  halo.addColorStop(0,'rgba(233,196,106,.16)');halo.addColorStop(1,'rgba(233,196,106,0)');
+  ctx.fillStyle=halo;ctx.fillRect(0,0,1080,360);
+  /* أرضية عاكسة وخط أفق ذهبي */
+  let floor=ctx.createLinearGradient(0,322,0,360);
+  floor.addColorStop(0,mix(c1,'#000000',0.55));floor.addColorStop(1,'#030404');
+  ctx.fillStyle=floor;ctx.fillRect(0,322,1080,38);
+  let horizon=ctx.createLinearGradient(0,0,1080,0);
+  horizon.addColorStop(0,'rgba(233,196,106,0)');horizon.addColorStop(0.5,'rgba(233,196,106,.85)');horizon.addColorStop(1,'rgba(233,196,106,0)');
+  ctx.fillStyle=horizon;ctx.fillRect(0,321,1080,2);
+  /* ظل العربية وانعكاس نورها على الأرض */
+  ctx.save();ctx.translate(545,326);ctx.scale(1,0.055);
+  let sh=ctx.createRadialGradient(0,0,10,0,0,430);
+  sh.addColorStop(0,'rgba(0,0,0,.75)');sh.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=sh;ctx.beginPath();ctx.arc(0,0,430,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.save();ctx.translate(545,332);ctx.scale(1,0.045);
+  let refl=ctx.createRadialGradient(0,0,10,0,0,380);
+  refl.addColorStop(0,mix(c2,'#FFFFFF',0.25).replace('rgb','rgba').replace(')',',.35)'));
+  refl.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=refl;ctx.beginPath();ctx.arc(0,0,380,0,Math.PI*2);ctx.fill();ctx.restore();
+
+  /* جسم العربية */
+  const body=new Path2D();
+  body.moveTo(132,276);
+  body.bezierCurveTo(120,246,134,228,172,220);
+  body.bezierCurveTo(238,206,296,198,348,190);
+  body.bezierCurveTo(404,146,462,120,540,116);
+  body.bezierCurveTo(618,112,678,138,732,180);
+  body.bezierCurveTo(812,190,884,206,930,230);
+  body.bezierCurveTo(962,244,968,264,952,280);
+  body.lineTo(856,288);
+  body.arc(790,288,66,0,Math.PI,true);
+  body.lineTo(380,288);
+  body.arc(310,288,70,0,Math.PI,true);
+  body.lineTo(152,284);
+  body.closePath();
+  let paint=ctx.createLinearGradient(0,120,0,292);
+  paint.addColorStop(0,mix(c2,'#FFFFFF',0.34));
+  paint.addColorStop(0.34,mix(c2,'#FFFFFF',0.12));
+  paint.addColorStop(0.62,c1);
+  paint.addColorStop(1,shade(c1,0.38));
+  ctx.fillStyle=paint;ctx.fill(body);
+  /* لمعة معدنية ونقط دهان داخل الجسم */
+  ctx.save();ctx.clip(body);
+  let sheen=ctx.createLinearGradient(120,120,760,300);
+  sheen.addColorStop(0,'rgba(255,255,255,.34)');sheen.addColorStop(0.42,'rgba(255,255,255,.05)');
+  sheen.addColorStop(0.62,'rgba(255,255,255,.20)');sheen.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=sheen;ctx.fillRect(100,110,900,190);
+  ctx.fillStyle='rgba(255,255,255,.10)';
+  for(let i=0;i<90;i++){const fx=140+((i*173)%800),fy=140+((i*97)%140);ctx.fillRect(fx,fy,2,2);}
+  let skirt=ctx.createLinearGradient(0,252,0,290);
+  skirt.addColorStop(0,'rgba(0,0,0,0)');skirt.addColorStop(1,'rgba(0,0,0,.55)');
+  ctx.fillStyle=skirt;ctx.fillRect(100,248,900,44);
+  ctx.restore();
+  ctx.lineWidth=2;ctx.strokeStyle='rgba(255,255,255,.38)';ctx.stroke(body);
+  /* خط كتف كروم + خط ذهبي رفيع */
+  ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(168,234);
+  ctx.bezierCurveTo(400,206,700,206,940,244);
+  ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.60)';ctx.stroke();
+  ctx.beginPath();ctx.moveTo(176,246);
+  ctx.bezierCurveTo(410,220,690,220,928,254);
+  ctx.lineWidth=2;ctx.strokeStyle='rgba(233,196,106,.75)';ctx.stroke();
+  /* باب ومقبض وفتحة هواء جانبية */
+  ctx.beginPath();ctx.moveTo(566,202);ctx.bezierCurveTo(560,232,560,258,566,284);
+  ctx.lineWidth=2.5;ctx.strokeStyle='rgba(0,0,0,.30)';ctx.stroke();
+  ctx.beginPath();ctx.roundRect(596,216,44,8,4);
+  ctx.fillStyle='rgba(255,255,255,.55)';ctx.fill();
+  ctx.beginPath();ctx.moveTo(430,262);ctx.bezierCurveTo(500,250,560,252,612,266);
+  ctx.bezierCurveTo(540,276,478,274,430,270);ctx.closePath();
+  ctx.fillStyle='rgba(255,255,255,.13)';ctx.fill();
+  ctx.beginPath();ctx.moveTo(196,252);ctx.bezierCurveTo(250,232,320,226,384,236);
+  ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.20)';ctx.stroke();
+  /* زجاج المقصورة */
+  const glass=new Path2D();
+  glass.moveTo(388,190);
+  glass.bezierCurveTo(432,148,478,130,540,128);
+  glass.bezierCurveTo(600,126,648,146,694,184);
+  glass.bezierCurveTo(614,196,468,198,388,190);
+  glass.closePath();
+  let gg=ctx.createLinearGradient(0,132,0,204);
+  gg.addColorStop(0,'#3E6B7E');gg.addColorStop(0.45,'#122A38');gg.addColorStop(1,'#060D14');
+  ctx.fillStyle=gg;ctx.fill(glass);
+  ctx.save();ctx.clip(glass);
+  ctx.fillStyle='rgba(255,255,255,.22)';
+  ctx.beginPath();ctx.moveTo(452,204);ctx.lineTo(548,132);ctx.lineTo(592,132);ctx.lineTo(512,204);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.12)';
+  ctx.beginPath();ctx.moveTo(600,204);ctx.lineTo(678,140);ctx.lineTo(700,146);ctx.lineTo(634,204);ctx.closePath();ctx.fill();
+  ctx.restore();
+  ctx.lineWidth=3;ctx.strokeStyle='rgba(233,196,106,.85)';ctx.stroke(glass);
+  ctx.beginPath();ctx.moveTo(548,140);ctx.lineTo(552,198);
+  ctx.lineWidth=7;ctx.strokeStyle=shade(c1,0.55);ctx.stroke();
+  /* مراية جانبية */
+  ctx.beginPath();ctx.ellipse(706,190,16,9,-0.25,0,Math.PI*2);
+  ctx.fillStyle=mix(c2,'#FFFFFF',0.2);ctx.fill();
+  ctx.lineWidth=2;ctx.strokeStyle='rgba(0,0,0,.35)';ctx.stroke();
+  /* فانوس أمامي وشعاعه + فانوس خلفي */
+  let beam=ctx.createLinearGradient(948,246,1080,258);
+  beam.addColorStop(0,'rgba(255,244,190,.55)');beam.addColorStop(1,'rgba(255,244,190,0)');
+  ctx.fillStyle=beam;
+  ctx.beginPath();ctx.moveTo(946,238);ctx.lineTo(1080,246);ctx.lineTo(1080,282);ctx.lineTo(952,260);ctx.closePath();ctx.fill();
+  ctx.save();ctx.shadowColor='rgba(255,240,180,.95)';ctx.shadowBlur=22;
+  ctx.beginPath();ctx.moveTo(858,226);ctx.bezierCurveTo(898,230,928,238,946,248);
+  ctx.bezierCurveTo(918,254,884,250,856,240);ctx.closePath();
+  ctx.fillStyle='#FFF6D8';ctx.fill();ctx.restore();
+  ctx.save();ctx.shadowColor='rgba(255,45,60,.9)';ctx.shadowBlur=18;
+  ctx.beginPath();ctx.roundRect(130,230,70,10,5);
+  ctx.fillStyle='#FF2D3C';ctx.fill();ctx.restore();
+  /* عجلات مفصّلة */
+  const wheel=(cx)=>{
+    ctx.beginPath();ctx.arc(cx,282,50,0,Math.PI*2);ctx.fillStyle='#0A0A0C';ctx.fill();
+    ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.16)';ctx.stroke();
+    ctx.beginPath();ctx.arc(cx,282,33,0,Math.PI*2);
+    let rim=ctx.createRadialGradient(cx-10,270,4,cx,282,35);
+    rim.addColorStop(0,'#F4F6F8');rim.addColorStop(0.6,'#9AA3AD');rim.addColorStop(1,'#4A5158');
+    ctx.fillStyle=rim;ctx.fill();
+    ctx.beginPath();ctx.arc(cx,282,27,0,Math.PI*2);ctx.fillStyle='#14171B';ctx.fill();
+    ctx.strokeStyle='#D7DDE3';ctx.lineWidth=7;ctx.lineCap='round';
+    for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;
+      ctx.beginPath();ctx.moveTo(cx,282);
+      ctx.lineTo(cx+Math.cos(a)*27,282+Math.sin(a)*27);ctx.stroke();}
+    ctx.beginPath();ctx.arc(cx,282,9,0,Math.PI*2);ctx.fillStyle=gold;ctx.fill();
+    ctx.beginPath();ctx.arc(cx,282,44,Math.PI*1.08,Math.PI*1.55);
+    ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.35)';ctx.stroke();
+  };
+  wheel(310);wheel(790);
+  /* أقواس العجلات */
+  ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.28)';
+  ctx.beginPath();ctx.arc(310,288,68,Math.PI,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(790,288,64,Math.PI,Math.PI*2);ctx.stroke();
+
+  /* النص مدمج في المشهد: عنوان صغير ورقم كبير ونقط تقدم */
+  ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillStyle=gold;ctx.font='700 29px Alexandria,Arial,sans-serif';
+  try{ctx.letterSpacing='7px';}catch(e){}
+  ctx.fillText(label,58,50);
   try{ctx.letterSpacing='0px';}catch(e){}
-  ctx.font='800 132px Alexandria,Arial,sans-serif';
-  ctx.fillText(left+' / '+goal,540,y+150);
-  /* drawn car silhouette + road dashes (own code, Latin/numbers only) */
-  ctx.strokeStyle=ink;ctx.lineWidth=6;ctx.lineJoin='round';ctx.lineCap='round';
-  ctx.beginPath();
-  ctx.moveTo(398,y+228);ctx.lineTo(430,y+228);ctx.lineTo(462,y+202);ctx.lineTo(618,y+202);
-  ctx.lineTo(652,y+228);ctx.lineTo(682,y+228);ctx.stroke();
-  ctx.beginPath();ctx.arc(468,y+232,15,0,Math.PI*2);ctx.stroke();
-  ctx.beginPath();ctx.arc(612,y+232,15,0,Math.PI*2);ctx.stroke();
-  ctx.setLineDash([26,20]);ctx.lineWidth=5;
-  ctx.beginPath();ctx.moveTo(300,y+252);ctx.lineTo(780,y+252);ctx.stroke();ctx.setLineDash([]);
-  if(expiryAt){ ctx.font='700 30px Alexandria,Arial,sans-serif';
-    ctx.fillText('WARRANTY '+new Date(expiryAt).toISOString().slice(0,10),540,y+30); }
+  ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=14;ctx.shadowOffsetY=4;
+  ctx.fillStyle='#FFFDF8';ctx.font='800 92px Alexandria,Arial,sans-serif';
+  ctx.fillText(left+' / '+goal,54,122);ctx.restore();
+  ctx.fillStyle=gold;ctx.fillRect(60,168,118,4);
+  if(goal<=12){for(let i=0;i<goal;i++){
+    ctx.beginPath();ctx.arc(68+i*26,192,7,0,Math.PI*2);
+    ctx.fillStyle=i<left?gold:'rgba(255,253,248,.22)';ctx.fill();}}
+  if(expiryAt){
+    ctx.textAlign='right';
+    ctx.fillStyle='rgba(255,253,248,.72)';ctx.font='700 21px Alexandria,Arial,sans-serif';
+    try{ctx.letterSpacing='4px';}catch(e){}
+    ctx.fillText('WARRANTY UNTIL',1024,46);
+    try{ctx.letterSpacing='0px';}catch(e){}
+    ctx.fillStyle='#FFFDF8';ctx.font='800 36px Alexandria,Arial,sans-serif';
+    ctx.fillText(new Date(expiryAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),1024,84);
+  }
   ctx.restore();
 }
 function drawDiscountCoupon(ctx,percent,ink,light,badge){
@@ -1153,7 +1321,7 @@ async function walletStripDataUrl(user,customer){
     if(type==='points'){ drawBalanceBox(ctx,(d.pointsLabel||'POINTS BALANCE').toUpperCase(),String(bal),'PTS',ink,lightStrip); return cv.toDataURL('image/png'); }
     if(type==='discount'){ drawDiscountCoupon(ctx,Number(program.discountPercent)||10,ink,lightStrip,(d.discountBadge||'MEMBER').toUpperCase()); return cv.toDataURL('image/png'); }
     if(type==='subscription'){ drawBalanceBox(ctx,(d.subLabel||'VISITS LEFT').toUpperCase(),Math.max(0,goal-bal)+' / '+goal,'',ink,lightStrip); return cv.toDataURL('image/png'); }
-    if(type==='cars'){ drawCarService(ctx,(d.carLabel||'SERVICE LEFT').toUpperCase(),Math.max(0,goal-bal),goal,ink,lightStrip,customer.carExpiresAt); return cv.toDataURL('image/png'); }
+    if(type==='cars'){ drawCarService(ctx,(d.carLabel||'SERVICE LEFT').toUpperCase(),Math.max(0,goal-bal),goal,ink,lightStrip,customer.carExpiresAt,d); return cv.toDataURL('image/png'); }
     // SCAN TO STAMP
     ctx.fillStyle=ink;
     ctx.font='800 40px Alexandria,Arial,sans-serif';
@@ -1209,7 +1377,7 @@ async function passPayload(user, customer, opts = {}) {
   const expiryAt = type==='subscription' ? customer.subExpiresAt : type==='cars' ? customer.carExpiresAt : type==='discount' ? customer.discountExpiresAt : 0;
   const validUntil = expiryAt
     ? { label:'VALID UNTIL', value:new Date(expiryAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) } : null;
-  const rewardValue = type==='discount' ? (program.discountApplies||'على كل الطلبات') : program.reward;
+  const rewardValue = type==='discount' ? (program.discountApplies||'على كل الطلبات') : type==='cars' ? String(program.carReward||'').trim() : program.reward;
   const rich = !!opts.rich;
   const body = {
     logoText: user.shop.slice(0, 64),
@@ -1233,7 +1401,17 @@ async function passPayload(user, customer, opts = {}) {
     // header/strip). With 'none': the original 4 secondary fields.
     // WalletWallet API لا يدعم auxiliaryFields (المفتاح غير المعروف بيتم تجاهله)،
     // فصف المعلومات بيتبعت كحقل رابع في secondaryFields عشان يظهر فعليًا على الكارت.
-    secondaryFields: validUntil ? [
+    /* كارت السيارات: 3 خانات بس (العميل، العربية، انتهاء الضمان) من غير
+       تكرار العدد اللي في الشريط، والخانة الرابعة لمعلومات المحل اللي
+       اختارها أو مكافأة كتبها بنفسه في إعدادات السيارات. */
+    secondaryFields: type==='cars' ? [
+      { label: 'العميل', value: customer.name },
+      ...((customer.carModel || customer.carPlate) ? [{ label: 'العربية', value: [customer.carModel, customer.carPlate].filter(Boolean).join(' · ') }] : []),
+      ...(validUntil ? [{ ...validUntil, changeMessage: '⭐ اتحدّث كارتك في ' + user.shop + '، الضمان لحد %@' }]
+        : [{ label: 'الحالة', value: ready ? 'الضمان شغال' : 'خلصت الصيانات أو الضمان، جدّده من المحل' }]),
+      ...(rewardValue ? [{ label: 'REWARD', value: rewardValue }]
+        : walletInfoValue(user, d).value ? [walletInfoValue(user, d)] : [])
+    ].slice(0, 4) : validUntil ? [
       { label: 'REWARD', value: rewardValue },
       { label: progLabel, value: progValue,
         changeMessage: '⭐ اتحدّث كارتك في ' + user.shop + '، بقيت %@' },
@@ -1252,10 +1430,10 @@ async function passPayload(user, customer, opts = {}) {
       { label: 'العميل', value: customer.name },
       { label: 'الحالة', value: type==='discount' ? 'الخصم شغال مع كل زيارة' : type==='subscription' ? (ready ? 'الاشتراك شغال' : 'الاشتراك خلص، جدّده من المحل') : type==='cars' ? (ready ? 'الضمان شغال · فاضل ' + left + ' صيانة' : 'خلصت الصيانات أو الضمان، جدّده من المحل') : ready ? '🎁 المكافأة جاهزة' : 'فاضل ' + left + (type==='points' ? ' نقطة' : ' أختام') }
     ],
-    headerFields: [{ label: type==='stamps'?'REWARD CARD':CARD_TYPES[type], value: type==='discount' ? (program.discountPercent||10)+'%' : progValue }],
+    headerFields: [{ label: type==='stamps'?'REWARD CARD':CARD_TYPES[type], value: type==='discount' ? (program.discountPercent||10)+'%' : type==='cars' ? (customer.carPlate || progValue) : progValue }],
     backFields: [
       { label: 'كود الكارت', value: customer.code },
-      { label: 'ازاي تكسب؟', value: type==='points' ? 'كل زيارة +' + (program.pointsPerVisit||10) + ' نقطة، وبعد ' + needed + ' نقطة تاخد: ' + program.reward : type==='discount' ? 'امسح الكارت مع كل زيارة وخد خصم ' + (program.discountPercent||10) + '% ' + (program.discountApplies||'على كل الطلبات') + '.' : type==='subscription' ? 'اشتراك ' + needed + ' زيارة خلال ' + (program.subDays||30) + ' يوم.' : type==='cars' ? 'كارت سيارات: ' + needed + ' مرات صيانة مشمولة وضمان ' + (program.carWarrantyDays||365) + ' يوم. امسح الكارت مع كل صيانة.' : 'اختم مع كل زيارة، وبعد ' + needed + ' أختام تاخد: ' + program.reward },
+      { label: 'ازاي تكسب؟', value: type==='points' ? 'كل زيارة +' + (program.pointsPerVisit||10) + ' نقطة، وبعد ' + needed + ' نقطة تاخد: ' + program.reward : type==='discount' ? 'امسح الكارت مع كل زيارة وخد خصم ' + (program.discountPercent||10) + '% ' + (program.discountApplies||'على كل الطلبات') + '.' : type==='subscription' ? 'اشتراك ' + needed + ' زيارة خلال ' + (program.subDays||30) + ' يوم.' : type==='cars' ? 'كارت سيارات: ' + needed + ' مرات صيانة مشمولة وضمان ' + (program.carWarrantyDays||365) + ' يوم. امسح الكارت مع كل صيانة.' + (rewardValue ? ' مكافأتك: ' + rewardValue + '.' : '') : 'اختم مع كل زيارة، وبعد ' + needed + ' أختام تاخد: ' + program.reward },
       ...((type==='subscription' && customer.subExpiresAt) ? [{ label: 'الاشتراك لحد', value: new Date(customer.subExpiresAt).toISOString().slice(0,10) }] : []),
       ...((type==='cars' && customer.carModel) ? [{ label: 'العربية', value: customer.carModel + (customer.carPlate ? ' · ' + customer.carPlate : '') }] : []),
       ...((type==='cars' && customer.carExpiresAt) ? [{ label: 'الضمان لحد', value: new Date(customer.carExpiresAt).toISOString().slice(0,10) }] : []),
@@ -1655,6 +1833,7 @@ function designerHTML(state, prefix) {
         <label data-tf="cars">عنوان بوكس الصيانة على الكارت<input id="${prefix}-car-label" maxlength="24" value="${esc(d.carLabel||'SERVICE LEFT')}"></label>
         <label data-tf="cars">عدد مرات الصيانة المشمولة<input id="${prefix}-car-services" type="number" min="1" max="365" value="${state.carServices||6}"></label>
         <label data-tf="cars">مدة الضمان/الصلاحية بالأيام<input id="${prefix}-car-warranty" type="number" min="1" max="3650" value="${state.carWarrantyDays||365}"></label>
+        <label data-tf="cars">مكافأة إضافية على الكارت (اختياري، سيبها فاضية لو مفيش)<input id="${prefix}-car-reward" maxlength="64" value="${esc(state.carReward||'')}" placeholder="مثال: غسيل هدية مع كل صيانة"></label>
         <label data-tf="cars">تذكير قبل انتهاء الضمان بكام يوم؟ (0 = من غير تذكير)<input id="${prefix}-car-remind" type="number" min="0" max="365" value="${state.carRemindDays ?? 30}"></label>
       </div>
       <label>ألوان جاهزة</label>
@@ -1722,10 +1901,10 @@ function bindDesigner(state, prefix, onChange) {
       previewDesign.walletInfoText = previewDesign.walletInfo === 'contact' ? (state.settings.phone || '') : (state.settings.address || '');
       if (!previewDesign.walletInfoText) previewDesign.walletInfo = 'tagline';
     }
-    const typeReward = state.cardType==='discount' ? 'خصم '+(state.discountPercent||10)+'%' : state.cardType==='points' ? (state.pointsNeeded||100)+' نقطة = '+state.reward : state.cardType==='subscription' ? 'اشتراك '+(state.subVisits||10)+' زيارة' : state.cardType==='cars' ? 'صيانة '+(state.carServices||6)+' مرة · ضمان '+(state.carWarrantyDays||365)+' يوم' : state.reward;
+    const typeReward = state.cardType==='discount' ? 'خصم '+(state.discountPercent||10)+'%' : state.cardType==='points' ? (state.pointsNeeded||100)+' نقطة = '+state.reward : state.cardType==='subscription' ? 'اشتراك '+(state.subVisits||10)+' زيارة' : state.cardType==='cars' ? (String(state.carReward||'').trim() || ('صيانة '+(state.carServices||6)+' مرة · ضمان '+(state.carWarrantyDays||365)+' يوم')) : state.reward;
     const demoProgram = { cardType: state.cardType, stampsNeeded: needed, stampsPerVisit: state.stampsPerVisit, pointsNeeded: state.pointsNeeded,
       discountPercent: state.discountPercent, discountApplies: state.discountApplies, discountExpiryDays: state.discountExpiryDays, discountMaxUses: state.discountMaxUses||0,
-      subVisits: state.subVisits, subDays: state.subDays, carServices: state.carServices||6, carWarrantyDays: state.carWarrantyDays||365, carRemindDays: state.carRemindDays ?? 30, reward: state.reward, design: previewDesign };
+      subVisits: state.subVisits, subDays: state.subDays, carServices: state.carServices||6, carWarrantyDays: state.carWarrantyDays||365, carRemindDays: state.carRemindDays ?? 30, carReward: state.carReward || '', reward: state.reward, design: previewDesign };
     const demoGoal = programGoal(demoProgram);
     const demoCustomer = { name: 'عميلك', code: 'K-DEMO1', stamps: Math.max(1, needed - 2),
       points: Math.floor(demoGoal * 0.6), visitsUsed: Math.floor(demoGoal * 0.4),
@@ -1773,6 +1952,8 @@ function bindDesigner(state, prefix, onChange) {
   [['points-label','pointsLabel'],['discount-badge','discountBadge'],['sub-label','subLabel'],['car-label','carLabel']]
     .forEach(([id,key]) => { const el = $('#' + prefix + '-' + id);
       if (el) el.addEventListener('input', e => { state.design[key] = e.target.value; paint(); }); });
+  const crEl = $('#' + prefix + '-car-reward');
+  if (crEl) crEl.addEventListener('input', e => { state.carReward = e.target.value; paint(); });
   const daEl = $('#' + prefix + '-discount-applies');
   if (daEl) daEl.addEventListener('input', e => { state.discountApplies = e.target.value; paint(); });
   showTypeFields();
@@ -2563,7 +2744,7 @@ function renderDashBody(db, user) {
     const state = { shop: user.shop, reward: program.reward, stampsNeeded: program.stampsNeeded, cardType: cardTypeOf(program),
       stampsPerVisit: program.stampsPerVisit||1, pointsPerVisit: program.pointsPerVisit, pointsNeeded: program.pointsNeeded, discountPercent: program.discountPercent,
       discountApplies: program.discountApplies, discountExpiryDays: program.discountExpiryDays, discountMaxUses: program.discountMaxUses||0,
-      subVisits: program.subVisits, subDays: program.subDays, carServices: program.carServices||6, carWarrantyDays: program.carWarrantyDays||365, carRemindDays: program.carRemindDays ?? 30, design: { ...program.design }, settings: user.settings || {} };
+      subVisits: program.subVisits, subDays: program.subDays, carServices: program.carServices||6, carWarrantyDays: program.carWarrantyDays||365, carRemindDays: program.carRemindDays ?? 30, carReward: program.carReward || '', design: { ...program.design }, settings: user.settings || {} };
     body.innerHTML = `<div class="panel"><h3>${icon('gift')} برامج الولاء — الباقة ${planOf(user).name}</h3>
       <p class="sub">عندك ${user.programs.length} من ${planLimits(user).programs} برنامج. اختار البرنامج النشط وعدّل تصميمه ومكافأته تحت، والعملاء الجدد يقدروا يدخلوا أي برنامج من تبويب العملاء.</p>
       <div class="row wrap">${user.programs.map(pr => `<button class="btn small ${pr.id===user.activeProgramId?'':'ghost'}" data-program-select="${esc(pr.id)}">${esc(pr.name)} · ${CARD_TYPES[cardTypeOf(pr)]}</button>`).join('')}
@@ -2582,7 +2763,7 @@ function renderDashBody(db, user) {
       const reward = prompt('مكافأة البرنامج', 'هدية'); if (!reward) return;
       const id = 'program-' + Date.now().toString(36);
       user.programs.push({ id, name: name.trim(), reward: reward.trim(), stampsNeeded: 5, cardType,
-        pointsPerVisit:10, pointsNeeded:100, discountPercent:10, discountApplies:'على كل الطلبات', discountExpiryDays:0, discountMaxUses:0, subVisits:10, subDays:30, carServices:6, carWarrantyDays:365, carRemindDays:30, design: { ...activeProgram(user).design } });
+        pointsPerVisit:10, pointsNeeded:100, discountPercent:10, discountApplies:'على كل الطلبات', discountExpiryDays:0, discountMaxUses:0, subVisits:10, subDays:30, carServices:6, carWarrantyDays:365, carRemindDays:30, carReward:'', design: { ...activeProgram(user).design } });
       user.activeProgramId = id; syncLegacyProgram(user);
       logEvent(db,user.username,'program','إنشاء برنامج ولاء ' + name.trim()); save(db); render();
       toast('اتعمل البرنامج، عدّل تصميمه واحفظه.');
@@ -2593,14 +2774,14 @@ function renderDashBody(db, user) {
     $('#dash-actions').innerHTML = `<button class="btn full" id="save-design">${icon('save')} حفظ تصميم «${esc(program.name)}»</button>
       <button class="btn full dark" id="sync-design-wallet" style="margin-top:10px">${icon('refresh')} تحديث كروت المحفظة بالشكل الجديد (${programWalletCustomers().length} كارت)</button>
       <p class="field-hint center" id="sync-design-status">الحفظ بيطبّق الشكل الجديد على عملاء البرنامج ده. زرار التحديث بيبعته فورًا لكروت المحفظة الموجودة من غير ما يستنى الختم الجاي، ومن غير تغيير عدد الأختام.</p>`;
-    const designDirty = () => state.shop.trim() !== user.shop || state.reward.trim() !== program.reward || state.stampsNeeded !== program.stampsNeeded || state.cardType !== cardTypeOf(program) || state.pointsPerVisit !== program.pointsPerVisit || state.pointsNeeded !== program.pointsNeeded || state.discountPercent !== program.discountPercent || state.discountApplies !== program.discountApplies || state.discountExpiryDays !== program.discountExpiryDays || (state.discountMaxUses||0) !== (program.discountMaxUses||0) || state.subVisits !== program.subVisits || state.subDays !== program.subDays || state.carServices !== (program.carServices||6) || state.carWarrantyDays !== (program.carWarrantyDays||365) || (state.carRemindDays ?? 30) !== (program.carRemindDays ?? 30) || state.stampsPerVisit !== (program.stampsPerVisit||1) || JSON.stringify(state.design) !== JSON.stringify(program.design);
+    const designDirty = () => state.shop.trim() !== user.shop || state.reward.trim() !== program.reward || state.stampsNeeded !== program.stampsNeeded || state.cardType !== cardTypeOf(program) || state.pointsPerVisit !== program.pointsPerVisit || state.pointsNeeded !== program.pointsNeeded || state.discountPercent !== program.discountPercent || state.discountApplies !== program.discountApplies || state.discountExpiryDays !== program.discountExpiryDays || (state.discountMaxUses||0) !== (program.discountMaxUses||0) || state.subVisits !== program.subVisits || state.subDays !== program.subDays || state.carServices !== (program.carServices||6) || state.carWarrantyDays !== (program.carWarrantyDays||365) || (state.carRemindDays ?? 30) !== (program.carRemindDays ?? 30) || String(state.carReward||'') !== String(program.carReward||'') || state.stampsPerVisit !== (program.stampsPerVisit||1) || JSON.stringify(state.design) !== JSON.stringify(program.design);
     const saveDesign = () => {
       user.shop = state.shop.trim() || user.shop;
       program.reward = state.reward.trim() || program.reward;
       program.stampsNeeded = state.stampsNeeded;
       program.cardType = state.cardType || 'stamps';
       program.stampsPerVisit = state.stampsPerVisit||1; program.pointsPerVisit = state.pointsPerVisit; program.pointsNeeded = state.pointsNeeded;
-      program.discountPercent = state.discountPercent; program.discountApplies = String(state.discountApplies||'على كل الطلبات').slice(0,64); program.discountExpiryDays = state.discountExpiryDays||0; program.discountMaxUses = Math.max(0, Math.round(Number(state.discountMaxUses)||0)); program.subVisits = state.subVisits; program.subDays = state.subDays; program.carServices = state.carServices||6; program.carWarrantyDays = state.carWarrantyDays||365; program.carRemindDays = state.carRemindDays ?? 30;
+      program.discountPercent = state.discountPercent; program.discountApplies = String(state.discountApplies||'على كل الطلبات').slice(0,64); program.discountExpiryDays = state.discountExpiryDays||0; program.discountMaxUses = Math.max(0, Math.round(Number(state.discountMaxUses)||0)); program.subVisits = state.subVisits; program.subDays = state.subDays; program.carServices = state.carServices||6; program.carWarrantyDays = state.carWarrantyDays||365; program.carRemindDays = state.carRemindDays ?? 30; program.carReward = String(state.carReward||'').trim().slice(0,64);
       program.design = { ...state.design };
       syncLegacyProgram(user);
       save(db);
@@ -3676,7 +3857,7 @@ function render() {
       ? { shop: user.shop, reward: user.reward, stampsNeeded: user.stampsNeeded, cardType: cardTypeOf(activeProgram(user)),
           pointsPerVisit: activeProgram(user).pointsPerVisit, pointsNeeded: activeProgram(user).pointsNeeded,
           discountPercent: activeProgram(user).discountPercent, discountApplies: activeProgram(user).discountApplies,
-          discountExpiryDays: activeProgram(user).discountExpiryDays, discountMaxUses: activeProgram(user).discountMaxUses||0, subVisits: activeProgram(user).subVisits, subDays: activeProgram(user).subDays, carServices: activeProgram(user).carServices||6, carWarrantyDays: activeProgram(user).carWarrantyDays||365, carRemindDays: activeProgram(user).carRemindDays ?? 30, design: { ...user.design } }
+          discountExpiryDays: activeProgram(user).discountExpiryDays, discountMaxUses: activeProgram(user).discountMaxUses||0, subVisits: activeProgram(user).subVisits, subDays: activeProgram(user).subDays, carServices: activeProgram(user).carServices||6, carWarrantyDays: activeProgram(user).carWarrantyDays||365, carRemindDays: activeProgram(user).carRemindDays ?? 30, carReward: activeProgram(user).carReward || '', design: { ...user.design } }
       : { shop: 'محلّك هنا', reward: 'الخامس هدية', stampsNeeded: 5, cardType: 'stamps', design: defaultDesign() };
     $('#designer-slot').innerHTML = designerHTML(state, 'pub');
     bindDesigner(state, 'pub');
@@ -3690,7 +3871,7 @@ function render() {
       program.reward = state.reward.trim() || program.reward;
       program.stampsNeeded = state.stampsNeeded; program.cardType = state.cardType || cardTypeOf(program);
       program.stampsPerVisit = state.stampsPerVisit||1; program.pointsPerVisit = state.pointsPerVisit; program.pointsNeeded = state.pointsNeeded;
-      program.discountPercent = state.discountPercent; program.discountApplies = String(state.discountApplies||'على كل الطلبات').slice(0,64); program.discountExpiryDays = state.discountExpiryDays||0; program.discountMaxUses = Math.max(0, Math.round(Number(state.discountMaxUses)||0)); program.subVisits = state.subVisits; program.subDays = state.subDays; program.carServices = state.carServices||6; program.carWarrantyDays = state.carWarrantyDays||365; program.carRemindDays = state.carRemindDays ?? 30;
+      program.discountPercent = state.discountPercent; program.discountApplies = String(state.discountApplies||'على كل الطلبات').slice(0,64); program.discountExpiryDays = state.discountExpiryDays||0; program.discountMaxUses = Math.max(0, Math.round(Number(state.discountMaxUses)||0)); program.subVisits = state.subVisits; program.subDays = state.subDays; program.carServices = state.carServices||6; program.carWarrantyDays = state.carWarrantyDays||365; program.carRemindDays = state.carRemindDays ?? 30; program.carReward = String(state.carReward||'').trim().slice(0,64);
       program.design = { ...state.design };
       syncLegacyProgram(user);
       save(db); toast('اتحفظ التصميم على حسابك');

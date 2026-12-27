@@ -1442,3 +1442,12 @@ body.auth-page #site-footer,body.auth-page #topbar{display:none}
 .cashier-blocked{display:flex;gap:9px;align-items:flex-start;background:#FDECEC;border:1px solid #F3B8B8;color:#8C1D18;border-radius:16px;padding:13px 15px;font-weight:700;line-height:1.8;margin:14px 0 0}
 .cashier-blocked svg{flex:0 0 19px;width:19px;height:19px;margin-top:3px}
 .cashier-approval-note{background:#E7F6EE;border:1px solid #BFE6D6;color:#0B5C46;border-radius:16px;padding:12px 15px;font-weight:800;line-height:1.8;margin:14px 0 0}
+/* كارت سيارات: مشهد سينمائي في معاينة الويب زي شريط المحفظة */
+.lc-hero-cars{position:relative;overflow:hidden;min-height:150px;align-items:flex-start;justify-content:flex-start;text-align:left;
+  border:1px solid rgba(233,196,106,.45);
+  background:radial-gradient(ellipse 90% 130% at 52% 38%,rgba(255,246,220,.28),rgba(255,246,220,0) 60%),
+    linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.72) 78%,#030404)}
+.lc-hero-car{position:absolute;inset:auto 0 0 0;width:100%;height:118px;pointer-events:none}
+.lc-hero-cars .lc-hero-main{position:relative;z-index:1;align-items:flex-start}
+.lc-hero-cars .lc-hero-main small{color:#E9C46A;letter-spacing:4px}
+.lc-hero-cars .lc-hero-main strong{text-shadow:0 3px 12px rgba(0,0,0,.55)}
