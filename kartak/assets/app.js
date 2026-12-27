@@ -1116,6 +1116,13 @@ function drawCarService(ctx,label,left,goal,ink,light,expiryAt,design){
   let bg=ctx.createLinearGradient(0,0,1080,360);
   bg.addColorStop(0,shade(c1,0.32));bg.addColorStop(0.55,shade(c1,0.62));bg.addColorStop(1,'#060807');
   ctx.fillStyle=bg;ctx.fillRect(0,0,1080,360);
+  /* املأ شريط المحفظة كله (1125x432) بنفس الخلفية الداكنة قبل رسم المشهد
+     المُصغّر في النص، عشان الشريطين اللي فوق وتحت يبانوا سما وأرضية */
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);
+  let fullBg=ctx.createLinearGradient(0,0,ctx.canvas.width,ctx.canvas.height);
+  fullBg.addColorStop(0,shade(c1,0.32));fullBg.addColorStop(0.55,shade(c1,0.62));fullBg.addColorStop(1,'#060807');
+  ctx.fillStyle=fullBg;ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
+  ctx.restore();
   /* كشاف إضاءة خلف العربية */
   let spot=ctx.createRadialGradient(560,190,40,560,190,560);
   spot.addColorStop(0,'rgba(255,246,220,.30)');spot.addColorStop(0.55,'rgba(255,246,220,.10)');spot.addColorStop(1,'rgba(255,246,220,0)');
@@ -1255,23 +1262,23 @@ function drawCarService(ctx,label,left,goal,ink,light,expiryAt,design){
   ctx.textAlign='left';ctx.textBaseline='middle';
   ctx.fillStyle=gold;ctx.font='700 29px Alexandria,Arial,sans-serif';
   try{ctx.letterSpacing='7px';}catch(e){}
-  ctx.fillText(label,58,50);
+  ctx.fillText(label,86,50);
   try{ctx.letterSpacing='0px';}catch(e){}
   ctx.save();ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=14;ctx.shadowOffsetY=4;
   ctx.fillStyle='#FFFDF8';ctx.font='800 92px Alexandria,Arial,sans-serif';
-  ctx.fillText(left+' / '+goal,54,122);ctx.restore();
-  ctx.fillStyle=gold;ctx.fillRect(60,168,118,4);
+  ctx.fillText(left+' / '+goal,82,122);ctx.restore();
+  ctx.fillStyle=gold;ctx.fillRect(88,168,118,4);
   if(goal<=12){for(let i=0;i<goal;i++){
-    ctx.beginPath();ctx.arc(68+i*26,192,7,0,Math.PI*2);
+    ctx.beginPath();ctx.arc(96+i*26,192,7,0,Math.PI*2);
     ctx.fillStyle=i<left?gold:'rgba(255,253,248,.22)';ctx.fill();}}
   if(expiryAt){
     ctx.textAlign='right';
     ctx.fillStyle='rgba(255,253,248,.72)';ctx.font='700 21px Alexandria,Arial,sans-serif';
     try{ctx.letterSpacing='4px';}catch(e){}
-    ctx.fillText('WARRANTY UNTIL',1024,46);
+    ctx.fillText('WARRANTY UNTIL',994,46);
     try{ctx.letterSpacing='0px';}catch(e){}
     ctx.fillStyle='#FFFDF8';ctx.font='800 36px Alexandria,Arial,sans-serif';
-    ctx.fillText(new Date(expiryAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),1024,84);
+    ctx.fillText(new Date(expiryAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),994,84);
   }
   ctx.restore();
 }
@@ -1297,7 +1304,7 @@ async function walletStripDataUrl(user,customer){
   try{
     const program=programOf(user,customer),d=program.design;
     const prog=stripProgress(customer,program),needed=prog.slots,stamps=prog.filled,ready=prog.ready;
-    const cv=document.createElement('canvas');cv.width=1080;cv.height=360;
+    const cv=document.createElement('canvas');cv.width=1125;cv.height=432; /* Apple store-card strip 375x144pt @3x */
     const ctx=cv.getContext('2d');
     const bg=ctx.createLinearGradient(0,0,1080,360);
     const lightStrip = d.template==='phone-blue'||d.template==='phone-gold'||d.template==='rose-gold';
@@ -1307,14 +1314,14 @@ async function walletStripDataUrl(user,customer){
     else if(d.template==='phone-gold'){bg.addColorStop(0,'#FFFBF0');bg.addColorStop(0.62,'#F7E7C3');bg.addColorStop(1,'#E9C46A');}
     else if(TEMPLATE_DESIGNS[d.template]){bg.addColorStop(0,shade(d.c1,0.75));bg.addColorStop(0.58,d.c1);bg.addColorStop(1,d.c2);}
     else{bg.addColorStop(0,shade(d.c1,0.72));bg.addColorStop(0.55,d.c1);bg.addColorStop(1,d.c2);}
-    ctx.fillStyle=bg;ctx.fillRect(0,0,1080,360);
+    ctx.fillStyle=bg;ctx.fillRect(0,0,1125,432);
     // rich glow + watermark stamp pattern
     let glow=ctx.createRadialGradient(930,20,10,930,20,520);
     glow.addColorStop(0,'rgba(233,161,59,.65)');glow.addColorStop(1,'rgba(233,161,59,0)');
-    ctx.fillStyle=glow;ctx.fillRect(0,0,1080,360);
+    ctx.fillStyle=glow;ctx.fillRect(0,0,1125,432);
     glow=ctx.createRadialGradient(60,360,10,60,360,460);
     glow.addColorStop(0,'rgba(255,255,255,.30)');glow.addColorStop(1,'rgba(255,255,255,0)');
-    ctx.fillStyle=glow;ctx.fillRect(0,0,1080,360);
+    ctx.fillStyle=glow;ctx.fillRect(0,0,1125,432);
     ctx.fillStyle=lightStrip?'rgba(11,94,215,.06)':'rgba(255,253,248,.055)';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.font='700 34px "Segoe UI Symbol","Apple Color Emoji",sans-serif';
     for(let row=0;row<4;row++)for(let col=0;col<12;col++){
@@ -1324,7 +1331,11 @@ async function walletStripDataUrl(user,customer){
     // shine sweep
     const shine=ctx.createLinearGradient(120,0,760,360);
     shine.addColorStop(0,'rgba(255,255,255,0)');shine.addColorStop(0.5,'rgba(255,255,255,.20)');shine.addColorStop(1,'rgba(255,255,255,0)');
-    ctx.fillStyle=shine;ctx.fillRect(0,0,1080,360);
+    ctx.fillStyle=shine;ctx.fillRect(0,0,1125,432);
+    /* Artwork below is authored in 1080x360; scale uniformly into the
+       1125x432 strip allotment and centre it, so Wallet never crop-fills
+       the sides (the old 3:1 canvas lost ~72px each side in Wallet). */
+    ctx.setTransform(1125/1080,0,0,1125/1080,0,(432-360*1125/1080)/2);
     const type=cardTypeOf(program), bal=customerBalance(customer,program), goal=programGoal(program);
     const ink=d.template==='phone-blue'?'#0B3B7A':d.template==='phone-gold'?'#6B4E00':'rgba(255,253,248,.96)';
     if(type==='points'){ drawBalanceBox(ctx,(d.pointsLabel||'POINTS BALANCE').toUpperCase(),String(bal),'PTS',ink,lightStrip); return cv.toDataURL('image/png'); }
@@ -1441,7 +1452,7 @@ async function passPayload(user, customer, opts = {}) {
     ],
     headerFields: [{ label: type==='stamps'?'REWARD CARD':CARD_TYPES[type],
       value: type==='discount' ? (program.discountPercent||10)+'%'
-        : type==='cars' ? ((customer.carPlate ? customer.carPlate+' · ' : '')+progValue) : progValue,
+        : type==='cars' ? ('\u200E'+left+' / '+needed+(customer.carPlate ? ' · '+customer.carPlate : '')) : progValue,
       /* السيارات: الهيدر هو حقل العدد اللي بيتغير مع كل صيانة، ولازم
          changeMessage عليه عشان Apple تولّد بانر؛ من غيره (v36) تحديث
          الرصيد كان بيعدي بصمت وبيعتمد على حقل الإشعار بس. */
