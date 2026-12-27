@@ -114,6 +114,11 @@ function customerCardArgs(user, c, program){
   const t=cardTypeOf(program), prog=stripProgress(c,program), goal=programGoal(program), bal=customerBalance(c,program);
   const left=Math.max(0,goal-bal);
   return { shop:user.shop, reward:program.reward, stampsNeeded:prog.slots, stamps:prog.filled,
+    hero: t==='points' ? { kind:'points', label:'POINTS BALANCE', big:String(bal), unit:'PTS', sub:'الهدف '+goal+' نقطة' }
+      : t==='discount' ? { kind:'discount', label:'MEMBER', big:(Number(program.discountPercent)||10)+'% OFF', unit:'', sub:(program.discountApplies||'على كل الطلبات')+(c.discountExpiresAt?' · لحد '+new Date(c.discountExpiresAt).toLocaleDateString('ar-EG'):'') }
+      : t==='subscription' ? { kind:'subscription', label:'VISITS LEFT', big:left+' / '+goal, unit:'', sub:c.subExpiresAt ? 'صالح لحد '+new Date(c.subExpiresAt).toLocaleDateString('ar-EG') : 'اشتراك '+goal+' زيارة' }
+      : null,
+    heroPct: t==='discount' ? 100 : Math.min(100, Math.round(bal/goal*100)),
     design:program.design, customerName:c.name, code:c.code,
     countText: t==='discount' ? 'خصم '+(Number(program.discountPercent)||10)+'%' : progressText(c,program),
     rewardSuffix: t==='points' ? 'بعد '+goal+' نقطة' : t==='discount' ? 'خصم '+(Number(program.discountPercent)||10)+'% كل زيارة'
@@ -125,13 +130,17 @@ function customerCardArgs(user, c, program){
 }
 function addVisit(c, program){ const t=cardTypeOf(program); c.lastVisit=Date.now();
   if(t==='points'){ const add=Math.max(1,Number(program.pointsPerVisit)||10); c.points=(Number(c.points)||0)+add; c.totalPoints=(Number(c.totalPoints)||0)+add; return '+'+add+' نقطة'; }
-  if(t==='discount'){ c.visits=(Number(c.visits)||0)+1; return 'اتسجلت زيارة بخصم '+(Number(program.discountPercent)||10)+'%'; }
+  if(t==='discount'){ if(c.discountExpiresAt && c.discountExpiresAt<=Date.now()) throw new Error('كارت الخصم خلصت مدته، جدّده الأول.');
+    c.visits=(Number(c.visits)||0)+1; return 'اتسجلت زيارة بخصم '+(Number(program.discountPercent)||10)+'%'; }
   if(t==='subscription'){ if(c.subExpiresAt && c.subExpiresAt<=Date.now()) throw new Error('الاشتراك خلصت مدته، جدّده الأول.');
     if((Number(c.visitsUsed)||0)>=programGoal(program)) throw new Error('زيارات الاشتراك خلصت، جدّده الأول.');
     c.visitsUsed=(Number(c.visitsUsed)||0)+1; return 'زيارة '+c.visitsUsed+' من '+programGoal(program); }
   c.stamps=Math.min(99,(Number(c.stamps)||0)+1); c.totalStamps=(Number(c.totalStamps)||0)+1; return c.stamps+' من '+programGoal(program); }
 function redeemCard(c, program){ const t=cardTypeOf(program); c.lastVisit=Date.now();
-  if(t==='discount'){ c.rewards=(Number(c.rewards)||0)+1; return 'اتطبق خصم '+(Number(program.discountPercent)||10)+'%'; }
+  if(t==='discount'){ if(c.discountExpiresAt && c.discountExpiresAt<=Date.now()){
+      c.discountExpiresAt=Date.now()+Math.max(1,Number(program.discountExpiryDays)||30)*86400000;
+      c.rewards=(Number(c.rewards)||0)+1; return 'اتجدّد كارت الخصم'; }
+    c.rewards=(Number(c.rewards)||0)+1; return 'اتطبق خصم '+(Number(program.discountPercent)||10)+'%'; }
   if(t==='subscription'){ c.visitsUsed=0; c.subExpiresAt=Date.now()+Math.max(1,Number(program.subDays)||30)*86400000; c.rewards=(Number(c.rewards)||0)+1; return 'اتجدّد الاشتراك'; }
   const goal=programGoal(program);
   if(customerBalance(c,program)<goal) throw new Error('لسه ماكملش، الحالي '+progressText(c,program)+'.');
@@ -158,6 +167,8 @@ function normalizeAccount(user) {
     pointsPerVisit: Math.max(1, Math.min(1000, Number(p.pointsPerVisit)||10)),
     pointsNeeded: Math.max(10, Math.min(100000, Number(p.pointsNeeded)||100)),
     discountPercent: Math.max(1, Math.min(90, Number(p.discountPercent)||10)),
+    discountApplies: String(p.discountApplies || 'على كل الطلبات').slice(0, 64),
+    discountExpiryDays: Math.max(0, Math.min(3650, Number(p.discountExpiryDays)||0)),
     subVisits: Math.max(1, Math.min(365, Number(p.subVisits)||10)),
     subDays: Math.max(1, Math.min(3650, Number(p.subDays)||30)),
     design: { ...defaultDesign(), ...(p.design || {}) } }));
@@ -336,7 +347,7 @@ function joinLink(user) {
   const program = activeProgram(user);
   const payload = { v: 2, username: user.username, programId: program.id, shop: user.shop, reward: program.reward, stampsNeeded: program.stampsNeeded,
     cardType: cardTypeOf(program), pointsPerVisit: program.pointsPerVisit, pointsNeeded: program.pointsNeeded,
-    discountPercent: program.discountPercent, subVisits: program.subVisits, subDays: program.subDays,
+    discountPercent: program.discountPercent, discountApplies: program.discountApplies, discountExpiryDays: program.discountExpiryDays, subVisits: program.subVisits, subDays: program.subDays,
     c1: program.design.c1, c2: program.design.c2, preset: program.design.preset, icon: program.design.icon,
     template: program.design.template || 'classic', type: program.design.type, tagline: program.design.tagline,
     stampLogo: !!program.design.stampLogo, logoAutoFit: program.design.logoAutoFit !== false, walletInfo: program.design.walletInfo || 'tagline', walletInfoText: walletInfoValue(user, program.design).value,
@@ -364,7 +375,7 @@ function joinView(payloadStr) {
     <div class="join-card">${cardHTML({ ...customerCardArgs({ shop: d.shop },
       { name: 'اسمك هنا', code: 'K-NEW', stamps: 0, points: 0, visitsUsed: 0 },
       { cardType: d.cardType, stampsNeeded: d.stampsNeeded || 5, pointsNeeded: d.pointsNeeded,
-        discountPercent: d.discountPercent, subVisits: d.subVisits, reward: d.reward, design }),
+        discountPercent: d.discountPercent, discountApplies: d.discountApplies, discountExpiryDays: d.discountExpiryDays, subVisits: d.subVisits, subDays: d.subDays, reward: d.reward, design }),
       qrId: 'join-qr' })}</div>
     <div class="panel owner-panel">
       <form id="join-form">
@@ -402,6 +413,7 @@ function bindJoin(payloadStr) {
             throw new Error('المحل وصل لحد عملاء باقته، كلّم المحل يرقّي الباقة.');
           c = { owner: shopUser.username, programId: program.id, name, phone, code: newCode(), stamps:0, totalStamps:0, points:0, visitsUsed:0, rewards:0, createdAt:Date.now(), lastVisit:Date.now() };
           if (cardTypeOf(program)==='subscription') c.subExpiresAt = Date.now()+program.subDays*86400000;
+          if (cardTypeOf(program)==='discount' && program.discountExpiryDays) c.discountExpiresAt = Date.now()+program.discountExpiryDays*86400000;
           db.customers.unshift(c); logEvent(db, shopUser.username, 'issue', 'انضمام ذاتي وإصدار كارت لـ '+name+' '+c.code); save(db);
         }
         if (!walletKey()) throw new Error('اتسجلت عند المحل، بس ربط المحفظة مش شغال على الجهاز ده. المحل يبعتلك لينك الكارت من لوحته.');
@@ -496,7 +508,7 @@ function logoStampHTML(design, filled, gift=false) {
   const shape = design.template === 'phone' ? 'battery-shape' : 'circle-shape';
   return `<span class="lc-logo-stamp ${shape} ${filled ? 'on' : ''} ${gift ? 'gift' : ''}" aria-hidden="true"><img src="${esc(design.logo)}" alt="">${gift ? '<b>★</b>' : ''}</span>`;
 }
-function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName = '', code = '', qrId = '', countText = '', statusText = '', rewardSuffix = '' }) {
+function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName = '', code = '', qrId = '', countText = '', statusText = '', rewardSuffix = '', hero = null, heroPct = null }) {
   const d = { ...defaultDesign(), ...design };
   const done = stamps >= stampsNeeded;
   const isPhone = isPhoneTemplate(d.template);
@@ -508,7 +520,14 @@ function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName
     if (i === stampsNeeded - 1 && done) return '<span class="lc-stamp gift">★</span>';
     return `<span class="lc-stamp ${i < stamps ? 'on' : ''}">${i < stamps ? esc(d.icon) : '<i></i>'}</span>`;
   }).join('');
-  const pct = Math.min(100, Math.round(stamps / stampsNeeded * 100));
+  const pct = heroPct!=null ? heroPct : Math.min(100, Math.round(stamps / stampsNeeded * 100));
+  const heroHTML = hero ? `<div class="lc-hero lc-hero-${esc(hero.kind)}" dir="ltr">
+      ${hero.kind==='discount' ? '<span class="lc-hero-gift" aria-hidden="true">🎁</span>' : ''}
+      <div class="lc-hero-main"><small>${esc(hero.label)}</small>
+      <strong>${esc(hero.big)}${hero.unit ? ` <em>${esc(hero.unit)}</em>` : ''}</strong>
+      <span dir="rtl">${esc(hero.sub)}</span></div>
+      ${hero.kind==='discount' ? '<span class="lc-hero-gift" aria-hidden="true">🎁</span>' : ''}
+    </div>` : '';
   const shopLogo = d.logo ? `<img class="lc-logo-img" src="${esc(d.logo)}" alt="لوجو المحل">` : (isPhone ? phoneBrandMark() : `<span class="lc-logo-emoji">${esc(d.logoEmoji || '★')}</span>`);
   const left = Math.max(0, stampsNeeded - stamps);
   return `<div class="loyal-card ${autoFit ? 'logo-autofit' : 'logo-manualfit'} ${isPhone ? 'template-' + esc(d.template) : ''} bg-${esc(d.bg || 'aurora')} pattern-${esc(d.pattern)} finish-${esc(d.finish || 'glossy')}" style="--c1:${esc(d.c1)};--c2:${esc(d.c2)}">
@@ -520,7 +539,7 @@ function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName
     </div>
     <div class="lc-shop-row"><div class="lc-logo">${shopLogo}</div><div class="lc-shop">${esc(shop || 'اسم محلك')}</div></div>
     <p class="lc-reward">${icon('gift')} ${esc(reward || 'مكافأتك هنا')} <span>· ${esc(rewardSuffix || ('بعد ' + stampsNeeded + ' أختام'))}</span></p>
-    <div class="lc-stamps ${d.template === 'phone' ? 'lc-batteries' : isPhone ? 'lc-circle-stamps' : ''}">${cells}</div>
+    ${hero ? heroHTML : `<div class="lc-stamps ${d.template === 'phone' ? 'lc-batteries' : isPhone ? 'lc-circle-stamps' : ''}">${cells}</div>`}
     ${isPhone ? `<div class="lc-phone-count"><strong>${esc(countText || (Math.min(stamps, stampsNeeded) + ' من ' + stampsNeeded))}</strong><span>${done && !statusText ? 'هديتك جاهزة' : esc(reward || 'الخامس هدية')}</span></div>` : ''}
     <div class="lc-progress"><i style="width:${pct}%"></i></div>
     <div class="lc-status">${esc(statusText || (done ? '★ المكافأة جاهزة للاستلام' : `فاضل ${left} ${left===1?'ختم':'أختام'} على المكافأة`))}</div>
@@ -790,6 +809,61 @@ function drawLogoStamp(ctx,x,y,w,h,img,filled,gift,round,autoFit=true){
   }
   ctx.restore();
 }
+/* Per-type strip heroes (own layout, drawn in code): points/subscription get
+   a big balance box, discount a dashed coupon frame with gift marks.
+   Only the stamps type draws seal circles. Latin+numbers only on canvas. */
+function drawGiftMark(ctx,x,y,s,color){
+  ctx.save();ctx.translate(x,y);ctx.strokeStyle=color;ctx.fillStyle=color;
+  ctx.lineWidth=Math.max(3,s*0.07);ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.strokeRect(-s*0.42,-s*0.05,s*0.84,s*0.5);
+  ctx.strokeRect(-s*0.5,-s*0.28,s,s*0.23);
+  ctx.beginPath();ctx.moveTo(0,-s*0.28);ctx.lineTo(0,s*0.45);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(-s*0.18,-s*0.42,s*0.18,s*0.13,-0.5,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(s*0.18,-s*0.42,s*0.18,s*0.13,0.5,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+}
+function drawBalanceBox(ctx,label,big,unit,ink,light){
+  const x=190,y=58,w=700,h=244;
+  ctx.save();
+  ctx.beginPath();ctx.roundRect(x,y,w,h,34);
+  ctx.fillStyle=light?'rgba(255,255,255,.55)':'rgba(0,0,0,.30)';ctx.fill();
+  ctx.lineWidth=3;ctx.strokeStyle=light?'rgba(11,59,122,.25)':'rgba(255,253,248,.28)';ctx.stroke();
+  ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='700 34px Alexandria,Arial,sans-serif';
+  try{ctx.letterSpacing='8px';}catch(e){}
+  ctx.fillText(label,540,y+52);
+  try{ctx.letterSpacing='0px';}catch(e){}
+  const bigSize=big.length>7?118:150;
+  ctx.font='800 '+bigSize+'px Alexandria,Arial,sans-serif';
+  const bw=ctx.measureText(big).width;
+  ctx.font='800 54px Alexandria,Arial,sans-serif';
+  const uw=unit?ctx.measureText(' '+unit).width:0;
+  const startX=540-(bw+uw)/2;
+  ctx.textAlign='left';
+  ctx.font='800 '+bigSize+'px Alexandria,Arial,sans-serif';
+  ctx.fillText(big,startX,y+158);
+  if(unit){ctx.font='800 54px Alexandria,Arial,sans-serif';ctx.globalAlpha=.9;
+    ctx.fillText(' '+unit,startX+bw,y+186);ctx.globalAlpha=1;}
+  ctx.restore();
+}
+function drawDiscountCoupon(ctx,percent,ink,light){
+  const x=110,y=52,w=860,h=256;
+  ctx.save();
+  ctx.beginPath();ctx.roundRect(x,y,w,h,30);
+  ctx.fillStyle=light?'rgba(255,255,255,.45)':'rgba(0,0,0,.22)';ctx.fill();
+  ctx.lineWidth=5;ctx.strokeStyle=light?'rgba(11,59,122,.55)':'rgba(255,253,248,.8)';
+  ctx.setLineDash([18,13]);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='700 32px Alexandria,Arial,sans-serif';
+  try{ctx.letterSpacing='10px';}catch(e){}
+  ctx.fillText('MEMBER',540,y+50);
+  try{ctx.letterSpacing='0px';}catch(e){}
+  ctx.font='800 138px Alexandria,Arial,sans-serif';
+  ctx.fillText(percent+'% OFF',540,y+158);
+  drawGiftMark(ctx,x+92,y+150,86,ink);
+  drawGiftMark(ctx,x+w-92,y+150,86,ink);
+  ctx.restore();
+}
 async function walletStripDataUrl(user,customer){
   try{
     const program=programOf(user,customer),d=program.design;
@@ -822,8 +896,13 @@ async function walletStripDataUrl(user,customer){
     const shine=ctx.createLinearGradient(120,0,760,360);
     shine.addColorStop(0,'rgba(255,255,255,0)');shine.addColorStop(0.5,'rgba(255,255,255,.20)');shine.addColorStop(1,'rgba(255,255,255,0)');
     ctx.fillStyle=shine;ctx.fillRect(0,0,1080,360);
+    const type=cardTypeOf(program), bal=customerBalance(customer,program), goal=programGoal(program);
+    const ink=d.template==='phone-blue'?'#0B3B7A':d.template==='phone-gold'?'#6B4E00':'rgba(255,253,248,.96)';
+    if(type==='points'){ drawBalanceBox(ctx,'POINTS BALANCE',String(bal),'PTS',ink,lightStrip); return cv.toDataURL('image/png'); }
+    if(type==='discount'){ drawDiscountCoupon(ctx,Number(program.discountPercent)||10,ink,lightStrip); return cv.toDataURL('image/png'); }
+    if(type==='subscription'){ drawBalanceBox(ctx,'VISITS LEFT',Math.max(0,goal-bal)+' / '+goal,'',ink,lightStrip); return cv.toDataURL('image/png'); }
     // SCAN TO STAMP
-    ctx.fillStyle=d.template==='phone-blue'?'#0B3B7A':d.template==='phone-gold'?'#6B4E00':'rgba(255,253,248,.96)';
+    ctx.fillStyle=ink;
     ctx.font='800 40px Alexandria,Arial,sans-serif';
     try{ctx.letterSpacing='10px';}catch(e){}
     ctx.fillText(prog.title,540,52);
@@ -872,9 +951,12 @@ async function passPayload(user, customer, opts = {}) {
   const bal = customerBalance(customer, program);
   const left = Math.max(0, needed - bal);
   const ready = type==='discount' ? true : type==='subscription' ? customerReady(customer,program) : bal >= needed;
-  const progLabel = type==='points'?'POINTS':type==='discount'?'DISCOUNT':type==='subscription'?'VISITS':'STAMPS';
-  const progValue = walletProgressText(customer, program);
-  const rewardValue = type==='discount' ? 'خصم '+(program.discountPercent||10)+'%' : program.reward;
+  const progLabel = type==='points'?'POINTS':type==='discount'?'DISCOUNT':type==='subscription'?'VISITS LEFT':'STAMPS';
+  const progValue = type==='subscription' ? '\u200F'+left+' / '+needed : walletProgressText(customer, program);
+  const expiryAt = type==='subscription' ? customer.subExpiresAt : type==='discount' ? customer.discountExpiresAt : 0;
+  const validUntil = expiryAt
+    ? { label:'VALID UNTIL', value:new Date(expiryAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) } : null;
+  const rewardValue = type==='discount' ? (program.discountApplies||'على كل الطلبات') : program.reward;
   const rich = !!opts.rich;
   const body = {
     logoText: user.shop.slice(0, 64),
@@ -898,7 +980,13 @@ async function passPayload(user, customer, opts = {}) {
     // header/strip). With 'none': the original 4 secondary fields.
     // WalletWallet API لا يدعم auxiliaryFields (المفتاح غير المعروف بيتم تجاهله)،
     // فصف المعلومات بيتبعت كحقل رابع في secondaryFields عشان يظهر فعليًا على الكارت.
-    secondaryFields: walletInfoValue(user, d).value ? [
+    secondaryFields: validUntil ? [
+      { label: 'REWARD', value: rewardValue },
+      { label: progLabel, value: progValue,
+        changeMessage: '⭐ اتحدّث كارتك في ' + user.shop + '، بقيت %@' },
+      { label: 'العميل', value: customer.name },
+      validUntil
+    ] : walletInfoValue(user, d).value ? [
       { label: 'REWARD', value: rewardValue },
       { label: progLabel, value: progValue,
         changeMessage: '⭐ اتحدّث كارتك في ' + user.shop + '، بقيت %@' },
@@ -914,7 +1002,7 @@ async function passPayload(user, customer, opts = {}) {
     headerFields: [{ label: type==='stamps'?'REWARD CARD':CARD_TYPES[type], value: type==='discount' ? (program.discountPercent||10)+'%' : progValue }],
     backFields: [
       { label: 'كود الكارت', value: customer.code },
-      { label: 'ازاي تكسب؟', value: type==='points' ? 'كل زيارة +' + (program.pointsPerVisit||10) + ' نقطة، وبعد ' + needed + ' نقطة تاخد: ' + program.reward : type==='discount' ? 'امسح الكارت مع كل زيارة وخد خصم ' + (program.discountPercent||10) + '%.' : type==='subscription' ? 'اشتراك ' + needed + ' زيارة خلال ' + (program.subDays||30) + ' يوم.' : 'اختم مع كل زيارة، وبعد ' + needed + ' أختام تاخد: ' + program.reward },
+      { label: 'ازاي تكسب؟', value: type==='points' ? 'كل زيارة +' + (program.pointsPerVisit||10) + ' نقطة، وبعد ' + needed + ' نقطة تاخد: ' + program.reward : type==='discount' ? 'امسح الكارت مع كل زيارة وخد خصم ' + (program.discountPercent||10) + '% ' + (program.discountApplies||'على كل الطلبات') + '.' : type==='subscription' ? 'اشتراك ' + needed + ' زيارة خلال ' + (program.subDays||30) + ' يوم.' : 'اختم مع كل زيارة، وبعد ' + needed + ' أختام تاخد: ' + program.reward },
       ...((type==='subscription' && customer.subExpiresAt) ? [{ label: 'الاشتراك لحد', value: new Date(customer.subExpiresAt).toISOString().slice(0,10) }] : []),
       ...((user.settings && user.settings.address) ? [{ label: 'عنوان المحل', value: user.settings.address }] : []),
       ...((user.settings && user.settings.phone) ? [{ label: 'تليفون المحل', value: user.settings.phone }] : []),
@@ -1291,6 +1379,8 @@ function designerHTML(state, prefix) {
         <label data-tf="points">نقاط كل زيارة<input id="${prefix}-points-per" type="number" min="1" max="1000" value="${state.pointsPerVisit||10}"></label>
         <label data-tf="points">النقاط المطلوبة للمكافأة<input id="${prefix}-points-needed" type="number" min="10" max="100000" step="10" value="${state.pointsNeeded||100}"></label>
         <label data-tf="discount">نسبة الخصم %<input id="${prefix}-discount" type="number" min="1" max="90" value="${state.discountPercent||10}"></label>
+        <label data-tf="discount">الخصم على إيه؟<input id="${prefix}-discount-applies" maxlength="64" value="${esc(state.discountApplies||'على كل الطلبات')}" placeholder="مثال: على كل الطلبات"></label>
+        <label data-tf="discount">مدة كارت الخصم بالأيام (0 = من غير انتهاء)<input id="${prefix}-discount-days" type="number" min="0" max="3650" value="${state.discountExpiryDays||0}"></label>
         <label data-tf="subscription">عدد زيارات الاشتراك<input id="${prefix}-sub-visits" type="number" min="1" max="365" value="${state.subVisits||10}"></label>
         <label data-tf="subscription">مدة الاشتراك بالأيام<input id="${prefix}-sub-days" type="number" min="1" max="3650" value="${state.subDays||30}"></label>
       </div>
@@ -1360,10 +1450,13 @@ function bindDesigner(state, prefix, onChange) {
     }
     const typeReward = state.cardType==='discount' ? 'خصم '+(state.discountPercent||10)+'%' : state.cardType==='points' ? (state.pointsNeeded||100)+' نقطة = '+state.reward : state.cardType==='subscription' ? 'اشتراك '+(state.subVisits||10)+' زيارة' : state.reward;
     const demoProgram = { cardType: state.cardType, stampsNeeded: needed, pointsNeeded: state.pointsNeeded,
-      discountPercent: state.discountPercent, subVisits: state.subVisits, reward: state.reward, design: previewDesign };
+      discountPercent: state.discountPercent, discountApplies: state.discountApplies, discountExpiryDays: state.discountExpiryDays,
+      subVisits: state.subVisits, subDays: state.subDays, reward: state.reward, design: previewDesign };
     const demoGoal = programGoal(demoProgram);
     const demoCustomer = { name: 'عميلك', code: 'K-DEMO1', stamps: Math.max(1, needed - 2),
-      points: Math.floor(demoGoal * 0.6), visitsUsed: Math.floor(demoGoal * 0.6) };
+      points: Math.floor(demoGoal * 0.6), visitsUsed: Math.floor(demoGoal * 0.4),
+      subExpiresAt: Date.now() + Math.max(1, Number(state.subDays)||30)*86400000,
+      discountExpiresAt: Number(state.discountExpiryDays) ? Date.now() + Number(state.discountExpiryDays)*86400000 : 0 };
     $('#' + prefix + '-preview').innerHTML = cardHTML({
       ...customerCardArgs({ shop: state.shop }, demoCustomer, demoProgram),
       reward: typeReward, qrId: prefix + '-qr'
@@ -1398,9 +1491,11 @@ function bindDesigner(state, prefix, onChange) {
     $$('#' + prefix + '-type-fields [data-tf]').forEach(el => el.style.display = el.dataset.tf === t ? '' : 'none'); };
   const ctEl = $('#' + prefix + '-cardtype');
   if (ctEl) ctEl.addEventListener('change', e => { state.cardType = e.target.value; showTypeFields(); paint(); });
-  [['points-per','pointsPerVisit'],['points-needed','pointsNeeded'],['discount','discountPercent'],['sub-visits','subVisits'],['sub-days','subDays']]
+  [['points-per','pointsPerVisit'],['points-needed','pointsNeeded'],['discount','discountPercent'],['sub-visits','subVisits'],['sub-days','subDays'],['discount-days','discountExpiryDays']]
     .forEach(([id,key]) => { const el = $('#' + prefix + '-' + id);
-      if (el) el.addEventListener('input', e => { state[key] = Math.max(1, Number(e.target.value)||1); paint(); }); });
+      if (el) el.addEventListener('input', e => { state[key] = Math.max(key==='discountExpiryDays'?0:1, Number(e.target.value)||0); paint(); }); });
+  const daEl = $('#' + prefix + '-discount-applies');
+  if (daEl) daEl.addEventListener('input', e => { state.discountApplies = e.target.value; paint(); });
   showTypeFields();
   $$('#' + prefix + '-presets .preset').forEach(b => b.onclick = () => {
     $$('#' + prefix + '-presets .preset').forEach(x => x.classList.remove('on')); b.classList.add('on');
@@ -1513,11 +1608,11 @@ function customerCardHTML(user, c) {
       <span class="badge">${esc(program.name)} · ${CARD_TYPES[type]}</span>
       ${c.walletSerial ? `<span class="badge green">${icon('wallet')} على المحفظة</span>` : '<span class="badge">لسه مش على المحفظة</span>'}</span>
       <span class="muted small">${c.phone ? esc(c.phone) + ' · ' : ''}آخر زيارة: ${new Date(c.lastVisit).toLocaleDateString('ar-EG')}</span></div>
-    <div class="stamp-editor" aria-label="تعديل أختام ${esc(c.name)} بحرية">
-      <span>${icon('edit')} عدّل الأختام بحرية</span>
-      <button class="step-btn" data-adjust="${c.code}" data-delta="-1" title="شيل ختم">−</button>
-      <input type="number" min="0" max="99" value="${c.stamps}" data-stamp-input="${c.code}" aria-label="عدد الأختام">
-      <button class="step-btn" data-adjust="${c.code}" data-delta="1" title="زوّد ختم">+</button>
+    <div class="stamp-editor" aria-label="تعديل رصيد ${esc(c.name)} بحرية">
+      <span>${icon('edit')} ${type==='points'?'عدّل النقاط بحرية':type==='subscription'?'عدّل الزيارات المستخدمة':type==='discount'?'زيارات الخصم':'عدّل الأختام بحرية'}</span>
+      <button class="step-btn" data-adjust="${c.code}" data-delta="-1" title="نقّص">−</button>
+      <input type="number" min="0" max="${type==='points'?100000:365}" value="${type==='points'?(c.points||0):type==='subscription'?(c.visitsUsed||0):type==='discount'?(c.visits||0):c.stamps}" data-stamp-input="${c.code}" aria-label="الرصيد">
+      <button class="step-btn" data-adjust="${c.code}" data-delta="1" title="زوّد">+</button>
       <button class="btn small ghost" data-set-stamps="${c.code}">حفظ العدد</button>
       <button class="btn small ghost" data-reset-stamps="${c.code}">تصفير</button>
       <button class="btn small ghost" data-edit-customer="${c.code}">${icon('edit')} بيانات العميل</button>
@@ -1533,32 +1628,38 @@ function customerCardHTML(user, c) {
 function bindCustomerActions(db, user, refresh) {
   const find = code => db.customers.find(x => x.code === code && x.owner === user.username);
   const applyStamps = async (c, next, reason) => {
-    const clamped = Math.max(0, Math.min(99, Math.round(Number(next) || 0)));
-    const diff = clamped - c.stamps;
+    const program = programOf(user,c), type = cardTypeOf(program);
+    const field = type==='points'?'points':type==='subscription'?'visitsUsed':type==='discount'?'visits':'stamps';
+    const cap = type==='points'?100000:365;
+    const clamped = Math.max(0, Math.min(cap, Math.round(Number(next) || 0)));
+    const diff = clamped - (Number(c[field])||0);
     if (!diff) { toast('العدد زي ما هو، مفيش تغيير.'); return; }
-    c.stamps = clamped;
-    c.totalStamps = Math.max(0, (c.totalStamps || 0) + diff);
+    c[field] = clamped;
+    if (type==='stamps') c.totalStamps = Math.max(0, (c.totalStamps || 0) + diff);
+    if (type==='points') c.totalPoints = Math.max(0, (c.totalPoints || 0) + diff);
     c.lastVisit = Date.now();
-    const needed = programOf(user,c).stampsNeeded; logEvent(db, user.username, 'edit', reason + ' ' + c.name + ' بقت ' + c.stamps + '/' + needed);
+    logEvent(db, user.username, 'edit', reason + ' ' + c.name + ' بقت ' + progressText(c, program));
     save(db);
-    toast(c.stamps >= needed ? `${c.name} مكافأته جاهزة (${c.stamps}/${needed})` : `اتعدّلت أختام ${c.name}: ${c.stamps}/${needed}`);
+    toast(`اتعدّل رصيد ${c.name}: ${progressText(c, program)}`);
     if (refresh) refresh();
     await syncWalletPass(db, user, c);
   };
+  const balanceOf = c => { const t = cardTypeOf(programOf(user,c));
+    return t==='points'?(c.points||0):t==='subscription'?(c.visitsUsed||0):t==='discount'?(c.visits||0):c.stamps; };
   $$('[data-stamp]').forEach(b => b.onclick = async () => { const c = find(b.dataset.stamp); if (!c) return;
     const program = programOf(user,c);
     if (cardTypeOf(program)==='stamps') { applyStamps(c, c.stamps + 1, 'ختم زيارة لـ'); return; }
     try { const msg = addVisit(c, program); logEvent(db,user.username,'stamp','زيارة '+c.name+': '+msg); save(db);
       toast(c.name+': '+msg); if (refresh) refresh(); await syncWalletPass(db,user,c);
     } catch(e){ toast(e.message); } });
-  $$('[data-adjust]').forEach(b => b.onclick = () => { const c = find(b.dataset.adjust); if (c) applyStamps(c, c.stamps + Number(b.dataset.delta), Number(b.dataset.delta) > 0 ? 'تزوييد ختم لـ' : 'تنقيص ختم من'); });
+  $$('[data-adjust]').forEach(b => b.onclick = () => { const c = find(b.dataset.adjust); if (c) applyStamps(c, balanceOf(c) + Number(b.dataset.delta), Number(b.dataset.delta) > 0 ? 'تزوييد ختم لـ' : 'تنقيص ختم من'); });
   $$('[data-set-stamps]').forEach(b => b.onclick = () => {
     const c = find(b.dataset.setStamps); const input = document.querySelector(`[data-stamp-input="${b.dataset.setStamps}"]`);
     if (c && input) applyStamps(c, input.value, 'تعديل يدوي لأختام');
   });
   $$('[data-reset-stamps]').forEach(b => b.onclick = () => {
     const c = find(b.dataset.resetStamps);
-    if (c && confirm('تصفّر أختام ' + c.name + '؟')) applyStamps(c, 0, 'تصفير أختام');
+    if (c && confirm('تصفّر رصيد ' + c.name + '؟')) applyStamps(c, 0, 'تصفير رصيد');
   });
   $$('[data-redeem]').forEach(b => b.onclick = async () => {
     const c = find(b.dataset.redeem); if (!c) return;
@@ -1802,7 +1903,11 @@ function renderDashBody(db, user) {
       if (mine().length >= planLimits(user).customers) { toast(upgradeText(user, 'عدد العملاء')); return; }
       const phone = String(f.get('phone') || '').trim();
       if (phone && mine().some(c => c.phone === phone) && !confirm('الرقم ده عنده كارت قبل كده. تصدر كارت تاني لنفس الرقم؟')) return;
-      const nc={ owner: user.username, programId: String(f.get('program') || user.activeProgramId), name: String(f.get('name')).trim(), phone, code: newCode(), stamps: 0, totalStamps: 0, rewards: 0, createdAt: Date.now(), lastVisit: Date.now() }; db.customers.unshift(nc); logEvent(db,user.username,'issue','إصدار كارت لـ '+nc.name+' '+nc.code);
+      const nc={ owner: user.username, programId: String(f.get('program') || user.activeProgramId), name: String(f.get('name')).trim(), phone, code: newCode(), stamps: 0, totalStamps: 0, points: 0, visitsUsed: 0, rewards: 0, createdAt: Date.now(), lastVisit: Date.now() };
+      const ncProgram = programOf(user, nc);
+      if (cardTypeOf(ncProgram)==='subscription') nc.subExpiresAt = Date.now()+ncProgram.subDays*86400000;
+      if (cardTypeOf(ncProgram)==='discount' && ncProgram.discountExpiryDays) nc.discountExpiresAt = Date.now()+ncProgram.discountExpiryDays*86400000;
+      db.customers.unshift(nc); logEvent(db,user.username,'issue','إصدار كارت لـ '+nc.name+' '+nc.code);
       save(db); e.target.reset(); toast('اتصدر الكارت ابعته للعميل من زرار «كارت المحفظة».');
       renderDashBody(db, user);
     });
@@ -1888,6 +1993,7 @@ function renderDashBody(db, user) {
     const program = activeProgram(user);
     const state = { shop: user.shop, reward: program.reward, stampsNeeded: program.stampsNeeded, cardType: cardTypeOf(program),
       pointsPerVisit: program.pointsPerVisit, pointsNeeded: program.pointsNeeded, discountPercent: program.discountPercent,
+      discountApplies: program.discountApplies, discountExpiryDays: program.discountExpiryDays,
       subVisits: program.subVisits, subDays: program.subDays, design: { ...program.design }, settings: user.settings || {} };
     body.innerHTML = `<div class="panel"><h3>${icon('gift')} برامج الولاء — الباقة ${planOf(user).name}</h3>
       <p class="sub">عندك ${user.programs.length} من ${planLimits(user).programs} برنامج. اختار البرنامج النشط وعدّل تصميمه ومكافأته تحت، والعملاء الجدد يقدروا يدخلوا أي برنامج من تبويب العملاء.</p>
@@ -1907,7 +2013,7 @@ function renderDashBody(db, user) {
       const reward = prompt('مكافأة البرنامج', 'هدية'); if (!reward) return;
       const id = 'program-' + Date.now().toString(36);
       user.programs.push({ id, name: name.trim(), reward: reward.trim(), stampsNeeded: 5, cardType,
-        pointsPerVisit:10, pointsNeeded:100, discountPercent:10, subVisits:10, subDays:30, design: { ...activeProgram(user).design } });
+        pointsPerVisit:10, pointsNeeded:100, discountPercent:10, discountApplies:'على كل الطلبات', discountExpiryDays:0, subVisits:10, subDays:30, design: { ...activeProgram(user).design } });
       user.activeProgramId = id; syncLegacyProgram(user);
       logEvent(db,user.username,'program','إنشاء برنامج ولاء ' + name.trim()); save(db); render();
       toast('اتعمل البرنامج، عدّل تصميمه واحفظه.');
@@ -1918,14 +2024,14 @@ function renderDashBody(db, user) {
     $('#dash-actions').innerHTML = `<button class="btn full" id="save-design">${icon('save')} حفظ تصميم «${esc(program.name)}»</button>
       <button class="btn full dark" id="sync-design-wallet" style="margin-top:10px">${icon('refresh')} تحديث كروت المحفظة بالشكل الجديد (${programWalletCustomers().length} كارت)</button>
       <p class="field-hint center" id="sync-design-status">الحفظ بيطبّق الشكل الجديد على عملاء البرنامج ده. زرار التحديث بيبعته فورًا لكروت المحفظة الموجودة من غير ما يستنى الختم الجاي، ومن غير تغيير عدد الأختام.</p>`;
-    const designDirty = () => state.shop.trim() !== user.shop || state.reward.trim() !== program.reward || state.stampsNeeded !== program.stampsNeeded || state.cardType !== cardTypeOf(program) || state.pointsPerVisit !== program.pointsPerVisit || state.pointsNeeded !== program.pointsNeeded || state.discountPercent !== program.discountPercent || state.subVisits !== program.subVisits || state.subDays !== program.subDays || JSON.stringify(state.design) !== JSON.stringify(program.design);
+    const designDirty = () => state.shop.trim() !== user.shop || state.reward.trim() !== program.reward || state.stampsNeeded !== program.stampsNeeded || state.cardType !== cardTypeOf(program) || state.pointsPerVisit !== program.pointsPerVisit || state.pointsNeeded !== program.pointsNeeded || state.discountPercent !== program.discountPercent || state.discountApplies !== program.discountApplies || state.discountExpiryDays !== program.discountExpiryDays || state.subVisits !== program.subVisits || state.subDays !== program.subDays || JSON.stringify(state.design) !== JSON.stringify(program.design);
     const saveDesign = () => {
       user.shop = state.shop.trim() || user.shop;
       program.reward = state.reward.trim() || program.reward;
       program.stampsNeeded = state.stampsNeeded;
       program.cardType = state.cardType || 'stamps';
       program.pointsPerVisit = state.pointsPerVisit; program.pointsNeeded = state.pointsNeeded;
-      program.discountPercent = state.discountPercent; program.subVisits = state.subVisits; program.subDays = state.subDays;
+      program.discountPercent = state.discountPercent; program.discountApplies = String(state.discountApplies||'على كل الطلبات').slice(0,64); program.discountExpiryDays = state.discountExpiryDays||0; program.subVisits = state.subVisits; program.subDays = state.subDays;
       program.design = { ...state.design };
       syncLegacyProgram(user);
       save(db);
@@ -2888,7 +2994,8 @@ function render() {
     const state = user
       ? { shop: user.shop, reward: user.reward, stampsNeeded: user.stampsNeeded, cardType: cardTypeOf(activeProgram(user)),
           pointsPerVisit: activeProgram(user).pointsPerVisit, pointsNeeded: activeProgram(user).pointsNeeded,
-          discountPercent: activeProgram(user).discountPercent, subVisits: activeProgram(user).subVisits, subDays: activeProgram(user).subDays, design: { ...user.design } }
+          discountPercent: activeProgram(user).discountPercent, discountApplies: activeProgram(user).discountApplies,
+          discountExpiryDays: activeProgram(user).discountExpiryDays, subVisits: activeProgram(user).subVisits, subDays: activeProgram(user).subDays, design: { ...user.design } }
       : { shop: 'محلّك هنا', reward: 'الخامس هدية', stampsNeeded: 5, cardType: 'stamps', design: defaultDesign() };
     $('#designer-slot').innerHTML = designerHTML(state, 'pub');
     bindDesigner(state, 'pub');
@@ -2902,7 +3009,7 @@ function render() {
       program.reward = state.reward.trim() || program.reward;
       program.stampsNeeded = state.stampsNeeded; program.cardType = state.cardType || cardTypeOf(program);
       program.pointsPerVisit = state.pointsPerVisit; program.pointsNeeded = state.pointsNeeded;
-      program.discountPercent = state.discountPercent; program.subVisits = state.subVisits; program.subDays = state.subDays;
+      program.discountPercent = state.discountPercent; program.discountApplies = String(state.discountApplies||'على كل الطلبات').slice(0,64); program.discountExpiryDays = state.discountExpiryDays||0; program.subVisits = state.subVisits; program.subDays = state.subDays;
       program.design = { ...state.design };
       syncLegacyProgram(user);
       save(db); toast('اتحفظ التصميم على حسابك');
