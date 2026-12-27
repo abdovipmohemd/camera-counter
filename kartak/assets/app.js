@@ -83,6 +83,46 @@ function progressText(c, program){ const t=cardTypeOf(program), bal=customerBala
   if(t==='discount') return 'خصم '+(Number(program.discountPercent)||10)+'%';
   if(t==='subscription') return bal+' من '+goal+' زيارة'+(c.subExpiresAt?' · لحد '+new Date(c.subExpiresAt).toLocaleDateString('ar-EG'):'');
   return Math.min(bal,goal)+' من '+goal; }
+/* Wallet-safe progress: RLM forces RTL paragraph direction so a value that
+   starts with a digit («0 من 100 نقطة») is not reordered by Apple/Google
+   Wallet into «من 100 نقطة 0». Strip titles stay Latin+numbers only, because
+   canvas letter-spacing breaks Arabic letter joining. */
+function walletProgressText(c, program){ const t=cardTypeOf(program), bal=customerBalance(c,program), goal=programGoal(program);
+  if(t==='points') return '\u200F'+bal+' من '+goal+' نقطة';
+  if(t==='discount') return 'خصم '+(Number(program.discountPercent)||10)+'%';
+  if(t==='subscription') return '\u200F'+bal+' من '+goal+' زيارة';
+  return '\u200F'+Math.min(bal,goal)+' من '+goal; }
+/* One source of truth for seal slots on the wallet strip and web card.
+   Points/subscription seals are proportional to the real balance (floor,
+   full only at the goal); discount has no progress, so no seal is filled.
+   Never read the legacy stamps counter for non-stamp cards. */
+function stripProgress(c, program){ const t=cardTypeOf(program), bal=customerBalance(c,program), goal=programGoal(program);
+  if(t==='points'){ const slots=5;
+    return { slots, filled: bal>=goal ? slots : Math.floor(bal/goal*slots), ready: bal>=goal,
+      title: 'POINTS · '+bal+' / '+goal }; }
+  if(t==='discount'){ return { slots:5, filled:0, ready:false,
+      title: 'DISCOUNT '+(Number(program.discountPercent)||10)+'%' }; }
+  if(t==='subscription'){ const slots=Math.min(goal,10);
+    return { slots, filled: bal>=goal ? slots : Math.floor(bal/goal*slots), ready:false,
+      title: 'VISITS · '+bal+' / '+goal }; }
+  const filled=Math.min(bal,goal);
+  return { slots:goal, filled, ready: bal>=goal,
+    title: bal>=goal ? 'REWARD READY ★' : 'SCAN TO STAMP · '+filled+'/'+goal }; }
+/* cardHTML args for a real customer: seal slots/filled from stripProgress,
+   labels in the card type's own words (never legacy stamps). */
+function customerCardArgs(user, c, program){
+  const t=cardTypeOf(program), prog=stripProgress(c,program), goal=programGoal(program), bal=customerBalance(c,program);
+  const left=Math.max(0,goal-bal);
+  return { shop:user.shop, reward:program.reward, stampsNeeded:prog.slots, stamps:prog.filled,
+    design:program.design, customerName:c.name, code:c.code,
+    countText: t==='discount' ? 'خصم '+(Number(program.discountPercent)||10)+'%' : progressText(c,program),
+    rewardSuffix: t==='points' ? 'بعد '+goal+' نقطة' : t==='discount' ? 'خصم '+(Number(program.discountPercent)||10)+'% كل زيارة'
+      : t==='subscription' ? 'اشتراك '+goal+' زيارة' : 'بعد '+goal+' أختام',
+    statusText: t==='discount' ? 'الخصم شغال مع كل زيارة'
+      : t==='subscription' ? (customerReady(c,program) ? 'الاشتراك شغال · فاضل '+left+' زيارة' : 'الاشتراك خلص، جدّده من المحل')
+      : prog.ready ? '★ المكافأة جاهزة للاستلام'
+      : 'فاضل '+left+' '+(t==='points'?'نقطة':left===1?'ختم':'أختام')+' على المكافأة' };
+}
 function addVisit(c, program){ const t=cardTypeOf(program); c.lastVisit=Date.now();
   if(t==='points'){ const add=Math.max(1,Number(program.pointsPerVisit)||10); c.points=(Number(c.points)||0)+add; c.totalPoints=(Number(c.totalPoints)||0)+add; return '+'+add+' نقطة'; }
   if(t==='discount'){ c.visits=(Number(c.visits)||0)+1; return 'اتسجلت زيارة بخصم '+(Number(program.discountPercent)||10)+'%'; }
@@ -321,8 +361,11 @@ function joinView(payloadStr) {
     <span class="eyebrow">كارت ولاء ${esc(d.shop)}</span>
     <h2 style="margin:12px 0 6px">كارتك على موبايلك، من غير تطبيق</h2>
     <p class="sub">${d.cardType==='points'?'اجمع '+(d.pointsNeeded||100)+' نقطة وخد «'+esc(d.reward||'هدية')+'»':d.cardType==='discount'?'كارت خصم '+(d.discountPercent||10)+'% على مشترياتك':d.cardType==='subscription'?'اشتراك '+(d.subVisits||10)+' زيارة خلال '+(d.subDays||30)+' يوم':'اجمع '+(d.stampsNeeded||5)+' أختام وخد «'+esc(d.reward||'هدية')+'»'}. اكتب اسمك ورقمك والكارت هيتصدر لك على طول تضيفه على Apple Wallet أو Google Wallet.</p>
-    <div class="join-card">${cardHTML({ shop: d.shop, reward: d.reward, stampsNeeded: d.stampsNeeded || 5,
-      stamps: 0, design, customerName: 'اسمك هنا', code: 'K-NEW', qrId: 'join-qr' })}</div>
+    <div class="join-card">${cardHTML({ ...customerCardArgs({ shop: d.shop },
+      { name: 'اسمك هنا', code: 'K-NEW', stamps: 0, points: 0, visitsUsed: 0 },
+      { cardType: d.cardType, stampsNeeded: d.stampsNeeded || 5, pointsNeeded: d.pointsNeeded,
+        discountPercent: d.discountPercent, subVisits: d.subVisits, reward: d.reward, design }),
+      qrId: 'join-qr' })}</div>
     <div class="panel owner-panel">
       <form id="join-form">
         <label>اسمك<input name="name" required placeholder="مثال: أحمد محمد" autocomplete="name"></label>
@@ -453,7 +496,7 @@ function logoStampHTML(design, filled, gift=false) {
   const shape = design.template === 'phone' ? 'battery-shape' : 'circle-shape';
   return `<span class="lc-logo-stamp ${shape} ${filled ? 'on' : ''} ${gift ? 'gift' : ''}" aria-hidden="true"><img src="${esc(design.logo)}" alt="">${gift ? '<b>★</b>' : ''}</span>`;
 }
-function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName = '', code = '', qrId = '' }) {
+function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName = '', code = '', qrId = '', countText = '', statusText = '', rewardSuffix = '' }) {
   const d = { ...defaultDesign(), ...design };
   const done = stamps >= stampsNeeded;
   const isPhone = isPhoneTemplate(d.template);
@@ -476,11 +519,11 @@ function cardHTML({ shop, reward, stampsNeeded, stamps = 0, design, customerName
       <span class="lc-type">${esc(d.type)}</span>
     </div>
     <div class="lc-shop-row"><div class="lc-logo">${shopLogo}</div><div class="lc-shop">${esc(shop || 'اسم محلك')}</div></div>
-    <p class="lc-reward">${icon('gift')} ${esc(reward || 'مكافأتك هنا')} <span>· بعد ${stampsNeeded} أختام</span></p>
+    <p class="lc-reward">${icon('gift')} ${esc(reward || 'مكافأتك هنا')} <span>· ${esc(rewardSuffix || ('بعد ' + stampsNeeded + ' أختام'))}</span></p>
     <div class="lc-stamps ${d.template === 'phone' ? 'lc-batteries' : isPhone ? 'lc-circle-stamps' : ''}">${cells}</div>
-    ${isPhone ? `<div class="lc-phone-count"><strong>${Math.min(stamps, stampsNeeded)} من ${stampsNeeded}</strong><span>${done ? 'هديتك جاهزة' : esc(reward || 'الخامس هدية')}</span></div>` : ''}
+    ${isPhone ? `<div class="lc-phone-count"><strong>${esc(countText || (Math.min(stamps, stampsNeeded) + ' من ' + stampsNeeded))}</strong><span>${done && !statusText ? 'هديتك جاهزة' : esc(reward || 'الخامس هدية')}</span></div>` : ''}
     <div class="lc-progress"><i style="width:${pct}%"></i></div>
-    <div class="lc-status">${done ? '★ المكافأة جاهزة للاستلام' : `فاضل ${left} ${left===1?'ختم':'أختام'} على المكافأة`}</div>
+    <div class="lc-status">${esc(statusText || (done ? '★ المكافأة جاهزة للاستلام' : `فاضل ${left} ${left===1?'ختم':'أختام'} على المكافأة`))}</div>
     ${(() => { const info = walletInfoValue(null, d); return info.value ? `<div class="lc-wallet-info"><small>${esc(info.label)}</small><strong>${esc(info.value)}</strong></div>` : ''; })()}
     <div class="lc-bottom">
       <div>${customerName ? `<div class="lc-name">${esc(customerName)}</div>` : ''}${code ? `<span class="lc-code">${esc(code)}</span>` : `<span class="lc-name">${stamps}/${stampsNeeded} أختام</span>`}</div>
@@ -749,8 +792,8 @@ function drawLogoStamp(ctx,x,y,w,h,img,filled,gift,round,autoFit=true){
 }
 async function walletStripDataUrl(user,customer){
   try{
-    const program=programOf(user,customer),d=program.design,needed=Math.max(2,Math.min(12,program.stampsNeeded||5));
-    const stamps=Math.min(customer.stamps,needed),ready=customer.stamps>=needed;
+    const program=programOf(user,customer),d=program.design;
+    const prog=stripProgress(customer,program),needed=prog.slots,stamps=prog.filled,ready=prog.ready;
     const cv=document.createElement('canvas');cv.width=1080;cv.height=360;
     const ctx=cv.getContext('2d');
     const bg=ctx.createLinearGradient(0,0,1080,360);
@@ -783,8 +826,7 @@ async function walletStripDataUrl(user,customer){
     ctx.fillStyle=d.template==='phone-blue'?'#0B3B7A':d.template==='phone-gold'?'#6B4E00':'rgba(255,253,248,.96)';
     ctx.font='800 40px Alexandria,Arial,sans-serif';
     try{ctx.letterSpacing='10px';}catch(e){}
-    const _t=cardTypeOf(program);
-    ctx.fillText(_t==='points'?'POINTS · '+progressText(customer,program):_t==='discount'?'DISCOUNT '+(program.discountPercent||10)+'%':_t==='subscription'?'VISITS · '+progressText(customer,program):(ready?'REWARD READY ★':(isPhoneTemplate(d.template)?'SCAN TO STAMP · '+stamps+'/'+needed:'SCAN TO STAMP')),540,52);
+    ctx.fillText(prog.title,540,52);
     try{ctx.letterSpacing='0px';}catch(e){}
     // stamp seals row
     const spacing=Math.min(168,940/needed),r=Math.min(66,spacing*0.40);
@@ -831,7 +873,7 @@ async function passPayload(user, customer, opts = {}) {
   const left = Math.max(0, needed - bal);
   const ready = type==='discount' ? true : type==='subscription' ? customerReady(customer,program) : bal >= needed;
   const progLabel = type==='points'?'POINTS':type==='discount'?'DISCOUNT':type==='subscription'?'VISITS':'STAMPS';
-  const progValue = progressText(customer, program);
+  const progValue = walletProgressText(customer, program);
   const rewardValue = type==='discount' ? 'خصم '+(program.discountPercent||10)+'%' : program.reward;
   const rich = !!opts.rich;
   const body = {
@@ -873,6 +915,7 @@ async function passPayload(user, customer, opts = {}) {
     backFields: [
       { label: 'كود الكارت', value: customer.code },
       { label: 'ازاي تكسب؟', value: type==='points' ? 'كل زيارة +' + (program.pointsPerVisit||10) + ' نقطة، وبعد ' + needed + ' نقطة تاخد: ' + program.reward : type==='discount' ? 'امسح الكارت مع كل زيارة وخد خصم ' + (program.discountPercent||10) + '%.' : type==='subscription' ? 'اشتراك ' + needed + ' زيارة خلال ' + (program.subDays||30) + ' يوم.' : 'اختم مع كل زيارة، وبعد ' + needed + ' أختام تاخد: ' + program.reward },
+      ...((type==='subscription' && customer.subExpiresAt) ? [{ label: 'الاشتراك لحد', value: new Date(customer.subExpiresAt).toISOString().slice(0,10) }] : []),
       ...((user.settings && user.settings.address) ? [{ label: 'عنوان المحل', value: user.settings.address }] : []),
       ...((user.settings && user.settings.phone) ? [{ label: 'تليفون المحل', value: user.settings.phone }] : []),
       { label: 'Loly Card', value: 'كارت ولاء رقمي على موبايلك، أختامك بتتحدّث لوحدها.' }
@@ -1316,10 +1359,14 @@ function bindDesigner(state, prefix, onChange) {
       if (!previewDesign.walletInfoText) previewDesign.walletInfo = 'tagline';
     }
     const typeReward = state.cardType==='discount' ? 'خصم '+(state.discountPercent||10)+'%' : state.cardType==='points' ? (state.pointsNeeded||100)+' نقطة = '+state.reward : state.cardType==='subscription' ? 'اشتراك '+(state.subVisits||10)+' زيارة' : state.reward;
+    const demoProgram = { cardType: state.cardType, stampsNeeded: needed, pointsNeeded: state.pointsNeeded,
+      discountPercent: state.discountPercent, subVisits: state.subVisits, reward: state.reward, design: previewDesign };
+    const demoGoal = programGoal(demoProgram);
+    const demoCustomer = { name: 'عميلك', code: 'K-DEMO1', stamps: Math.max(1, needed - 2),
+      points: Math.floor(demoGoal * 0.6), visitsUsed: Math.floor(demoGoal * 0.6) };
     $('#' + prefix + '-preview').innerHTML = cardHTML({
-      shop: state.shop, reward: typeReward, stampsNeeded: needed,
-      stamps: Math.max(1, needed - 2), design: previewDesign,
-      customerName: 'عميلك', code: 'K-DEMO1', qrId: prefix + '-qr'
+      ...customerCardArgs({ shop: state.shop }, demoCustomer, demoProgram),
+      reward: typeReward, qrId: prefix + '-qr'
     });
     paintQR(prefix + '-qr', 'K-DEMO1');
     if (onChange) onChange(state);
@@ -1461,7 +1508,7 @@ function dashboardView(user, db) {
 function customerCardHTML(user, c) {
   const program = programOf(user, c), needed = programGoal(program), ready = customerReady(c, program), type = cardTypeOf(program);
   return `<div class="customer-card">
-    ${cardHTML({ shop: user.shop, reward: program.reward, stampsNeeded: needed, stamps: c.stamps, design: program.design, customerName: c.name, code: c.code })}
+    ${cardHTML(customerCardArgs(user, c, program))}
     <div class="row between wrap"><span>${type==='discount' ? `<span class="badge green">خصم ${program.discountPercent||10}% شغال</span>` : type==='subscription' ? `<span class="badge ${ready?'green':''}">${progressText(c,program)}${ready?'':' · خلص'}</span>` : ready ? `<span class="badge green">${icon('gift')} المكافأة جاهزة</span>` : `<span class="badge">${progressText(c,program)}</span>`}
       <span class="badge">${esc(program.name)} · ${CARD_TYPES[type]}</span>
       ${c.walletSerial ? `<span class="badge green">${icon('wallet')} على المحفظة</span>` : '<span class="badge">لسه مش على المحفظة</span>'}</span>
@@ -1594,7 +1641,7 @@ function scanBody(db, user, body, restricted, autoAdd) {
         } catch(e){ toast(e.message); }
       }
       box.innerHTML = `<div class="scan-found"><div class="customer-card">
-        ${cardHTML({ shop: user.shop, reward: program.reward, stampsNeeded: needed, stamps: c.stamps, design: program.design, customerName: c.name, code: c.code })}
+        ${cardHTML(customerCardArgs(user, c, program))}
         <div class="row between wrap"><span><span class="badge ${ready?'green':''}">${progressText(c,program)}</span></span>
         <span class="muted small">${c.phone ? esc(c.phone) : ''}</span></div>
         <div class="customer-actions">
