@@ -355,12 +355,75 @@ function joinLink(user) {
     phone: (user.settings && user.settings.phone) || '' };
   return location.origin + location.pathname + '#/join/' + b64urlEncode(payload);
 }
+function joinBenefit(d) {
+  const reward = esc(d.reward || 'هدية');
+  if (d.cardType === 'points') return {
+    chip: 'كارت نقاط',
+    headline: 'اجمع ' + (Number(d.pointsNeeded) || 100) + ' نقطة وخد «' + reward + '»',
+    sub: 'كل زيارة +' + (Number(d.pointsPerVisit) || 10) + ' نقطة على كارتك، من غير تطبيق.',
+    hero: { kind: 'points', label: 'POINTS BALANCE', big: '0', unit: 'PTS', sub: 'الهدف ' + (Number(d.pointsNeeded) || 100) + ' نقطة' } };
+  if (d.cardType === 'discount') return {
+    chip: 'كارت خصم',
+    headline: 'خصم ' + (Number(d.discountPercent) || 10) + '% ' + esc(d.discountApplies || 'على كل الطلبات'),
+    sub: 'كارتك على موبايلك، والخصم شغال مع كل زيارة' + (Number(d.discountExpiryDays) ? ' لمدة ' + Number(d.discountExpiryDays) + ' يوم' : '') + '.',
+    hero: { kind: 'discount', label: 'MEMBER', big: (Number(d.discountPercent) || 10) + '% OFF', unit: '', sub: esc(d.discountApplies || 'على كل الطلبات') } };
+  if (d.cardType === 'subscription') return {
+    chip: 'كارت اشتراك',
+    headline: (Number(d.subVisits) || 10) + ' زيارة في اشتراك واحد',
+    sub: 'اشتراكك على موبايلك وصالح ' + (Number(d.subDays) || 30) + ' يوم، من غير تطبيق.',
+    hero: { kind: 'subscription', label: 'VISITS LEFT', big: (Number(d.subVisits) || 10) + ' / ' + (Number(d.subVisits) || 10), unit: '', sub: 'صالح ' + (Number(d.subDays) || 30) + ' يوم' } };
+  return {
+    chip: 'كارت أختام',
+    headline: 'اجمع ' + (Number(d.stampsNeeded) || 5) + ' أختام وخد «' + reward + '»',
+    sub: 'كل زيارة ' + ((Number(d.stampsPerVisit) || 1) > 1 ? Number(d.stampsPerVisit) + ' أختام' : 'ختم') + ' على كارتك، من غير تطبيق.',
+    hero: null };
+}
+function joinPreviewHTML(d, design) {
+  const b = joinBenefit(d);
+  const isPhone = isPhoneTemplate(design.template);
+  let strip;
+  if (b.hero) {
+    strip = `<div class="lc-hero lc-hero-${b.hero.kind} join-hero-strip" dir="ltr">
+      ${b.hero.kind === 'discount' ? '<span class="lc-hero-gift" aria-hidden="true">🎁</span>' : ''}
+      <div class="lc-hero-main"><small>${esc(b.hero.label)}</small>
+      <strong>${esc(b.hero.big)}${b.hero.unit ? ` <em>${esc(b.hero.unit)}</em>` : ''}</strong>
+      <span dir="rtl">${b.hero.sub}</span></div>
+      ${b.hero.kind === 'discount' ? '<span class="lc-hero-gift" aria-hidden="true">🎁</span>' : ''}
+    </div>`;
+  } else {
+    const needed = Math.min(12, Math.max(2, Number(d.stampsNeeded) || 5));
+    const cells = Array.from({ length: needed }, (_, i) =>
+      isPhone ? templateStamp(design.template, false, i === needed - 1)
+        : `<span class="lc-stamp">${i === needed - 1 ? '★' : '<i></i>'}</span>`).join('');
+    strip = `<div class="lc-stamps join-stamps ${design.template === 'phone' ? 'lc-batteries' : isPhone ? 'lc-circle-stamps' : ''}">${cells}</div>`;
+  }
+  const mark = isPhone && design.template.startsWith('phone') ? phoneBrandMark()
+    : `<span class="lc-logo-emoji">${esc((TEMPLATE_DESIGNS[design.template] || {}).icon || design.icon || '★')}</span>`;
+  return `<div class="loyal-card join-mini ${isPhone ? 'template-' + esc(design.template) : ''} bg-${esc(design.bg || 'aurora')} pattern-${esc(design.pattern)} finish-${esc(design.finish || 'glossy')}" style="--c1:${esc(design.c1)};--c2:${esc(design.c2)}">
+    <div class="lc-shine"></div><div class="lc-orb"></div>
+    <div class="join-mini-top">
+      <div class="join-mini-shop"><span class="lc-logo join-mini-logo">${mark}</span>
+        <span class="join-mini-names"><strong>${esc(d.shop)}</strong><small>${esc(design.tagline || 'اختم واكسب')}</small></span></div>
+      <span class="lc-type">${b.chip}</span>
+    </div>
+    ${strip}
+    <div class="join-mini-bottom">
+      <span class="join-mini-name" id="join-preview-name">اسمك هنا</span>
+      <span class="lc-code">K-NEW</span>
+    </div>
+  </div>`;
+}
 function joinView(payloadStr) {
   let d = null;
   try { d = b64urlDecode(payloadStr); } catch { d = null; }
   if (!d || !d.shop) {
-    return `${authTop()}<section class="owner-wrap"><div class="panel owner-panel">
-      <h3>لينك الكارت مش سليم</h3><p class="sub">امسح QR الكاونتر تاني من المحل، أو اطلب كارتك من الكاشير.</p></div></section>`;
+    return `<section class="join-page join-page-plain"><div class="join-shell">
+      <div class="join-form-card join-invalid">
+        <h2>لينك الكارت مش سليم</h2>
+        <p>امسح QR الكاونتر تاني من المحل، أو اطلب كارتك من الكاشير.</p>
+      </div>
+      <p class="join-foot">${logoMark('join-foot-mark')}<span dir="ltr">Loly Card</span></p>
+    </div></section>`;
   }
   const design = { ...defaultDesign(), c1: d.c1 || defaultDesign().c1, c2: d.c2 || defaultDesign().c2,
     preset: d.preset || 'red', icon: d.icon || '★', template: d.template || 'classic',
@@ -369,38 +432,58 @@ function joinView(payloadStr) {
     bg: (TEMPLATE_DESIGNS[d.template] || {}).bg || 'aurora',
     pattern: (TEMPLATE_DESIGNS[d.template] || {}).pattern || 'circles',
     finish: (TEMPLATE_DESIGNS[d.template] || {}).finish || 'glossy' };
-  return `${authTop()}<section class="owner-wrap">
-    <span class="eyebrow">كارت ولاء ${esc(d.shop)}</span>
-    <h2 style="margin:12px 0 6px">كارتك على موبايلك، من غير تطبيق</h2>
-    <p class="sub">${d.cardType==='points'?'اجمع '+(d.pointsNeeded||100)+' نقطة وخد «'+esc(d.reward||'هدية')+'»':d.cardType==='discount'?'كارت خصم '+(d.discountPercent||10)+'% على مشترياتك':d.cardType==='subscription'?'اشتراك '+(d.subVisits||10)+' زيارة خلال '+(d.subDays||30)+' يوم':'اجمع '+(d.stampsNeeded||5)+' أختام وخد «'+esc(d.reward||'هدية')+'»'}. اكتب اسمك ورقمك والكارت هيتصدر لك على طول تضيفه على Apple Wallet أو Google Wallet.</p>
-    <div class="join-card">${cardHTML({ ...customerCardArgs({ shop: d.shop },
-      { name: 'اسمك هنا', code: 'K-NEW', stamps: 0, points: 0, visitsUsed: 0 },
-      { cardType: d.cardType, stampsNeeded: d.stampsNeeded || 5, pointsNeeded: d.pointsNeeded,
-        discountPercent: d.discountPercent, discountApplies: d.discountApplies, discountExpiryDays: d.discountExpiryDays, subVisits: d.subVisits, subDays: d.subDays, reward: d.reward, design }),
-      qrId: 'join-qr' })}</div>
-    <div class="panel owner-panel">
-      <form id="join-form">
-        <label>اسمك<input name="name" required placeholder="مثال: أحمد محمد" autocomplete="name"></label>
-        <label>رقم موبايلك<input name="phone" required inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
-        <button class="btn full" type="submit" style="margin-top:18px">${icon('wallet')} اصدر كارتك دلوقتي</button>
-        <p class="field-hint" id="join-hint"></p>
-        <div id="join-result"></div>
-      </form>
+  const b = joinBenefit(d);
+  return `<section class="join-page" style="--jc1:${esc(design.c1)};--jc2:${esc(design.c2)}">
+    <div class="join-shell">
+      <div class="join-main">
+        <header class="join-head">
+          <span class="join-chip"><i></i>${b.chip} · ${esc(d.shop)}</span>
+          <h2>${b.headline}</h2>
+          <p>${b.sub}</p>
+        </header>
+        ${joinPreviewHTML(d, design)}
+      </div>
+      <div class="join-form-card">
+        <h3>اصدر كارتك في ثواني</h3>
+        <p class="join-form-sub">اكتب اسمك ورقمك، والكارت يبقى على محفظة موبايلك.</p>
+        <form id="join-form" novalidate>
+          <label>اسمك<input name="name" required placeholder="مثال: أحمد محمد" autocomplete="name"></label>
+          <label>رقم موبايلك<input name="phone" required inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel" dir="ltr" style="text-align:right"></label>
+          <p class="join-msg" id="join-msg" role="alert" hidden></p>
+          <button class="btn full join-submit" type="submit">${icon('wallet')} اصدر كارتك دلوقتي</button>
+          <div id="join-result"></div>
+        </form>
+        <p class="join-wallets"><span dir="ltr">Apple Wallet</span><i>·</i><span dir="ltr">Google Wallet</span><i>·</i>من غير تطبيق</p>
+      </div>
+      <p class="join-foot">${logoMark('join-foot-mark')}<span dir="ltr">Loly Card</span></p>
     </div>
-    <p class="field-hint center">الكارت بيشتغل على Apple Wallet وGoogle Wallet، والأختام بتتحدّث على موبايلك مع كل زيارة.</p>
   </section>`;
 }
 function bindJoin(payloadStr) {
-  paintQR('join-qr', location.href);
   let d = null;
   try { d = b64urlDecode(payloadStr); } catch { d = null; }
-  $('#join-form')?.addEventListener('submit', async e => {
+  const form = $('#join-form');
+  if (!form) return;
+  const nameInput = form.querySelector('input[name=name]');
+  const phoneInput = form.querySelector('input[name=phone]');
+  const msg = $('#join-msg'), result = $('#join-result');
+  const previewName = $('#join-preview-name');
+  nameInput?.addEventListener('input', () => {
+    if (previewName) previewName.textContent = nameInput.value.trim() || 'اسمك هنا';
+    nameInput.classList.remove('join-invalid-input');
+  });
+  phoneInput?.addEventListener('input', () => phoneInput.classList.remove('join-invalid-input'));
+  const showMsg = (text, ok) => {
+    msg.textContent = text; msg.hidden = !text;
+    msg.className = 'join-msg ' + (ok ? 'join-msg-ok' : 'join-msg-err');
+  };
+  form.addEventListener('submit', async e => {
     e.preventDefault(); const f = new FormData(e.target);
     const name = String(f.get('name') || '').trim(), phone = String(f.get('phone') || '').trim();
-    const hint = $('#join-hint'), result = $('#join-result');
     const digits = phone.replace(/[^0-9]/g,'');
-    if (name.length < 2) { hint.textContent = 'اكتب اسمك كامل الأول.'; return; }
-    if (digits.length < 10 || digits.length > 15) { hint.textContent = 'رقم الموبايل مش سليم، راجعه وحاول تاني.'; return; }
+    if (name.length < 2) { showMsg('اكتب اسمك كامل الأول.'); nameInput.classList.add('join-invalid-input'); nameInput.focus(); return; }
+    if (digits.length < 10 || digits.length > 15) { showMsg('رقم الموبايل مش سليم، راجعه وحاول تاني.'); phoneInput.classList.add('join-invalid-input'); phoneInput.focus(); return; }
+    showMsg('');
     const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'بنصدر كارتك…';
     try {
       const db = load();
@@ -419,10 +502,12 @@ function bindJoin(payloadStr) {
         }
         if (!walletKey()) throw new Error('اتسجلت عند المحل، بس ربط المحفظة مش شغال على الجهاز ده. المحل يبعتلك لينك الكارت من لوحته.');
         const issued = await issueWalletPass(db, shopUser, c);
-        hint.textContent = 'كارتك جاهز ✅ دوس زرار محفظتك وضيفه على موبايلك.';
-        result.innerHTML = '<div class="row wrap" style="margin-top:14px"><a class="btn" href="'+esc(issued.shareUrl)+'" target="_blank" rel="noopener">ضيف على Apple Wallet</a>'
-          + (issued.googleSaveUrl ? '<a class="btn dark" href="'+esc(issued.googleSaveUrl)+'" target="_blank" rel="noopener">ضيف على Google Wallet</a>' : '')
-          + '</div><p class="field-hint">كود كارتك: <strong dir="ltr">'+esc(c.code)+'</strong></p>';
+        showMsg('كارتك جاهز ✅ دوس زرار محفظتك وضيفه على موبايلك.', true);
+        result.innerHTML = '<div class="join-success">'
+          + '<a class="btn full join-wallet-btn join-apple" href="'+esc(issued.shareUrl)+'" target="_blank" rel="noopener">ضيف على Apple Wallet</a>'
+          + (issued.googleSaveUrl ? '<a class="btn full join-wallet-btn join-google" href="'+esc(issued.googleSaveUrl)+'" target="_blank" rel="noopener">ضيف على Google Wallet</a>' : '')
+          + '<p class="join-code">كود كارتك: <strong dir="ltr">'+esc(c.code)+'</strong></p></div>';
+        result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         return;
       }
       // No central server yet: the shop account + WalletWallet key live on the
@@ -433,16 +518,15 @@ function bindJoin(payloadStr) {
       const pending = JSON.parse(localStorage.getItem('loly-join-pending')||'[]');
       pending.unshift({shop:d?.shop||'',name,phone,at:Date.now()});
       localStorage.setItem('loly-join-pending', JSON.stringify(pending.slice(0,20)));
-      const msg = 'أهلًا ' + (d ? d.shop : '') + '، أنا ' + name + ' (' + phone + ') وعايز كارت ولاء Loly Card بتاع المحل.';
-      const link = d ? waLink(d.phone, msg) : '';
-      if (link) { window.open(link, '_blank'); hint.textContent = 'طلبك اتسجل وفتحنا واتساب المحل، ابعت الرسالة وهيوصلك لينك تضيف بيه الكارت على محفظتك على طول.'; }
-      else { hint.textContent = 'طلبك اتسجل على موبايلك. المحل لسه مظبطش رقم واتساب، انسخ الرسالة دي وابعتهاله: ' + msg;
-        if (navigator.clipboard) navigator.clipboard.writeText(msg).catch(()=>{}); }
-    } catch (err) { hint.textContent = err.message; }
-    finally { btn.disabled = false; btn.textContent = 'اصدر كارتك دلوقتي'; }
+      const waMsg = 'أهلًا ' + (d ? d.shop : '') + '، أنا ' + name + ' (' + phone + ') وعايز كارت ولاء Loly Card بتاع المحل.';
+      const link = d ? waLink(d.phone, waMsg) : '';
+      if (link) { window.open(link, '_blank'); showMsg('طلبك اتسجل وفتحنا واتساب المحل، ابعت الرسالة وهيوصلك لينك تضيف بيه الكارت على محفظتك على طول.', true); }
+      else { showMsg('طلبك اتسجل على موبايلك. المحل لسه مظبطش رقم واتساب، انسخ الرسالة دي وابعتهاله: ' + waMsg, true);
+        if (navigator.clipboard) navigator.clipboard.writeText(waMsg).catch(()=>{}); }
+    } catch (err) { showMsg(err.message); }
+    finally { btn.disabled = false; btn.innerHTML = icon('wallet') + ' اصدر كارتك دلوقتي'; }
   });
 }
-
 function load() {
   let db;
   try { db = JSON.parse(localStorage.getItem(DB_KEY)) || seed(); } catch { db = seed(); }
