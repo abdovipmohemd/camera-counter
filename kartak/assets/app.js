@@ -835,6 +835,7 @@ function walletError(status, body) {
   if (status === 400) return 'الخدمة رفضت بيانات الكارت (400)' + (serverMsg ? ': ' + serverMsg : '') + '. جرّب تاني، ولو اتكررت ابعت سكرين شوت بالرسالة دي.';
   if (status === 403) return 'الخدمة رفضت الطلب (403)' + (serverMsg ? ': ' + serverMsg : '') + '. ممكن الخطة الحالية وصلت لحدها أو الميزة محتاجة خطة أعلى (Pro).';
   if (status === 404) return 'الكارت ده مش موجود عند خدمة المحفظة (404). غالبًا اتصدر بمفتاح تاني أو اتلغى؛ اصدر كارت محفظة جديد للعميل.';
+  if (status === 413) return 'بيانات الكارت أكبر من حد الخدمة (413)' + (serverMsg ? ': ' + serverMsg : '') + '. صورة الشريط أو اللوجو كبيرة زيادة.';
   if (status === 429) return 'وصلت لحد الاستخدام (429)' + (body && body.resetDate ? '، وبيتجدد يوم ' + body.resetDate : '') + '. استنى وحاول تاني.';
   if (status >= 500) return 'خدمة المحفظة فيها عطل مؤقت (' + status + '). حاول بعد دقايق.';
   return 'الخدمة ردت بخطأ (' + status + ')' + (serverMsg ? ': ' + serverMsg : '') + '.';
@@ -851,7 +852,12 @@ async function walletFetch(path, options = {}) {
   }
   let body = null;
   try { body = await res.json(); } catch { /* رد غير JSON */ }
-  if (!res.ok) throw new Error(walletError(res.status, body));
+  if (!res.ok) {
+    const err = new Error(walletError(res.status, body));
+    err.status = res.status;
+    err.serverMsg = (body && (body.error || body.message)) || '';
+    throw err;
+  }
   return body;
 }
 async function testWalletKey(key) {
@@ -1465,6 +1471,7 @@ async function passPayload(user, customer, opts = {}) {
       ...((type==='cars' && customer.carExpiresAt) ? [{ label: 'الضمان لحد', value: new Date(customer.carExpiresAt).toISOString().slice(0,10) }] : []),
       ...((user.settings && user.settings.address) ? [{ label: 'عنوان المحل', value: user.settings.address }] : []),
       ...((user.settings && user.settings.phone) ? [{ label: 'تليفون المحل', value: user.settings.phone }] : []),
+      ...(opts.designRevision ? [{ label: 'تحديث الشكل', value: String(opts.designRevision).slice(0, 64) }] : []),
       { label: 'Loly Card', value: 'كارت ولاء رقمي على موبايلك، أختامك بتتحدّث لوحدها.' }
     ],
     sharingProhibited: true
@@ -1478,9 +1485,13 @@ async function passPayload(user, customer, opts = {}) {
     // Pro/trial branding: exact shop color, gold-seal strip artwork, Loly logo.
     if (/^#[0-9a-fA-F]{6}$/.test(d.c1 || '')) body.color = d.c1;
     const strip = await walletStripDataUrl(user, customer);
-    if (strip) body.stripURL = strip;
+    /* ما تبعتش كارت غني من غير شريط بصمت: PUT بيستبدل الجسم كله،
+       فغياب stripURL بيمسح الشريط من الكارت بدل ما يحدّثه. */
+    if (!strip) throw new Error('صورة شريط الكارت ما اتولدتش على الجهاز ده، فالتحديث وقف قبل ما يبوّظ شكل الكارت. جرّب من متصفح تاني أو قلّل حجم اللوجو.');
+    body.stripURL = strip;
     const logo = (d.logo && /^data:image\//.test(d.logo)) ? ((d.logoAutoFit!==false ? await fittedWalletLogoDataUrl(d.logo) : d.logo) || walletLogoDataUrl()) : walletLogoDataUrl();
-    if (logo) { body.logoURL = logo; body.iconURL = walletLogoDataUrl() || logo; }
+    if (!logo) throw new Error('لوجو الكارت ما اتولدش على الجهاز ده، فالتحديث وقف قبل ما يمسح اللوجو من الكارت.');
+    body.logoURL = logo; body.iconURL = walletLogoDataUrl() || logo;
     const locations = shopLocations(user);
     if (locations.length) {
       body.locations = locations.map(({ branch, loc }) => {
@@ -1493,22 +1504,33 @@ async function passPayload(user, customer, opts = {}) {
   return body;
 }
 function isProRejection(e) {
-  return /403|pro|upgrade|plan|trial|feature|branding|strip|logo|color|location/i.test(String(e && e.message || ''));
+  /* رفض Pro الحقيقي بس: 403 من الخدمة بيقول إن الميزة/الخطة مقفولة.
+     أي خطأ تاني فيه كلمة strip/logo (حجم صورة 400/413 مثلًا) مش رفض
+     خطة، وممنوع يفعّل الرجوع الصامت لنسخة من غير شريط ولا يسمّم
+     علم loly-wallet-rich على طول. */
+  const msg = String((e && (e.serverMsg || e.message)) || '');
+  return !!(e && e.status === 403 && /pro|upgrade|plan|trial|feature|branding|pass manager|requires/i.test(msg));
 }
 async function walletWrite(path, method, user, customer, opts = {}) {
-  // Try the rich branded card first (works on trial/Pro). If the plan refuses
-  // the branding fields, remember that and re-issue the strong standard version —
-  // the customer still gets a card, never a dead error.
+  const requireRich = !!opts.requireRich;
   const richOff = localStorage.getItem('loly-wallet-rich') === 'off';
-  if (!richOff) {
+  /* تحديث الشكل (requireRich) بيجرّب الغني دايمًا حتى لو العلم مقفول،
+     وممنوع يرجع لنسخة قياسية من غير شريط ويقول نجح: PUT بيستبدل
+     الجسم كله، فالنسخة القياسية بتمسح الشريط واللوجو واللون والموقع.
+     لو الخدمة رفضت الغني، الخطأ يطلع للمستخدم بنصه. */
+  if (requireRich || !richOff) {
     try {
-      return await walletFetch(path, { method, body: JSON.stringify(await passPayload(user, customer, { ...opts, rich: true })) });
+      const res = await walletFetch(path, { method, body: JSON.stringify(await passPayload(user, customer, { ...opts, rich: true })) });
+      localStorage.removeItem('loly-wallet-rich');
+      return { ...(res || {}), rich: true };
     } catch (e) {
       if (!isProRejection(e)) throw e;
       localStorage.setItem('loly-wallet-rich', 'off');
+      if (requireRich) throw new Error('الخدمة رفضت تحديث الشكل الغني (الشريط واللوجو واللون مميزات Pro/تجربة): ' + (e.serverMsg || e.message) + ' — ما بعتش نسخة من غير شريط عشان ما أمسحش شكل الكارت. فعّل Pro أو جدّد التجربة من WalletWallet وبعدين حدّث تاني.');
     }
   }
-  return walletFetch(path, { method, body: JSON.stringify(await passPayload(user, customer, opts)) });
+  const res = await walletFetch(path, { method, body: JSON.stringify(await passPayload(user, customer, opts)) });
+  return { ...(res || {}), rich: false };
 }
 async function sendWalletMessage(db, user, customer, text) {
   if (!customer.walletSerial) throw new Error('العميل ده لسه معندوش كارت محفظة صادر. اصدره من «كارت المحفظة» عند العميل الأول.');
@@ -1555,30 +1577,61 @@ async function sendWalletMessage(db, user, customer, text) {
   save(db);
   return { msg, notifiedDevices: (res && typeof res.notifiedDevices === 'number') ? res.notifiedDevices : null };
 }
-async function syncWalletPassList(db, user, list, onProgress) {
-  let ok = 0, done = 0; const fails = [];
+async function verifyDesignPass(customer, opts = {}) {
+  /* تحقق من عند الخدمة نفسها: الجسم المخزن لازم يكون فيه stripURL
+     ومراجعة الشكل اللي بعتّناها. لو قراءة الجسم مقفولة على الخطة
+     (403) بنقول غير متحقق بدل ما ندّعي نجاح كامل. */
+  try {
+    const stored = await walletFetch('/api/passes/' + encodeURIComponent(customer.walletSerial) + '/body');
+    const body = stored && stored.body && typeof stored.body === 'object' ? stored.body : null;
+    if (!body) return { verified: false, note: 'الخدمة ما رجعتش جسم الكارت للتحقق' };
+    if (!body.stripURL) throw new Error('التحقق من الخدمة: جسم الكارت المخزن مفيهوش stripURL، يعني الشريط الجديد ما اتحفظش عند الخدمة.');
+    if (opts.designRevision && !(body.backFields || []).some(f => f.label === 'تحديث الشكل' && f.value === String(opts.designRevision).slice(0, 64))) {
+      throw new Error('التحقق من الخدمة: مراجعة الشكل الجديدة مش موجودة في جسم الكارت المخزن، فالتحديث ما وصلش للخدمة زي ما اتبعت.');
+    }
+    return { verified: true, note: '' };
+  } catch (e) {
+    if (e && e.status === 403) return { verified: false, note: 'قراءة جسم الكارت للتحقق مقفولة على الخطة الحالية (403)' };
+    throw e;
+  }
+}
+async function syncWalletPassList(db, user, list, onProgress, opts = {}) {
+  let ok = 0, done = 0; const fails = []; const details = [];
   // 5 at a time stays well under WalletWallet's 60 writes/minute.
   for (let i = 0; i < list.length; i += 5) {
     await Promise.all(list.slice(i, i + 5).map(async c => {
-      try { await issueWalletPass(db, user, c); ok++; }
-      catch (e) { fails.push(c.name + ': ' + e.message); }
+      try {
+        const r = await issueWalletPass(db, user, c, opts);
+        if (r && r.unchanged && (opts.requireRich || opts.designRevision)) {
+          /* unchanged:true = الخدمة ما بعتتش push أصلًا، فده مش نجاح
+             تحديث شكل مهما كانت الرسالة العامة بتقول. */
+          throw new Error('الخدمة ردت unchanged:true يعني الجسم مطابق للمخزن ومفيش push اتبعت للموبايل، فالشكل ما اتحدّثش على الجهاز.');
+        }
+        const verify = opts.requireRich ? await verifyDesignPass(c, opts) : { verified: false, note: '' };
+        ok++;
+        details.push({ name: c.name, ok: true, unchanged: !!(r && r.unchanged), rich: !!(r && r.rich),
+          verified: verify.verified, verifyNote: verify.note,
+          notifiedDevices: (r && typeof r.notifiedDevices === 'number') ? r.notifiedDevices : null });
+      }
+      catch (e) { fails.push(c.name + ': ' + e.message); details.push({ name: c.name, ok: false, error: e.message }); }
       done++; if (onProgress) onProgress(done, list.length, ok, fails.length);
     }));
   }
-  return { total: list.length, ok, fails };
+  return { total: list.length, ok, fails, details };
 }
 async function syncAllWalletPasses(db, user) {
-  return syncWalletPassList(db, user, db.customers.filter(c => c.owner === user.username && c.walletSerial));
+  return syncWalletPassList(db, user, db.customers.filter(c => c.owner === user.username && c.walletSerial),
+    null, { requireRich: true, designRevision: new Date().toLocaleString('ar-EG') });
 }
-async function issueWalletPass(db, user, customer) {
+async function issueWalletPass(db, user, customer, opts = {}) {
   if (!walletKey()) throw new Error('لسه مفيش مفتاح مربوط. روح تبويب «ربط المحفظة» والصق مفتاح WalletWallet الأول.');
   if (!keyFormatOk(walletKey())) throw new Error('المفتاح المحفوظ شكله غلط. امسحه من تبويب «ربط المحفظة» والصق الصح.');
   let result;
   if (customer.walletSerial) {
-    result = await walletWrite('/api/passes/' + encodeURIComponent(customer.walletSerial), 'PUT', user, customer);
+    result = await walletWrite('/api/passes/' + encodeURIComponent(customer.walletSerial), 'PUT', user, customer, opts);
     result = { serialNumber: customer.walletSerial, shareUrl: customer.walletShareUrl, googleSaveUrl: customer.walletGoogleUrl, ...(result || {}) };
   } else {
-    result = await walletWrite('/api/passes', 'POST', user, customer);
+    result = await walletWrite('/api/passes', 'POST', user, customer, opts);
   }
   if (!result || (!result.shareUrl && !customer.walletSerial)) throw new Error('الخدمة ردت من غير لينك كارت. حاول تاني، ولو اتكررت جرّب مفتاح جديد من اللوحة.');
   if (!customer.walletSerial) { customer.notifSeeded = true; customer.notifV2 = true; }
@@ -2798,6 +2851,7 @@ function renderDashBody(db, user) {
       <button class="btn small dark" id="program-add">${icon('plus')} برنامج جديد</button></div>
       <button class="btn full dark" id="sync-design-wallet-top" style="margin-top:14px">${icon('refresh')} تحديث شكل الكارت على المحفظة — ${esc(programLabel(program))}</button>
       <p class="field-hint">لو كارت المحفظة عند العميل لسه بالشكل القديم، اختار برنامجه من فوق ودوس الزرار ده، الشكل الجديد هيوصله من غير ما يستنى زيارة جاية.</p>
+      <p class="field-hint" id="sync-design-status-top" aria-live="polite"></p>
       <p class="field-hint" id="program-status"></p></div><div id="designer-slot"></div>`;
     $$('[data-program-select]').forEach(b => b.onclick = () => {
       user.activeProgramId = b.dataset.programSelect; syncLegacyProgram(user); save(db); render();
@@ -2823,41 +2877,52 @@ function renderDashBody(db, user) {
     $('#dash-actions').innerHTML = `<button class="btn full" id="save-design">${icon('save')} حفظ تصميم «${esc(program.name)}»</button>
       <button class="btn full dark" id="sync-design-wallet" style="margin-top:10px">${icon('refresh')} تحديث كروت المحفظة بالشكل الجديد (${programWalletCustomers().length} كارت)</button>
       <p class="field-hint center" id="sync-design-status">الحفظ بيطبّق الشكل الجديد على عملاء البرنامج ده. زرار التحديث بيبعته فورًا لكروت المحفظة الموجودة من غير ما يستنى الختم الجاي، ومن غير تغيير عدد الأختام.</p>`;
-    const syncTop = $('#sync-design-wallet-top');
-    if (syncTop) syncTop.onclick = () => { const b = $('#sync-design-wallet'); if (b) { b.scrollIntoView({behavior:'smooth',block:'center'}); b.click(); } };
-    const designDirty = () => state.shop.trim() !== user.shop || state.reward.trim() !== program.reward || state.stampsNeeded !== program.stampsNeeded || state.cardType !== cardTypeOf(program) || state.pointsPerVisit !== program.pointsPerVisit || state.pointsNeeded !== program.pointsNeeded || state.discountPercent !== program.discountPercent || state.discountApplies !== program.discountApplies || state.discountExpiryDays !== program.discountExpiryDays || (state.discountMaxUses||0) !== (program.discountMaxUses||0) || state.subVisits !== program.subVisits || state.subDays !== program.subDays || state.carServices !== (program.carServices||6) || state.carWarrantyDays !== (program.carWarrantyDays||365) || (state.carRemindDays ?? 30) !== (program.carRemindDays ?? 30) || String(state.carReward||'') !== String(program.carReward||'') || state.stampsPerVisit !== (program.stampsPerVisit||1) || JSON.stringify(state.design) !== JSON.stringify(program.design);
-    const saveDesign = () => {
-      user.shop = state.shop.trim() || user.shop;
-      program.reward = state.reward.trim() || program.reward;
-      program.stampsNeeded = state.stampsNeeded;
-      program.cardType = state.cardType || 'stamps';
-      program.stampsPerVisit = state.stampsPerVisit||1; program.pointsPerVisit = state.pointsPerVisit; program.pointsNeeded = state.pointsNeeded;
-      program.discountPercent = state.discountPercent; program.discountApplies = String(state.discountApplies||'على كل الطلبات').slice(0,64); program.discountExpiryDays = state.discountExpiryDays||0; program.discountMaxUses = Math.max(0, Math.round(Number(state.discountMaxUses)||0)); program.subVisits = state.subVisits; program.subDays = state.subDays; program.carServices = state.carServices||6; program.carWarrantyDays = state.carWarrantyDays||365; program.carRemindDays = state.carRemindDays ?? 30; program.carReward = String(state.carReward||'').trim().slice(0,64);
-      program.design = { ...state.design };
-      syncLegacyProgram(user);
-      save(db);
+    const setSyncStatus = text => {
+      const a = $('#sync-design-status'), b = $('#sync-design-status-top');
+      if (a) a.textContent = text;
+      if (b) b.textContent = text;
     };
-    $('#save-design').onclick = () => { saveDesign(); toast('اتحفظ تصميم البرنامج'); render(); };
-    $('#sync-design-wallet').onclick = async () => {
-      const btn = $('#sync-design-wallet'), saveBtn = $('#save-design'), st = $('#sync-design-status');
-      const list = programWalletCustomers();
-      if (!walletKey()) { st.textContent = 'لسه مفيش مفتاح WalletWallet مربوط على الجهاز ده. اربطه من تبويب «ربط المحفظة» الأول، وبعدها التحديث هيشتغل.'; return; }
-      if (!list.length) { st.textContent = 'مفيش كروت محفظة صادرة لعملاء البرنامج ده لسه. اصدر كارت من تبويب العملاء الأول.'; return; }
+    const runDesignSync = async () => {
+      const btn = $('#sync-design-wallet'), topBtn = $('#sync-design-wallet-top'), saveBtn = $('#save-design');
+      const allProgram = programCustomers(db, user, program.id);
+      const list = allProgram.filter(c => c.walletSerial);
+      const noSerial = allProgram.filter(c => !c.walletSerial);
+      const otherWallet = db.customers.filter(c => c.owner === user.username && c.walletSerial && c.programId !== program.id).length;
+      if (!walletKey()) { setSyncStatus('لسه مفيش مفتاح WalletWallet مربوط على الجهاز ده. اربطه من تبويب «ربط المحفظة» الأول، وبعدها التحديث هيشتغل.'); return; }
+      if (!list.length) {
+        setSyncStatus('مفيش كروت محفظة صادرة لعملاء «' + program.name + '» على الجهاز ده'
+          + (noSerial.length ? ' (في ' + noSerial.length + ' عميل في البرنامج من غير كارت محفظة صادر: ' + noSerial.map(c => c.name).join('، ') + ')' : '')
+          + (otherWallet ? '. في ' + otherWallet + ' كارت محفظة في برامج تانية — اختار برنامج الكارت الصح من فوق الأول.' : '. اصدر كارت من تبويب العملاء الأول.'));
+        return;
+      }
       const dirty = designDirty();
       if (!confirm(`${dirty ? 'في تغييرات تصميم لسه ما اتحفظتش، هتتحفظ الأول. ' : ''}تحدّث شكل ${list.length} كارت محفظة لعملاء «${program.name}» دلوقتي؟ عدد الأختام مش هيتغير.`)) return;
       if (dirty) saveDesign();
-      btn.disabled = true; saveBtn.disabled = true;
-      st.textContent = `بنحدّث كروت المحفظة بالشكل الجديد… 0 من ${list.length}`;
-      const r = await syncWalletPassList(db, user, list, (done, total, ok, failed) => {
-        st.textContent = `بنحدّث كروت المحفظة بالشكل الجديد… ${done} من ${total} (نجح ${ok}${failed ? ' · فشل ' + failed : ''})`;
-      });
-      btn.disabled = false; saveBtn.disabled = false;
-      st.textContent = r.fails.length
-        ? `خلص التحديث: نجح ${r.ok} من ${r.total} كارت، وفشل ${r.fails.length}. ${r.fails.slice(0, 3).join(' · ')}`
-        : `اتحدّث ${r.ok} من ${r.total} كارت محفظة بالشكل الجديد ✅ وصول الشكل لموبايل كل عميل بيختلف حسب جهازه واتصاله.`;
-      logEvent(db, user.username, 'design', `تحديث شكل كروت المحفظة لبرنامج ${program.name}: نجح ${r.ok} من ${r.total}`);
-      save(db);
+      btn.disabled = true; if (topBtn) topBtn.disabled = true; saveBtn.disabled = true;
+      try {
+        setSyncStatus(`بنحدّث كروت المحفظة بالشكل الجديد… 0 من ${list.length}`);
+        const r = await syncWalletPassList(db, user, list, (done, total, ok, failed) => {
+          setSyncStatus(`بنحدّث كروت المحفظة بالشكل الجديد… ${done} من ${total} (نجح ${ok}${failed ? ' · فشل ' + failed : ''})`);
+        }, { requireRich: true, designRevision: new Date().toLocaleString('ar-EG') });
+        const lines = (r.details || []).map(d => d.ok
+          ? '✅ ' + d.name + ': الخدمة قبلت الشكل الجديد وبعتت push' + (d.notifiedDevices === null ? '' : ' لـ ' + d.notifiedDevices + ' جهاز Apple مسجل') + (d.notifiedDevices === 0 ? ' — صفر جهاز Apple مسجل، يعني الكارت مش متثبت على آيفون أو اتمسح منه' : '') + (d.verified ? '، واتحققنا من جسم الكارت عند الخدمة وفيه الشريط الجديد' : d.verifyNote ? '، بس ' + d.verifyNote : '')
+          : '❌ ' + d.name + ': ' + d.error);
+        setSyncStatus((r.fails.length
+          ? `خلص التحديث: نجح ${r.ok} من ${r.total} كارت، وفشل ${r.fails.length}. `
+          : `اتحدّث ${r.ok} من ${r.total} كارت محفظة بالشكل الجديد. `) + lines.join(' · ')
+          + (noSerial.length ? ' · عملاء البرنامج من غير كارت محفظة ما اتحدّثوش: ' + noSerial.map(c => c.name).join('، ') : ''));
+        logEvent(db, user.username, 'design', `تحديث شكل كروت المحفظة لبرنامج ${program.name}: نجح ${r.ok} من ${r.total}`);
+        save(db);
+      } catch (e) {
+        setSyncStatus('تحديث الشكل وقف: ' + e.message);
+      } finally {
+        btn.disabled = false; if (topBtn) topBtn.disabled = false; saveBtn.disabled = false;
+      }
     };
+    const syncTop = $('#sync-design-wallet-top');
+    if (syncTop) syncTop.onclick = runDesignSync;
+    $('#save-design').onclick = () => { saveDesign(); toast('اتحفظ تصميم البرنامج'); render(); };
+    $('#sync-design-wallet').onclick = runDesignSync;
     return;
   }
 
@@ -3354,8 +3419,10 @@ function renderDashBody(db, user) {
     const syncAllBtn = $('#wallet-sync-all');
     if (syncAllBtn) syncAllBtn.onclick = async () => {
       const st = $('#wallet-sync-status'); st.textContent = 'بنحدّث كل كروت المحفظة بالتصميم والموقع الحالي…';
-      const r = await syncAllWalletPasses(db, user);
-      st.textContent = r.total ? `اتحدّث ${r.ok} من ${r.total} كارت.` + (r.fails.length ? ' ' + r.fails.join(' · ') : '') : 'مفيش كروت محفظة صادرة لسه.';
+      try {
+        const r = await syncAllWalletPasses(db, user);
+        st.textContent = r.total ? `اتحدّث ${r.ok} من ${r.total} كارت. ` + (r.details || []).map(d => d.ok ? '✅ ' + d.name : '❌ ' + d.name + ': ' + d.error).join(' · ') : 'مفيش كروت محفظة صادرة لسه.';
+      } catch (e) { st.textContent = 'التحديث وقف: ' + e.message; }
     };
     const unlink = $('#wallet-unlink');
     if (unlink) unlink.onclick = () => { localStorage.removeItem(walletStorageKey()); localStorage.removeItem(WALLET_KEY); toast('اتفك الربط من الجهاز ده.'); renderDashBody(db, user); };
