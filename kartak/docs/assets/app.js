@@ -86,6 +86,15 @@ function programCustomers(db, user, programId) {
 function activeProgram(user) { return programOf(user, null); }
 const CARD_TYPES = { stamps:'كارت أختام', points:'كارت نقاط', discount:'كارت خصم', subscription:'كارت اشتراك', cars:'كارت سيارات' };
 function cardTypeOf(program){ return CARD_TYPES[program?.cardType] ? program.cardType : 'stamps'; }
+function programDescriptor(program){ const t=cardTypeOf(program);
+  if(t==='cars') return 'صيانة وضمان · '+(program.carServices||6)+' مرات';
+  if(t==='discount') return 'خصم '+(Number(program.discountPercent)||10)+'%';
+  if(t==='points') return (program.pointsNeeded||100)+' نقطة = '+(program.reward||'هدية');
+  if(t==='subscription') return (program.subVisits||10)+' زيارة';
+  return (program.stampsNeeded||5)+' أختام = '+(program.reward||'هدية'); }
+function programLabel(program){ const name=String(program?.name||'برنامج').trim();
+  const type=CARD_TYPES[cardTypeOf(program)];
+  return (name.includes(type) ? name : name+' — '+type)+' · '+programDescriptor(program); }
 function programGoal(program){ const t=cardTypeOf(program);
   if(t==='points') return Math.max(10, Number(program.pointsNeeded)||100);
   if(t==='subscription') return Math.max(1, Number(program.subVisits)||10);
@@ -1430,7 +1439,13 @@ async function passPayload(user, customer, opts = {}) {
       { label: 'العميل', value: customer.name },
       { label: 'الحالة', value: type==='discount' ? 'الخصم شغال مع كل زيارة' : type==='subscription' ? (ready ? 'الاشتراك شغال' : 'الاشتراك خلص، جدّده من المحل') : type==='cars' ? (ready ? 'الضمان شغال · فاضل ' + left + ' صيانة' : 'خلصت الصيانات أو الضمان، جدّده من المحل') : ready ? '🎁 المكافأة جاهزة' : 'فاضل ' + left + (type==='points' ? ' نقطة' : ' أختام') }
     ],
-    headerFields: [{ label: type==='stamps'?'REWARD CARD':CARD_TYPES[type], value: type==='discount' ? (program.discountPercent||10)+'%' : type==='cars' ? (customer.carPlate || progValue) : progValue }],
+    headerFields: [{ label: type==='stamps'?'REWARD CARD':CARD_TYPES[type],
+      value: type==='discount' ? (program.discountPercent||10)+'%'
+        : type==='cars' ? ((customer.carPlate ? customer.carPlate+' · ' : '')+progValue) : progValue,
+      /* السيارات: الهيدر هو حقل العدد اللي بيتغير مع كل صيانة، ولازم
+         changeMessage عليه عشان Apple تولّد بانر؛ من غيره (v36) تحديث
+         الرصيد كان بيعدي بصمت وبيعتمد على حقل الإشعار بس. */
+      ...(type==='cars' ? { changeMessage: '⭐ اتسجلت صيانة في '+user.shop+'، فاضل %@' } : {}) }],
     backFields: [
       { label: 'كود الكارت', value: customer.code },
       { label: 'ازاي تكسب؟', value: type==='points' ? 'كل زيارة +' + (program.pointsPerVisit||10) + ' نقطة، وبعد ' + needed + ' نقطة تاخد: ' + program.reward : type==='discount' ? 'امسح الكارت مع كل زيارة وخد خصم ' + (program.discountPercent||10) + '% ' + (program.discountApplies||'على كل الطلبات') + '.' : type==='subscription' ? 'اشتراك ' + needed + ' زيارة خلال ' + (program.subDays||30) + ' يوم.' : type==='cars' ? 'كارت سيارات: ' + needed + ' مرات صيانة مشمولة وضمان ' + (program.carWarrantyDays||365) + ' يوم. امسح الكارت مع كل صيانة.' + (rewardValue ? ' مكافأتك: ' + rewardValue + '.' : '') : 'اختم مع كل زيارة، وبعد ' + needed + ' أختام تاخد: ' + program.reward },
@@ -1501,7 +1516,7 @@ async function sendWalletMessage(db, user, customer, text) {
     const storedBody = stored && stored.body && typeof stored.body === 'object' ? stored.body : null;
     if (storedBody) {
       if (storedBody.notification === msg || customer.lastNotification === msg) {
-        msg = msg + ' · ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+        msg = msg + ' · ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       }
       res = await walletFetch(path, { method: 'PUT', body: JSON.stringify({ ...storedBody, notification: msg.slice(0, 256) }) });
     }
@@ -1510,8 +1525,18 @@ async function sendWalletMessage(db, user, customer, text) {
     res = null; // fall through to the generated-payload path below
   }
   if (!res) {
-    if (customer.lastNotification === msg) msg = msg + ' · ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-    res = await walletWrite(path, 'PUT', user, customer, { notification: msg });
+    /* ما تبعتش payload متولد من جديد + إشعار في PUT واحدة: أي اختلاف
+       في الشريط/التصميم مع الإشعار في نفس الطلب ممكن يكتم البانر.
+       حدّث الكارت الأول من غير إشعار، وبعدين اقرأ الجسم المخزن وابعت
+       تغيير حقل الإشعار لوحده بس. */
+    await issueWalletPass(db, user, customer);
+    const stored2 = await walletFetch(path + '/body');
+    const storedBody2 = stored2 && stored2.body && typeof stored2.body === 'object' ? stored2.body : null;
+    if (!storedBody2) throw new Error('الكارت اتحدّث، بس خدمة المحفظة ما رجعتش جسم الكارت عشان نبعت الإشعار لوحده. حاول تاني بعد دقيقة.');
+    if (storedBody2.notification === msg || customer.lastNotification === msg) {
+      msg = msg + ' · ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    res = await walletFetch(path, { method: 'PUT', body: JSON.stringify({ ...storedBody2, notification: msg.slice(0, 256) }) });
   }
   if (res && res.unchanged) throw new Error('الخدمة ردت إن مفيش تغيير على الكارت، فالإشعار ماطلعش. غيّر نص الرسالة وحاول تاني.');
   customer.lastNotification = msg; customer.notifV2 = true; customer.notifSeeded = true;
@@ -1544,7 +1569,7 @@ async function issueWalletPass(db, user, customer) {
   } else {
     result = await walletWrite('/api/passes', 'POST', user, customer);
   }
-  if (!result || !result.shareUrl) throw new Error('الخدمة ردت من غير لينك كارت. حاول تاني، ولو اتكررت جرّب مفتاح جديد من اللوحة.');
+  if (!result || (!result.shareUrl && !customer.walletSerial)) throw new Error('الخدمة ردت من غير لينك كارت. حاول تاني، ولو اتكررت جرّب مفتاح جديد من اللوحة.');
   if (!customer.walletSerial) { customer.notifSeeded = true; customer.notifV2 = true; }
   customer.walletSerial = result.serialNumber || customer.walletSerial || '';
   customer.walletShareUrl = result.shareUrl;
@@ -2315,7 +2340,7 @@ function bindCustomerActions(db, user, refresh) {
     save(db);
     toast(`اتعدّل رصيد ${c.name}: ${progressText(c, program)}`);
     if (refresh) refresh();
-    await syncWalletPass(db, user, c);
+    await syncWalletPass(db, user, c, '⭐ اتحدّث كارتك في '+user.shop+': '+progressText(c, program));
   };
   const balanceOf = c => { const t = cardTypeOf(programOf(user,c));
     return t==='points'?(c.points||0):t==='subscription'?(c.visitsUsed||0):t==='cars'?(c.servicesUsed||0):t==='discount'?discountUsesUsed(c):c.stamps; };
@@ -2620,9 +2645,11 @@ function renderDashBody(db, user) {
         <form id="customer-form" class="inline-form">
           <input name="name" required placeholder="اسم العميل">
           <input name="phone" placeholder="رقم الموبايل (اختياري)" inputmode="tel">
-          <select name="program" aria-label="برنامج الولاء">${user.programs.map(pr => `<option value="${esc(pr.id)}" ${pr.id===user.activeProgramId?'selected':''}>${esc(pr.name)} — ${esc(pr.reward)}</option>`).join('')}</select>
+          <select name="program" id="customer-program" aria-label="برنامج الولاء">${user.programs.map(pr => `<option value="${esc(pr.id)}" data-card-type="${cardTypeOf(pr)}" ${pr.id===user.activeProgramId?'selected':''}>${esc(programLabel(pr))}</option>`).join('')}</select>
+          <span id="customer-car-fields" class="car-fields">
           <input name="carModel" maxlength="48" placeholder="نوع العربية والموديل (لكارت سيارات)">
           <input name="carPlate" maxlength="24" placeholder="رقم اللوحة/الشاسيه (اختياري)">
+          </span>
           <button class="btn" type="submit">إصدار كارت</button>
         </form></div>
       <div class="panel"><div class="row between wrap"><h3>${icon('users')} العملاء</h3>
@@ -2638,6 +2665,15 @@ function renderDashBody(db, user) {
       bindCustomerActions(db, user, () => paintCustomers($('#search') ? $('#search').value : ''));
     };
     paintCustomers();
+    const programSelect = $('#customer-program'), carFields = $('#customer-car-fields');
+    const syncCarFields = () => {
+      const opt = programSelect && programSelect.selectedOptions[0];
+      const isCars = !!opt && opt.dataset.cardType === 'cars';
+      if (carFields) carFields.hidden = !isCars;
+      if (!isCars && carFields) carFields.querySelectorAll('input').forEach(i => { i.value = ''; });
+    };
+    if (programSelect) programSelect.addEventListener('change', syncCarFields);
+    syncCarFields();
     $$('[data-go-tab]').forEach(b => b.onclick = () => { dashTab = b.dataset.goTab; render(); });
     $('#search').addEventListener('input', e => paintCustomers(e.target.value.trim()));
     $('#customer-form').addEventListener('submit', e => {
@@ -2747,8 +2783,10 @@ function renderDashBody(db, user) {
       subVisits: program.subVisits, subDays: program.subDays, carServices: program.carServices||6, carWarrantyDays: program.carWarrantyDays||365, carRemindDays: program.carRemindDays ?? 30, carReward: program.carReward || '', design: { ...program.design }, settings: user.settings || {} };
     body.innerHTML = `<div class="panel"><h3>${icon('gift')} برامج الولاء — الباقة ${planOf(user).name}</h3>
       <p class="sub">عندك ${user.programs.length} من ${planLimits(user).programs} برنامج. اختار البرنامج النشط وعدّل تصميمه ومكافأته تحت، والعملاء الجدد يقدروا يدخلوا أي برنامج من تبويب العملاء.</p>
-      <div class="row wrap">${user.programs.map(pr => `<button class="btn small ${pr.id===user.activeProgramId?'':'ghost'}" data-program-select="${esc(pr.id)}">${esc(pr.name)} · ${CARD_TYPES[cardTypeOf(pr)]}</button>`).join('')}
+      <div class="row wrap">${user.programs.map(pr => `<button class="btn small ${pr.id===user.activeProgramId?'':'ghost'}" data-program-select="${esc(pr.id)}">${esc(programLabel(pr))}</button>`).join('')}
       <button class="btn small dark" id="program-add">${icon('plus')} برنامج جديد</button></div>
+      <button class="btn full dark" id="sync-design-wallet-top" style="margin-top:14px">${icon('refresh')} تحديث شكل الكارت على المحفظة — ${esc(programLabel(program))}</button>
+      <p class="field-hint">لو كارت المحفظة عند العميل لسه بالشكل القديم، اختار برنامجه من فوق ودوس الزرار ده، الشكل الجديد هيوصله من غير ما يستنى زيارة جاية.</p>
       <p class="field-hint" id="program-status"></p></div><div id="designer-slot"></div>`;
     $$('[data-program-select]').forEach(b => b.onclick = () => {
       user.activeProgramId = b.dataset.programSelect; syncLegacyProgram(user); save(db); render();
@@ -2774,6 +2812,8 @@ function renderDashBody(db, user) {
     $('#dash-actions').innerHTML = `<button class="btn full" id="save-design">${icon('save')} حفظ تصميم «${esc(program.name)}»</button>
       <button class="btn full dark" id="sync-design-wallet" style="margin-top:10px">${icon('refresh')} تحديث كروت المحفظة بالشكل الجديد (${programWalletCustomers().length} كارت)</button>
       <p class="field-hint center" id="sync-design-status">الحفظ بيطبّق الشكل الجديد على عملاء البرنامج ده. زرار التحديث بيبعته فورًا لكروت المحفظة الموجودة من غير ما يستنى الختم الجاي، ومن غير تغيير عدد الأختام.</p>`;
+    const syncTop = $('#sync-design-wallet-top');
+    if (syncTop) syncTop.onclick = () => { const b = $('#sync-design-wallet'); if (b) { b.scrollIntoView({behavior:'smooth',block:'center'}); b.click(); } };
     const designDirty = () => state.shop.trim() !== user.shop || state.reward.trim() !== program.reward || state.stampsNeeded !== program.stampsNeeded || state.cardType !== cardTypeOf(program) || state.pointsPerVisit !== program.pointsPerVisit || state.pointsNeeded !== program.pointsNeeded || state.discountPercent !== program.discountPercent || state.discountApplies !== program.discountApplies || state.discountExpiryDays !== program.discountExpiryDays || (state.discountMaxUses||0) !== (program.discountMaxUses||0) || state.subVisits !== program.subVisits || state.subDays !== program.subDays || state.carServices !== (program.carServices||6) || state.carWarrantyDays !== (program.carWarrantyDays||365) || (state.carRemindDays ?? 30) !== (program.carRemindDays ?? 30) || String(state.carReward||'') !== String(program.carReward||'') || state.stampsPerVisit !== (program.stampsPerVisit||1) || JSON.stringify(state.design) !== JSON.stringify(program.design);
     const saveDesign = () => {
       user.shop = state.shop.trim() || user.shop;
