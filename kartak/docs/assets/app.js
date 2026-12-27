@@ -1370,7 +1370,25 @@ async function walletStripDataUrl(user,customer){
       else drawSeal(ctx,x0+i*spacing,198,gift?r*1.12:r,d.icon||'★',i<stamps,gift);
     }
     return cv.toDataURL('image/png');
-  }catch(e){return '';}
+  }catch(e){
+    /* بديل أصغر بنفس النسبة لو توليد الشريط الكامل فشل على الجهاز
+       (كانفس كبير/خط/صورة): شريط بسيط بألوان المحل بدل ما التحديث
+       يقف خالص أو يتبعت من غير شريط فيتمسح من الكارت. */
+    try{
+      const program=programOf(user,customer),d=program.design;
+      const cv=document.createElement('canvas');cv.width=750;cv.height=288;
+      const ctx=cv.getContext('2d');
+      const bg=ctx.createLinearGradient(0,0,750,288);
+      bg.addColorStop(0,shade(d.c1||'#B01E30',0.72));bg.addColorStop(1,d.c2||'#E0643C');
+      ctx.fillStyle=bg;ctx.fillRect(0,0,750,288);
+      ctx.fillStyle='rgba(255,253,248,.96)';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font='800 64px Arial,sans-serif';
+      ctx.fillText(String(user.shop||'Loly Card').slice(0,24),375,120);
+      ctx.font='700 40px Arial,sans-serif';
+      ctx.fillText(CARD_TYPES[cardTypeOf(program)]||'',375,200);
+      return cv.toDataURL('image/png');
+    }catch(e2){return '';}
+  }
 }
 function walletLogoDataUrl(){
   try{
@@ -2874,55 +2892,121 @@ function renderDashBody(db, user) {
     $('#designer-slot').innerHTML = designerHTML(state, 'dash');
     bindDesigner(state, 'dash');
     const programWalletCustomers = () => programCustomers(db, user, program.id).filter(c => c.walletSerial);
-    $('#dash-actions').innerHTML = `<button class="btn full" id="save-design">${icon('save')} حفظ تصميم «${esc(program.name)}»</button>
-      <button class="btn full dark" id="sync-design-wallet" style="margin-top:10px">${icon('refresh')} تحديث كروت المحفظة بالشكل الجديد (${programWalletCustomers().length} كارت)</button>
-      <p class="field-hint center" id="sync-design-status">الحفظ بيطبّق الشكل الجديد على عملاء البرنامج ده. زرار التحديث بيبعته فورًا لكروت المحفظة الموجودة من غير ما يستنى الختم الجاي، ومن غير تغيير عدد الأختام.</p>`;
+    const actionsEl = $('#dash-actions');
+    if (actionsEl) actionsEl.innerHTML = `<button class="btn full" id="save-design" type="button">${icon('save')} حفظ تصميم «${esc(program.name)}»</button>
+      <button class="btn full dark" id="sync-design-wallet" type="button" style="margin-top:10px">${icon('refresh')} تحديث كروت المحفظة بالشكل الجديد (${programWalletCustomers().length} كارت)</button>
+      <p class="field-hint center" id="sync-design-status" aria-live="polite">الحفظ بيطبّق الشكل الجديد على عملاء البرنامج ده. زرار التحديث بيبعته فورًا لكروت المحفظة الموجودة من غير ما يستنى الختم الجاي، ومن غير تغيير عدد الأختام.</p>`;
     const setSyncStatus = text => {
       const a = $('#sync-design-status'), b = $('#sync-design-status-top');
       if (a) a.textContent = text;
       if (b) b.textContent = text;
     };
+    /* حفظ التصميم فعليًا: نفس منطق زرار الحفظ في صفحة المصمم العامة.
+       (قبل v40 الزرار كان بينادي saveDesign/designDirty وهما مش معرّفين
+       أصلًا، فالضغطة كانت بتقع بخطأ صامت والحفظ والتحديث ما يشتغلوش.) */
+    const designSnapshot = src => JSON.stringify({
+      shop: src.shop, reward: src.reward, stampsNeeded: src.stampsNeeded, cardType: src.cardType,
+      stampsPerVisit: src.stampsPerVisit || 1, pointsPerVisit: src.pointsPerVisit, pointsNeeded: src.pointsNeeded,
+      discountPercent: src.discountPercent, discountApplies: src.discountApplies,
+      discountExpiryDays: src.discountExpiryDays || 0, discountMaxUses: src.discountMaxUses || 0,
+      subVisits: src.subVisits, subDays: src.subDays, carServices: src.carServices || 6,
+      carWarrantyDays: src.carWarrantyDays || 365, carRemindDays: src.carRemindDays ?? 30,
+      carReward: src.carReward || '', design: src.design });
+    const designDirty = () => designSnapshot(state) !== designSnapshot({
+      shop: user.shop, reward: program.reward, stampsNeeded: program.stampsNeeded, cardType: cardTypeOf(program),
+      stampsPerVisit: program.stampsPerVisit || 1, pointsPerVisit: program.pointsPerVisit, pointsNeeded: program.pointsNeeded,
+      discountPercent: program.discountPercent, discountApplies: program.discountApplies,
+      discountExpiryDays: program.discountExpiryDays || 0, discountMaxUses: program.discountMaxUses || 0,
+      subVisits: program.subVisits, subDays: program.subDays, carServices: program.carServices || 6,
+      carWarrantyDays: program.carWarrantyDays || 365, carRemindDays: program.carRemindDays ?? 30,
+      carReward: program.carReward || '', design: program.design });
+    const saveDesign = () => {
+      user.shop = String(state.shop || '').trim() || user.shop;
+      program.reward = String(state.reward || '').trim() || program.reward;
+      program.stampsNeeded = state.stampsNeeded; program.cardType = state.cardType || cardTypeOf(program);
+      program.stampsPerVisit = state.stampsPerVisit || 1; program.pointsPerVisit = state.pointsPerVisit; program.pointsNeeded = state.pointsNeeded;
+      program.discountPercent = state.discountPercent; program.discountApplies = String(state.discountApplies || 'على كل الطلبات').slice(0, 64);
+      program.discountExpiryDays = state.discountExpiryDays || 0; program.discountMaxUses = Math.max(0, Math.round(Number(state.discountMaxUses) || 0));
+      program.subVisits = state.subVisits; program.subDays = state.subDays;
+      program.carServices = state.carServices || 6; program.carWarrantyDays = state.carWarrantyDays || 365;
+      program.carRemindDays = state.carRemindDays ?? 30; program.carReward = String(state.carReward || '').trim().slice(0, 64);
+      program.design = { ...state.design };
+      syncLegacyProgram(user);
+      logEvent(db, user.username, 'design', 'حفظ تصميم برنامج ' + program.name);
+      save(db);
+    };
+    /* تأكيد بضغطتين على نفس الزرار بدل confirm() بتاع المتصفح:
+       متصفح واتساب الداخلي ممكن يحجب confirm فيرجع false بصمت
+       والزرار يبان ميت. أول ضغطة بتسلّح الزرار وتبين رسالة،
+       والتانية خلال 8 ثواني بتنفذ. */
+    let syncArmedUntil = 0;
     const runDesignSync = async () => {
       const btn = $('#sync-design-wallet'), topBtn = $('#sync-design-wallet-top'), saveBtn = $('#save-design');
-      const allProgram = programCustomers(db, user, program.id);
-      const list = allProgram.filter(c => c.walletSerial);
-      const noSerial = allProgram.filter(c => !c.walletSerial);
-      const otherWallet = db.customers.filter(c => c.owner === user.username && c.walletSerial && c.programId !== program.id).length;
-      if (!walletKey()) { setSyncStatus('لسه مفيش مفتاح WalletWallet مربوط على الجهاز ده. اربطه من تبويب «ربط المحفظة» الأول، وبعدها التحديث هيشتغل.'); return; }
-      if (!list.length) {
-        setSyncStatus('مفيش كروت محفظة صادرة لعملاء «' + program.name + '» على الجهاز ده'
-          + (noSerial.length ? ' (في ' + noSerial.length + ' عميل في البرنامج من غير كارت محفظة صادر: ' + noSerial.map(c => c.name).join('، ') + ')' : '')
-          + (otherWallet ? '. في ' + otherWallet + ' كارت محفظة في برامج تانية — اختار برنامج الكارت الصح من فوق الأول.' : '. اصدر كارت من تبويب العملاء الأول.'));
-        return;
-      }
-      const dirty = designDirty();
-      if (!confirm(`${dirty ? 'في تغييرات تصميم لسه ما اتحفظتش، هتتحفظ الأول. ' : ''}تحدّث شكل ${list.length} كارت محفظة لعملاء «${program.name}» دلوقتي؟ عدد الأختام مش هيتغير.`)) return;
-      if (dirty) saveDesign();
-      btn.disabled = true; if (topBtn) topBtn.disabled = true; saveBtn.disabled = true;
       try {
-        setSyncStatus(`بنحدّث كروت المحفظة بالشكل الجديد… 0 من ${list.length}`);
-        const r = await syncWalletPassList(db, user, list, (done, total, ok, failed) => {
-          setSyncStatus(`بنحدّث كروت المحفظة بالشكل الجديد… ${done} من ${total} (نجح ${ok}${failed ? ' · فشل ' + failed : ''})`);
-        }, { requireRich: true, designRevision: new Date().toLocaleString('ar-EG') });
-        const lines = (r.details || []).map(d => d.ok
-          ? '✅ ' + d.name + ': الخدمة قبلت الشكل الجديد وبعتت push' + (d.notifiedDevices === null ? '' : ' لـ ' + d.notifiedDevices + ' جهاز Apple مسجل') + (d.notifiedDevices === 0 ? ' — صفر جهاز Apple مسجل، يعني الكارت مش متثبت على آيفون أو اتمسح منه' : '') + (d.verified ? '، واتحققنا من جسم الكارت عند الخدمة وفيه الشريط الجديد' : d.verifyNote ? '، بس ' + d.verifyNote : '')
-          : '❌ ' + d.name + ': ' + d.error);
-        setSyncStatus((r.fails.length
-          ? `خلص التحديث: نجح ${r.ok} من ${r.total} كارت، وفشل ${r.fails.length}. `
-          : `اتحدّث ${r.ok} من ${r.total} كارت محفظة بالشكل الجديد. `) + lines.join(' · ')
-          + (noSerial.length ? ' · عملاء البرنامج من غير كارت محفظة ما اتحدّثوش: ' + noSerial.map(c => c.name).join('، ') : ''));
-        logEvent(db, user.username, 'design', `تحديث شكل كروت المحفظة لبرنامج ${program.name}: نجح ${r.ok} من ${r.total}`);
-        save(db);
+        const allProgram = programCustomers(db, user, program.id);
+        const list = allProgram.filter(c => c.walletSerial);
+        const noSerial = allProgram.filter(c => !c.walletSerial);
+        const otherWallet = db.customers.filter(c => c.owner === user.username && c.walletSerial && c.programId !== program.id).length;
+        if (!walletKey()) { setSyncStatus('لسه مفيش مفتاح WalletWallet مربوط على الجهاز ده. اربطه من تبويب «ربط المحفظة» الأول، وبعدها التحديث هيشتغل.'); toast('اربط مفتاح المحفظة الأول من تبويب «ربط المحفظة».'); return; }
+        if (!list.length) {
+          setSyncStatus('مفيش كروت محفظة صادرة لعملاء «' + program.name + '» على الجهاز ده'
+            + (noSerial.length ? ' (في ' + noSerial.length + ' عميل في البرنامج من غير كارت محفظة صادر: ' + noSerial.map(c => c.name).join('، ') + ')' : '')
+            + (otherWallet ? '. في ' + otherWallet + ' كارت محفظة في برامج تانية — اختار برنامج الكارت الصح من فوق الأول.' : '. اصدر كارت من تبويب العملاء الأول.'));
+          toast('مفيش كروت محفظة في البرنامج ده على الجهاز ده.');
+          return;
+        }
+        const dirty = designDirty();
+        if (Date.now() > syncArmedUntil) {
+          syncArmedUntil = Date.now() + 8000;
+          setSyncStatus((dirty ? 'في تغييرات تصميم لسه ما اتحفظتش، هتتحفظ الأول. ' : '')
+            + 'هتحدّث شكل ' + list.length + ' كارت محفظة لعملاء «' + program.name + '» وعدد الأختام مش هيتغير. دوس نفس الزرار تاني للتأكيد.');
+          toast('دوس زرار التحديث تاني للتأكيد.');
+          return;
+        }
+        syncArmedUntil = 0;
+        if (dirty) saveDesign();
+        [btn, topBtn, saveBtn].forEach(b => { if (b) b.disabled = true; });
+        const topLabel = topBtn ? topBtn.innerHTML : '';
+        if (topBtn) topBtn.textContent = 'جاري تحديث شكل الكارت…';
+        try {
+          setSyncStatus(`بنحدّث كروت المحفظة بالشكل الجديد… 0 من ${list.length}`);
+          const r = await syncWalletPassList(db, user, list, (done, total, ok, failed) => {
+            setSyncStatus(`بنحدّث كروت المحفظة بالشكل الجديد… ${done} من ${total} (نجح ${ok}${failed ? ' · فشل ' + failed : ''})`);
+          }, { requireRich: true, designRevision: new Date().toLocaleString('ar-EG') });
+          const lines = (r.details || []).map(d => d.ok
+            ? '✅ ' + d.name + ': الخدمة قبلت الشكل الجديد وبعتت push' + (d.notifiedDevices === null ? '' : ' لـ ' + d.notifiedDevices + ' جهاز Apple مسجل') + (d.notifiedDevices === 0 ? ' — صفر جهاز Apple مسجل، يعني الكارت مش متثبت على آيفون أو اتمسح منه' : '') + (d.verified ? '، واتحققنا من جسم الكارت عند الخدمة وفيه الشريط الجديد' : d.verifyNote ? '، بس ' + d.verifyNote : '')
+            : '❌ ' + d.name + ': ' + d.error);
+          setSyncStatus((r.fails.length
+            ? `خلص التحديث: نجح ${r.ok} من ${r.total} كارت، وفشل ${r.fails.length}. `
+            : `اتحدّث ${r.ok} من ${r.total} كارت محفظة بالشكل الجديد. `) + lines.join(' · ')
+            + (noSerial.length ? ' · عملاء البرنامج من غير كارت محفظة ما اتحدّثوش: ' + noSerial.map(c => c.name).join('، ') : ''));
+          toast(r.fails.length ? 'التحديث خلص وفيه فشل، بص على النتيجة تحت الزرار.' : 'اتحدّث شكل الكارت على المحفظة ✅');
+          logEvent(db, user.username, 'design', `تحديث شكل كروت المحفظة لبرنامج ${program.name}: نجح ${r.ok} من ${r.total}`);
+          save(db);
+        } finally {
+          [btn, topBtn, saveBtn].forEach(b => { if (b) b.disabled = false; });
+          if (topBtn && topLabel) topBtn.innerHTML = topLabel;
+        }
       } catch (e) {
-        setSyncStatus('تحديث الشكل وقف: ' + e.message);
-      } finally {
-        btn.disabled = false; if (topBtn) topBtn.disabled = false; saveBtn.disabled = false;
+        setSyncStatus('تحديث الشكل وقف: ' + (e && e.message ? e.message : e));
+        toast('تحديث الشكل وقف، بص على السبب تحت الزرار.');
       }
     };
     const syncTop = $('#sync-design-wallet-top');
     if (syncTop) syncTop.onclick = runDesignSync;
-    $('#save-design').onclick = () => { saveDesign(); toast('اتحفظ تصميم البرنامج'); render(); };
-    $('#sync-design-wallet').onclick = runDesignSync;
+    const saveDesignBtn = $('#save-design');
+    if (saveDesignBtn) saveDesignBtn.onclick = () => {
+      try {
+        saveDesign();
+        setSyncStatus('اتحفظ تصميم «' + program.name + '» ✅ الشكل الجديد هيبان على كروت العملاء الجدد، ودوس «تحديث شكل الكارت على المحفظة» عشان يوصل للكروت الموجودة دلوقتي.');
+        toast('اتحفظ تصميم البرنامج ✅');
+      } catch (e) {
+        setSyncStatus('الحفظ وقف: ' + (e && e.message ? e.message : e));
+        toast('الحفظ وقف، بص على السبب تحت الزرار.');
+      }
+    };
+    const syncBtn = $('#sync-design-wallet');
+    if (syncBtn) syncBtn.onclick = runDesignSync;
     return;
   }
 
@@ -4053,6 +4137,9 @@ function render() {
 }
 
 window.addEventListener('hashchange', render);
+window.addEventListener('unhandledrejection', e => {
+  try { toast('حصل خطأ: ' + ((e.reason && e.reason.message) || e.reason || 'غير معروف')); } catch {}
+});
 render();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
