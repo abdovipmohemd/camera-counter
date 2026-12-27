@@ -1119,11 +1119,8 @@ function drawCarService(ctx,label,left,goal,ink,light,expiryAt,design){
   const gold='#E9C46A';
   ctx.save();
   /* خلفية داكنة فخمة بتدرج مدروس من لون المحل */
-  let bg=ctx.createLinearGradient(0,0,1080,360);
-  bg.addColorStop(0,shade(c1,0.32));bg.addColorStop(0.55,shade(c1,0.62));bg.addColorStop(1,'#060807');
-  ctx.fillStyle=bg;ctx.fillRect(0,0,1080,360);
-  /* املأ شريط المحفظة كله (1125x432) بنفس الخلفية الداكنة قبل رسم المشهد
-     المُصغّر في النص، عشان الشريطين اللي فوق وتحت يبانوا سما وأرضية */
+  /* خلفية المشهد هي خلفية الشريط كله (1125x432) مرسومة مرة واحدة،
+     عشان المشهد المصغّر في المنطقة الآمنة ما يبانش كمستطيل منفصل */
   ctx.save();ctx.setTransform(1,0,0,1,0,0);
   let fullBg=ctx.createLinearGradient(0,0,ctx.canvas.width,ctx.canvas.height);
   fullBg.addColorStop(0,shade(c1,0.32));fullBg.addColorStop(0.55,shade(c1,0.62));fullBg.addColorStop(1,'#060807');
@@ -1132,10 +1129,10 @@ function drawCarService(ctx,label,left,goal,ink,light,expiryAt,design){
   /* كشاف إضاءة خلف العربية */
   let spot=ctx.createRadialGradient(560,190,40,560,190,560);
   spot.addColorStop(0,'rgba(255,246,220,.30)');spot.addColorStop(0.55,'rgba(255,246,220,.10)');spot.addColorStop(1,'rgba(255,246,220,0)');
-  ctx.fillStyle=spot;ctx.fillRect(0,0,1080,360);
+  ctx.fillStyle=spot;ctx.fillRect(-220,-220,1520,800);
   let halo=ctx.createRadialGradient(980,10,10,980,10,420);
   halo.addColorStop(0,'rgba(233,196,106,.16)');halo.addColorStop(1,'rgba(233,196,106,0)');
-  ctx.fillStyle=halo;ctx.fillRect(0,0,1080,360);
+  ctx.fillStyle=halo;ctx.fillRect(-220,-220,1520,800);
   /* أرضية عاكسة وخط أفق ذهبي */
   let floor=ctx.createLinearGradient(0,322,0,360);
   floor.addColorStop(0,mix(c1,'#000000',0.55));floor.addColorStop(1,'#030404');
@@ -1338,10 +1335,17 @@ async function walletStripDataUrl(user,customer){
     const shine=ctx.createLinearGradient(120,0,760,360);
     shine.addColorStop(0,'rgba(255,255,255,0)');shine.addColorStop(0.5,'rgba(255,255,255,.20)');shine.addColorStop(1,'rgba(255,255,255,0)');
     ctx.fillStyle=shine;ctx.fillRect(0,0,1125,432);
-    /* Artwork below is authored in 1080x360; scale uniformly into the
-       1125x432 strip allotment and centre it, so Wallet never crop-fills
-       the sides (the old 3:1 canvas lost ~72px each side in Wallet). */
-    ctx.setTransform(1125/1080,0,0,1125/1080,0,(432-360*1125/1080)/2);
+    /* Artwork below is authored in 1080x360. Measured on a real iPhone
+       (v40 screenshot vs the v38 preview): Wallet/WalletWallet still
+       crop-fills the strip, losing ~7% of the image width on EACH side
+       (SERVICE LEFT lost its S, the warranty date lost its last digit)
+       even at 1125x432. So shrink the whole artwork into a central safe
+       zone: scale 0.86 puts the leftmost text at ~15% of the canvas
+       width and the rightmost at ~85%, with only background (already
+       painted full-canvas above) in the outer bands. Any crop up to
+       ~13% per side now eats background only, never text or stamps. */
+    const SAFE=0.86;
+    ctx.setTransform(SAFE,0,0,SAFE,(1125-1080*SAFE)/2,(432-360*SAFE)/2);
     const type=cardTypeOf(program), bal=customerBalance(customer,program), goal=programGoal(program);
     const ink=d.template==='phone-blue'?'#0B3B7A':d.template==='phone-gold'?'#6B4E00':'rgba(255,253,248,.96)';
     if(type==='points'){ drawBalanceBox(ctx,(d.pointsLabel||'POINTS BALANCE').toUpperCase(),String(bal),'PTS',ink,lightStrip); return cv.toDataURL('image/png'); }
