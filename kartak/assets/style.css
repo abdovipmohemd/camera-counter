@@ -1377,3 +1377,15 @@ nav.main{min-width:0;flex:0 1 auto}
 main:has(>.join-page){max-width:none;padding:0}
 .join-page{margin:0}
 body.auth-page main:has(>.join-page){max-width:none;padding:0}
+
+/* ---------- v32: join page fills viewport, no dead band ---------- */
+body.auth-page #site-footer,body.auth-page #topbar{display:none}
+.join-page{display:flex;flex-direction:column;min-height:100svh;min-height:100dvh;
+  padding:26px 18px calc(22px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(circle at 88% -6%,color-mix(in srgb,var(--jc2) 55%,transparent),transparent 52%),
+    radial-gradient(circle at -6% 108%,color-mix(in srgb,var(--jc2) 34%,transparent),transparent 48%),
+    linear-gradient(165deg,var(--jc1),color-mix(in srgb,var(--jc1) 52%,#000) 88%)}
+.join-shell{flex:1;width:100%;justify-content:center}
+.join-foot{margin-top:auto;padding-top:6px}
+@media(max-width:360px){.join-page{padding:20px 13px calc(18px + env(safe-area-inset-bottom))}}
