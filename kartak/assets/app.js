@@ -73,7 +73,7 @@ function programOf(user, customer) {
         cardType: CARD_TYPES[customer.programType] ? customer.programType : 'stamps',
         reward: customer.programReward || user.reward, stampsNeeded: user.stampsNeeded || 5,
         stampsPerVisit: 1, pointsPerVisit: 10, pointsNeeded: 100, discountPercent: 10,
-        discountApplies: 'على كل الطلبات', discountExpiryDays: 0, subVisits: 10, subDays: 30,
+        discountApplies: 'على كل الطلبات', discountExpiryDays: 0, discountMaxUses: 0, subVisits: 10, subDays: 30,
         design: { ...defaultDesign(), ...(user.design || {}) } };
   }
   return list.find(p => p.id === user.activeProgramId) || list[0] ||
@@ -99,7 +99,7 @@ function customerReady(c, program){ const t=cardTypeOf(program);
   return customerBalance(c,program) >= programGoal(program); }
 function progressText(c, program){ const t=cardTypeOf(program), bal=customerBalance(c,program), goal=programGoal(program);
   if(t==='points') return bal+' من '+goal+' نقطة';
-  if(t==='discount') return 'خصم '+(Number(program.discountPercent)||10)+'%';
+  if(t==='discount'){ const mx=discountMaxUses(program); return 'خصم '+(Number(program.discountPercent)||10)+'%'+(mx?' · فاضل '+discountUsesLeft(c,program)+' من '+mx+' مرة':''); }
   if(t==='subscription') return bal+' من '+goal+' زيارة'+(c.subExpiresAt?' · لحد '+new Date(c.subExpiresAt).toLocaleDateString('ar-EG'):'');
   return Math.min(bal,goal)+' من '+goal; }
 /* Wallet-safe progress: RLM forces RTL paragraph direction so a value that
@@ -142,27 +142,71 @@ function customerCardArgs(user, c, program){
     countText: t==='discount' ? 'خصم '+(Number(program.discountPercent)||10)+'%' : progressText(c,program),
     rewardSuffix: t==='points' ? 'بعد '+goal+' نقطة' : t==='discount' ? 'خصم '+(Number(program.discountPercent)||10)+'% كل زيارة'
       : t==='subscription' ? 'اشتراك '+goal+' زيارة' : 'بعد '+goal+' أختام',
-    statusText: t==='discount' ? 'الخصم شغال مع كل زيارة'
+    statusText: t==='discount' ? (discountMaxUses(program) && discountUsesLeft(c,program)<=0 ? 'خلصت مرات الخصم، راجع إدارة المحل' : 'الخصم شغال مع كل زيارة')
       : t==='subscription' ? (customerReady(c,program) ? 'الاشتراك شغال · فاضل '+left+' زيارة' : 'الاشتراك خلص، جدّده من المحل')
       : prog.ready ? '★ المكافأة جاهزة للاستلام'
       : 'فاضل '+left+' '+(t==='points'?'نقطة':left===1?'ختم':'أختام')+' على المكافأة' };
 }
-function addVisit(c, program){ const t=cardTypeOf(program); c.lastVisit=Date.now();
+/* ---------- حدود الكاشير وموافقة الإدارة ----------
+   الكاشير يشتغل على قد قواعد البرنامج بس: خصم بعدد مرات محدد،
+   مكافأة لما الرصيد يكمل، واشتراك بعدد زياراته. أي مرة زيادة
+   (خصم خلصت مراته/مدته، مكافأة قبل ما تكمل، تجديد اشتراك)
+   محتاجة موافقة من أدمن المحل نفسه من لوحته، والموافقة بتتستهلك
+   مرة واحدة وبتتسجل في سجل النشاط. */
+function adminApprovals(c){ if(!c.adminApprovals || typeof c.adminApprovals!=='object') c.adminApprovals={};
+  return c.adminApprovals; }
+function approvalCount(c, kind){ return Math.max(0, Math.round(Number((c.adminApprovals||{})[kind])||0)); }
+function grantApproval(c, kind){ const a=adminApprovals(c); a[kind]=approvalCount(c,kind)+1; return a[kind]; }
+function consumeApproval(c, kind){ if(approvalCount(c,kind)<=0) return false;
+  adminApprovals(c)[kind]=approvalCount(c,kind)-1; return true; }
+function discountMaxUses(program){ return Math.max(0, Math.round(Number(program.discountMaxUses)||0)); }
+function discountUsesUsed(c){ return Math.max(0, Math.round(Number(c.discountUses ?? c.visits)||0)); }
+function discountUsesLeft(c, program){ const max=discountMaxUses(program);
+  if(!max) return Infinity;
+  return Math.max(0, max - discountUsesUsed(c)) + approvalCount(c,'discount'); }
+function discountExpired(c){ return !!(c.discountExpiresAt && c.discountExpiresAt<=Date.now()); }
+function subExpired(c){ return !!(c.subExpiresAt && c.subExpiresAt<=Date.now()); }
+function subVisitsLeft(c, program){ return Math.max(0, programGoal(program) - (Number(c.visitsUsed)||0)); }
+const ADMIN_APPROVAL_MSG = 'لازم موافقة إدارة المحل من لوحة الأدمن الأول، الكاشير ميقدرش يدي تاني لوحده.';
+function applyDiscount(c, program, actor){
+  const expired = discountExpired(c);
+  const max = discountMaxUses(program), used = discountUsesUsed(c);
+  const overLimit = !!max && used >= max;
+  if(actor==='cashier' && (expired || overLimit)){
+    if(!consumeApproval(c,'discount'))
+      throw new Error((expired ? 'كارت الخصم خلصت مدته. ' : 'خلصت مرات الخصم المحددة للعميل ('+max+' مرة). ') + ADMIN_APPROVAL_MSG);
+    if(expired) c.discountExpiresAt = Date.now()+Math.max(1,Number(program.discountExpiryDays)||30)*86400000;
+  } else if(expired && actor!=='cashier'){
+    c.discountExpiresAt = Date.now()+Math.max(1,Number(program.discountExpiryDays)||30)*86400000;
+  }
+  c.discountUses = used + 1;
+  c.visits = (Number(c.visits)||0) + 1;
+  c.rewards = (Number(c.rewards)||0) + 1;
+  c.lastVisit = Date.now();
+  const left = discountUsesLeft(c, program);
+  return 'اتطبق خصم '+(Number(program.discountPercent)||10)+'%'+(max ? ' · فاضل '+left+' مرة' : '');
+}
+function addVisit(c, program, actor){ const t=cardTypeOf(program); c.lastVisit=Date.now();
   if(t==='points'){ const add=Math.max(1,Number(program.pointsPerVisit)||10); c.points=(Number(c.points)||0)+add; c.totalPoints=(Number(c.totalPoints)||0)+add; return '+'+add+' نقطة'; }
-  if(t==='discount'){ if(c.discountExpiresAt && c.discountExpiresAt<=Date.now()) throw new Error('كارت الخصم خلصت مدته، جدّده الأول.');
-    c.visits=(Number(c.visits)||0)+1; return 'اتسجلت زيارة بخصم '+(Number(program.discountPercent)||10)+'%'; }
-  if(t==='subscription'){ if(c.subExpiresAt && c.subExpiresAt<=Date.now()) throw new Error('الاشتراك خلصت مدته، جدّده الأول.');
-    if((Number(c.visitsUsed)||0)>=programGoal(program)) throw new Error('زيارات الاشتراك خلصت، جدّده الأول.');
+  if(t==='discount'){ return applyDiscount(c, program, actor||'admin'); }
+  if(t==='subscription'){
+    if(subExpired(c)) throw new Error('الاشتراك خلصت مدته. '+(actor==='cashier'?ADMIN_APPROVAL_MSG:'جدّده الأول.'));
+    if(subVisitsLeft(c,program)<=0) throw new Error('زيارات الاشتراك خلصت. '+(actor==='cashier'?ADMIN_APPROVAL_MSG:'جدّده الأول.'));
     c.visitsUsed=(Number(c.visitsUsed)||0)+1; return 'زيارة '+c.visitsUsed+' من '+programGoal(program); }
   const addS=Math.max(1,Math.min(12,Number(program.stampsPerVisit)||1)); c.stamps=Math.min(99,(Number(c.stamps)||0)+addS); c.totalStamps=(Number(c.totalStamps)||0)+addS; return c.stamps+' من '+programGoal(program); }
-function redeemCard(c, program){ const t=cardTypeOf(program); c.lastVisit=Date.now();
-  if(t==='discount'){ if(c.discountExpiresAt && c.discountExpiresAt<=Date.now()){
-      c.discountExpiresAt=Date.now()+Math.max(1,Number(program.discountExpiryDays)||30)*86400000;
-      c.rewards=(Number(c.rewards)||0)+1; return 'اتجدّد كارت الخصم'; }
-    c.rewards=(Number(c.rewards)||0)+1; return 'اتطبق خصم '+(Number(program.discountPercent)||10)+'%'; }
-  if(t==='subscription'){ c.visitsUsed=0; c.subExpiresAt=Date.now()+Math.max(1,Number(program.subDays)||30)*86400000; c.rewards=(Number(c.rewards)||0)+1; return 'اتجدّد الاشتراك'; }
+function redeemCard(c, program, actor){ const t=cardTypeOf(program); c.lastVisit=Date.now();
+  if(t==='discount'){ return applyDiscount(c, program, actor||'admin'); }
+  if(t==='subscription'){
+    if(actor==='cashier' && !consumeApproval(c,'subscription'))
+      throw new Error('تجديد الاشتراك مش من صلاحية الكاشير. '+ADMIN_APPROVAL_MSG);
+    c.visitsUsed=0; c.subExpiresAt=Date.now()+Math.max(1,Number(program.subDays)||30)*86400000; c.rewards=(Number(c.rewards)||0)+1; return 'اتجدّد الاشتراك'; }
   const goal=programGoal(program);
-  if(customerBalance(c,program)<goal) throw new Error('لسه ماكملش، الحالي '+progressText(c,program)+'.');
+  if(customerBalance(c,program)<goal){
+    if(actor==='cashier' && consumeApproval(c,'reward')){
+      if(t==='points') c.points=0; else c.stamps=0;
+      c.rewards=(Number(c.rewards)||0)+1; return 'استلم المكافأة بموافقة الإدارة';
+    }
+    throw new Error('لسه ماكملش، الحالي '+progressText(c,program)+'.'+(actor==='cashier'?' '+ADMIN_APPROVAL_MSG:'')); }
   if(t==='points') c.points=Math.max(0,(Number(c.points)||0)-goal); else c.stamps=Math.max(0,(Number(c.stamps)||0)-goal);
   c.rewards=(Number(c.rewards)||0)+1; return 'استلم المكافأة'; }
 
@@ -189,6 +233,7 @@ function normalizeAccount(user) {
     discountPercent: Math.max(1, Math.min(90, Number(p.discountPercent)||10)),
     discountApplies: String(p.discountApplies || 'على كل الطلبات').slice(0, 64),
     discountExpiryDays: Math.max(0, Math.min(3650, Number(p.discountExpiryDays)||0)),
+    discountMaxUses: Math.max(0, Math.min(10000, Math.round(Number(p.discountMaxUses)||0))),
     subVisits: Math.max(1, Math.min(365, Number(p.subVisits)||10)),
     subDays: Math.max(1, Math.min(3650, Number(p.subDays)||30)),
     design: { ...defaultDesign(), ...(p.design || {}) } }));
@@ -374,7 +419,7 @@ function joinLink(user) {
   const program = activeProgram(user);
   const payload = { v: 2, username: user.username, programId: program.id, shop: user.shop, reward: program.reward, stampsNeeded: program.stampsNeeded,
     cardType: cardTypeOf(program), stampsPerVisit: program.stampsPerVisit||1, pointsPerVisit: program.pointsPerVisit, pointsNeeded: program.pointsNeeded,
-    discountPercent: program.discountPercent, discountApplies: program.discountApplies, discountExpiryDays: program.discountExpiryDays, subVisits: program.subVisits, subDays: program.subDays,
+    discountPercent: program.discountPercent, discountApplies: program.discountApplies, discountExpiryDays: program.discountExpiryDays, discountMaxUses: program.discountMaxUses||0, subVisits: program.subVisits, subDays: program.subDays,
     c1: program.design.c1, c2: program.design.c2, preset: program.design.preset, icon: program.design.icon,
     template: program.design.template || 'classic', type: program.design.type, tagline: program.design.tagline,
     stampLogo: !!program.design.stampLogo, logoAutoFit: program.design.logoAutoFit !== false, walletInfo: program.design.walletInfo || 'tagline', walletInfoText: walletInfoValue(user, program.design).value,
@@ -391,7 +436,7 @@ function joinBenefit(d) {
   if (d.cardType === 'discount') return {
     chip: 'كارت خصم',
     headline: 'خصم ' + (Number(d.discountPercent) || 10) + '% ' + esc(d.discountApplies || 'على كل الطلبات'),
-    sub: 'كارتك على موبايلك، والخصم شغال مع كل زيارة' + (Number(d.discountExpiryDays) ? ' لمدة ' + Number(d.discountExpiryDays) + ' يوم' : '') + '.',
+    sub: 'كارتك على موبايلك، والخصم شغال مع كل زيارة' + (Number(d.discountMaxUses) ? ' لحد ' + Number(d.discountMaxUses) + ' مرة' : '') + (Number(d.discountExpiryDays) ? ' ولمدة ' + Number(d.discountExpiryDays) + ' يوم' : '') + '.',
     hero: { kind: 'discount', label: 'MEMBER', big: (Number(d.discountPercent) || 10) + '% OFF', unit: '', sub: esc(d.discountApplies || 'على كل الطلبات') } };
   if (d.cardType === 'subscription') return {
     chip: 'كارت اشتراك',
@@ -1536,6 +1581,7 @@ function designerHTML(state, prefix) {
         <label data-tf="discount">نسبة الخصم %<input id="${prefix}-discount" type="number" min="1" max="90" value="${state.discountPercent||10}"></label>
         <label data-tf="discount">الخصم على إيه؟<input id="${prefix}-discount-applies" maxlength="64" value="${esc(state.discountApplies||'على كل الطلبات')}" placeholder="مثال: على كل الطلبات"></label>
         <label data-tf="discount">مدة كارت الخصم بالأيام (0 = من غير انتهاء)<input id="${prefix}-discount-days" type="number" min="0" max="3650" value="${state.discountExpiryDays||0}"></label>
+        <label data-tf="discount">الخصم يتطبق كام مرة لكل عميل؟ (0 = من غير حد)<input id="${prefix}-discount-max-uses" type="number" min="0" max="10000" value="${state.discountMaxUses||0}"></label>
         <label data-tf="points">عنوان بوكس النقاط على الكارت<input id="${prefix}-points-label" maxlength="24" value="${esc(d.pointsLabel||'POINTS BALANCE')}"></label>
         <label data-tf="discount">شارة كوبون الخصم على الكارت<input id="${prefix}-discount-badge" maxlength="24" value="${esc(d.discountBadge||'MEMBER')}"></label>
         <label data-tf="subscription">عنوان بوكس الاشتراك على الكارت<input id="${prefix}-sub-label" maxlength="24" value="${esc(d.subLabel||'VISITS LEFT')}"></label>
@@ -1609,7 +1655,7 @@ function bindDesigner(state, prefix, onChange) {
     }
     const typeReward = state.cardType==='discount' ? 'خصم '+(state.discountPercent||10)+'%' : state.cardType==='points' ? (state.pointsNeeded||100)+' نقطة = '+state.reward : state.cardType==='subscription' ? 'اشتراك '+(state.subVisits||10)+' زيارة' : state.reward;
     const demoProgram = { cardType: state.cardType, stampsNeeded: needed, stampsPerVisit: state.stampsPerVisit, pointsNeeded: state.pointsNeeded,
-      discountPercent: state.discountPercent, discountApplies: state.discountApplies, discountExpiryDays: state.discountExpiryDays,
+      discountPercent: state.discountPercent, discountApplies: state.discountApplies, discountExpiryDays: state.discountExpiryDays, discountMaxUses: state.discountMaxUses||0,
       subVisits: state.subVisits, subDays: state.subDays, reward: state.reward, design: previewDesign };
     const demoGoal = programGoal(demoProgram);
     const demoCustomer = { name: 'عميلك', code: 'K-DEMO1', stamps: Math.max(1, needed - 2),
@@ -1650,9 +1696,9 @@ function bindDesigner(state, prefix, onChange) {
     $$('#' + prefix + ' [data-tf], .designer [data-tf]').forEach(el => el.style.display = el.dataset.tf.split(' ').includes(t) ? '' : 'none'); };
   const ctEl = $('#' + prefix + '-cardtype');
   if (ctEl) ctEl.addEventListener('change', e => { state.cardType = e.target.value; showTypeFields(); paint(); });
-  [['stamps-per','stampsPerVisit'],['points-per','pointsPerVisit'],['points-needed','pointsNeeded'],['discount','discountPercent'],['sub-visits','subVisits'],['sub-days','subDays'],['discount-days','discountExpiryDays']]
+  [['stamps-per','stampsPerVisit'],['points-per','pointsPerVisit'],['points-needed','pointsNeeded'],['discount','discountPercent'],['sub-visits','subVisits'],['sub-days','subDays'],['discount-days','discountExpiryDays'],['discount-max-uses','discountMaxUses']]
     .forEach(([id,key]) => { const el = $('#' + prefix + '-' + id);
-      if (el) el.addEventListener('input', e => { state[key] = Math.max(key==='discountExpiryDays'?0:1, Number(e.target.value)||0); paint(); }); });
+      if (el) el.addEventListener('input', e => { state[key] = Math.max((key==='discountExpiryDays'||key==='discountMaxUses')?0:1, Number(e.target.value)||0); paint(); }); });
   [['points-label','pointsLabel'],['discount-badge','discountBadge'],['sub-label','subLabel']]
     .forEach(([id,key]) => { const el = $('#' + prefix + '-' + id);
       if (el) el.addEventListener('input', e => { state.design[key] = e.target.value; paint(); }); });
@@ -1752,7 +1798,7 @@ async function makeCashierActivation(user, name, db) {
       code: c.code, name: c.name, phone: c.phone || '', programId: c.programId,
       programType: c.programType || '', programName: c.programName || '',
       stamps: c.stamps || 0, totalStamps: c.totalStamps || 0, points: c.points || 0,
-      totalPoints: c.totalPoints || 0, visits: c.visits || 0, visitsUsed: c.visitsUsed || 0,
+      totalPoints: c.totalPoints || 0, visits: c.visits || 0, discountUses: discountUsesUsed(c), adminApprovals: { ...(c.adminApprovals || {}) }, visitsUsed: c.visitsUsed || 0,
       rewards: c.rewards || 0, walletSerial: c.walletSerial || '',
       walletShareUrl: c.walletShareUrl || '', walletGoogleUrl: c.walletGoogleUrl || '',
       subExpiresAt: c.subExpiresAt || 0, discountExpiresAt: c.discountExpiresAt || 0,
@@ -1889,21 +1935,29 @@ function bindCashierGate(db, payloadStr) {
   });
 }
 function addVisitAmount(c, program, amount) {
+  /* الكاشير على قد قاعدة البرنامج بس: نقاط/أختام الزيارة الواحدة
+     زي ما الإدارة محدداها، ومفيش كمية حرة تنفخ الرصيد. الزيادة
+     عن كده بونص من أدمن المحل نفسه من لوحته. */
   const t = cardTypeOf(program);
-  const amt = Math.max(1, Math.min(100000, Math.round(Number(amount) || 1)));
+  const amt = Math.max(1, Math.round(Number(amount) || 1));
   c.lastVisit = Date.now();
-  if (t === 'points') { c.points = (Number(c.points) || 0) + amt; c.totalPoints = (Number(c.totalPoints) || 0) + amt; return '+' + amt + ' نقطة'; }
-  if (t === 'discount') {
-    if (c.discountExpiresAt && c.discountExpiresAt <= Date.now()) throw new Error('كارت الخصم خلصت مدته، جدّده الأول.');
-    c.visits = (Number(c.visits) || 0) + 1;
-    return 'اتسجلت زيارة بخصم ' + (Number(program.discountPercent) || 10) + '%';
+  if (t === 'points') {
+    const per = Math.max(1, Number(program.pointsPerVisit) || 10);
+    if (amt > per) throw new Error('الكاشير يزوّد '+per+' نقطة بس في الزيارة زي ما الإدارة محددة. الزيادة بونص من أدمن المحل من لوحته.');
+    c.points = (Number(c.points) || 0) + amt; c.totalPoints = (Number(c.totalPoints) || 0) + amt;
+    return '+' + amt + ' نقطة';
   }
+  if (t === 'discount') return applyDiscount(c, program, 'cashier');
   if (t === 'subscription') {
-    if (c.subExpiresAt && c.subExpiresAt <= Date.now()) throw new Error('الاشتراك خلصت مدته، جدّده الأول.');
-    if ((Number(c.visitsUsed) || 0) + amt > programGoal(program)) throw new Error('الزيارات دي أكتر من اللي فاضل في الاشتراك (' + Math.max(0, programGoal(program) - (Number(c.visitsUsed) || 0)) + ').');
+    if (subExpired(c)) throw new Error('الاشتراك خلصت مدته. ' + ADMIN_APPROVAL_MSG);
+    const left = subVisitsLeft(c, program);
+    if (left <= 0) throw new Error('زيارات الاشتراك خلصت. ' + ADMIN_APPROVAL_MSG);
+    if (amt > left) throw new Error('الزيارات دي أكتر من اللي فاضل في الاشتراك (' + left + ').');
     c.visitsUsed = (Number(c.visitsUsed) || 0) + amt;
     return 'زيارة ' + c.visitsUsed + ' من ' + programGoal(program);
   }
+  const perS = Math.max(1, Math.min(12, Number(program.stampsPerVisit) || 1));
+  if (amt > perS) throw new Error('الكاشير يزوّد '+perS+' ختم بس في الزيارة زي ما الإدارة محددة. الزيادة بونص من أدمن المحل من لوحته.');
   c.stamps = Math.min(99, (Number(c.stamps) || 0) + amt);
   c.totalStamps = (Number(c.totalStamps) || 0) + amt;
   return c.stamps + ' من ' + programGoal(program);
@@ -1953,19 +2007,28 @@ function customerCardHTML(user, c) {
   const program = programOf(user, c), needed = programGoal(program), ready = customerReady(c, program), type = cardTypeOf(program);
   return `<div class="customer-card">
     ${cardHTML(customerCardArgs(user, c, program))}
-    <div class="row between wrap"><span>${type==='discount' ? `<span class="badge green">خصم ${program.discountPercent||10}% شغال</span>` : type==='subscription' ? `<span class="badge ${ready?'green':''}">${progressText(c,program)}${ready?'':' · خلص'}</span>` : ready ? `<span class="badge green">${icon('gift')} المكافأة جاهزة</span>` : `<span class="badge">${progressText(c,program)}</span>`}
+    <div class="row between wrap"><span>${type==='discount' ? `<span class="badge ${discountUsesLeft(c,program)>0&&!discountExpired(c)?'green':''}">خصم ${program.discountPercent||10}%${discountMaxUses(program)?' · فاضل '+discountUsesLeft(c,program)+' من '+discountMaxUses(program)+' مرة':''}${discountExpired(c)?' · خلصت مدته':''}</span>` : type==='subscription' ? `<span class="badge ${ready?'green':''}">${progressText(c,program)}${ready?'':' · خلص'}</span>` : ready ? `<span class="badge green">${icon('gift')} المكافأة جاهزة</span>` : `<span class="badge">${progressText(c,program)}</span>`}
       <span class="badge">${esc(program.name)} · ${CARD_TYPES[type]}</span>
       ${c.walletSerial ? `<span class="badge green">${icon('wallet')} على المحفظة</span>` : '<span class="badge">لسه مش على المحفظة</span>'}</span>
       <span class="muted small">${c.phone ? esc(c.phone) + ' · ' : ''}آخر زيارة: ${new Date(c.lastVisit).toLocaleDateString('ar-EG')}</span></div>
     <div class="stamp-editor" aria-label="تعديل رصيد ${esc(c.name)} بحرية">
       <span>${icon('edit')} ${type==='points'?'عدّل النقاط بحرية':type==='subscription'?'عدّل الزيارات المستخدمة':type==='discount'?'زيارات الخصم':'عدّل الأختام بحرية'}</span>
       <button class="step-btn" data-adjust="${c.code}" data-delta="-1" title="نقّص">−</button>
-      <input type="number" min="0" max="${type==='points'?100000:365}" value="${type==='points'?(c.points||0):type==='subscription'?(c.visitsUsed||0):type==='discount'?(c.visits||0):c.stamps}" data-stamp-input="${c.code}" aria-label="الرصيد">
+      <input type="number" min="0" max="${type==='points'?100000:365}" value="${type==='points'?(c.points||0):type==='subscription'?(c.visitsUsed||0):type==='discount'?discountUsesUsed(c):c.stamps}" data-stamp-input="${c.code}" aria-label="الرصيد">
       <button class="step-btn" data-adjust="${c.code}" data-delta="1" title="زوّد">+</button>
       <button class="btn small ghost" data-set-stamps="${c.code}">حفظ العدد</button>
       <button class="btn small ghost" data-reset-stamps="${c.code}">تصفير</button>
       <button class="btn small ghost" data-edit-customer="${c.code}">${icon('edit')} بيانات العميل</button>
       <button class="btn small ghost" data-delete-customer="${c.code}">${icon('trash')} حذف</button>
+    </div>
+    <div class="admin-approval" aria-label="موافقة إدارة المحل">
+      <span>${icon('lock')} موافقة الإدارة${approvalCount(c,type==='discount'?'discount':type==='subscription'?'subscription':'reward')?` · <b>في ${approvalCount(c,type==='discount'?'discount':type==='subscription'?'subscription':'reward')} موافقة جاهزة للكاشير</b>`:''}</span>
+      ${type==='discount' ? `<button class="btn small ghost" data-approve="${c.code}" data-approve-kind="discount">وافق على مرة خصم إضافية</button>
+      <button class="btn small ghost" data-reset-discount="${c.code}">صفّر مرات الخصم وجدّد المدة</button>`
+      : type==='subscription' ? `<button class="btn small ghost" data-approve="${c.code}" data-approve-kind="subscription">وافق إن الكاشير يجدّد الاشتراك مرة</button>`
+      : `<button class="btn small ghost" data-approve="${c.code}" data-approve-kind="reward">وافق على مكافأة إضافية للكاشير</button>
+      <button class="btn small ghost" data-bonus="${c.code}">امنح بونص ${type==='points'?(program.pointsPerVisit||10)+' نقطة':(program.stampsPerVisit||1)+' ختم'}</button>`}
+      <small class="muted">الكاشير ميقدرش يدي زيادة عن حد البرنامج لوحده؛ الموافقة من هنا بتتستهلك مرة واحدة وبتتسجل في النشاط.</small>
     </div>
     <div class="customer-actions">
       <button class="btn small" data-stamp="${c.code}">${type==='points'?'+ نقاط زيارة':type==='discount'?'سجّل زيارة بخصم':type==='subscription'?'سجّل زيارة اشتراك':'+ ختم زيارة'}</button>
@@ -1978,12 +2041,12 @@ function bindCustomerActions(db, user, refresh) {
   const find = code => db.customers.find(x => x.code === code && x.owner === user.username);
   const applyStamps = async (c, next, reason) => {
     const program = programOf(user,c), type = cardTypeOf(program);
-    const field = type==='points'?'points':type==='subscription'?'visitsUsed':type==='discount'?'visits':'stamps';
+    const field = type==='points'?'points':type==='subscription'?'visitsUsed':type==='discount'?'discountUses':'stamps';
     const cap = type==='points'?100000:365;
     const clamped = Math.max(0, Math.min(cap, Math.round(Number(next) || 0)));
-    const diff = clamped - (Number(c[field])||0);
+    const diff = clamped - (type==='discount' ? discountUsesUsed(c) : (Number(c[field])||0));
     if (!diff) { toast('العدد زي ما هو، مفيش تغيير.'); return; }
-    c[field] = clamped;
+    c[field] = clamped; if (type==='discount') c.visits = clamped;
     if (type==='stamps') c.totalStamps = Math.max(0, (c.totalStamps || 0) + diff);
     if (type==='points') c.totalPoints = Math.max(0, (c.totalPoints || 0) + diff);
     c.lastVisit = Date.now();
@@ -1994,7 +2057,7 @@ function bindCustomerActions(db, user, refresh) {
     await syncWalletPass(db, user, c);
   };
   const balanceOf = c => { const t = cardTypeOf(programOf(user,c));
-    return t==='points'?(c.points||0):t==='subscription'?(c.visitsUsed||0):t==='discount'?(c.visits||0):c.stamps; };
+    return t==='points'?(c.points||0):t==='subscription'?(c.visitsUsed||0):t==='discount'?discountUsesUsed(c):c.stamps; };
   $$('[data-stamp]').forEach(b => b.onclick = async () => { const c = find(b.dataset.stamp); if (!c) return;
     const program = programOf(user,c);
     if (cardTypeOf(program)==='stamps') { applyStamps(c, c.stamps + Math.max(1,Number(program.stampsPerVisit)||1), 'ختم زيارة لـ'); return; }
@@ -2018,6 +2081,36 @@ function bindCustomerActions(db, user, refresh) {
       if (refresh) refresh();
       await syncWalletPass(db, user, c, '⭐ '+msg+' في '+user.shop);
     } catch(e){ toast(e.message); }
+  });
+  $$('[data-approve]').forEach(b => b.onclick = () => {
+    const c = find(b.dataset.approve); if (!c) return;
+    const kind = b.dataset.approveKind;
+    const n = grantApproval(c, kind);
+    const label = kind==='discount' ? 'مرة خصم إضافية' : kind==='subscription' ? 'تجديد اشتراك بالكاشير' : 'مكافأة إضافية بالكاشير';
+    logEvent(db, user.username, 'approve', 'موافقة إدارة المحل: ' + label + ' لـ ' + c.name + ' (جاهز ' + n + ')');
+    save(db); toast('اتسجلت موافقة الإدارة لـ ' + c.name + ': ' + label + '، الكاشير يقدر ينفذها مرة واحدة.');
+    if (refresh) refresh();
+  });
+  $$('[data-reset-discount]').forEach(b => b.onclick = async () => {
+    const c = find(b.dataset.resetDiscount); if (!c) return;
+    const program = programOf(user,c);
+    c.discountUses = 0; c.visits = 0;
+    if (program.discountExpiryDays) c.discountExpiresAt = Date.now() + program.discountExpiryDays*86400000;
+    c.lastVisit = Date.now();
+    logEvent(db, user.username, 'approve', 'إدارة المحل صفّرت مرات خصم ' + c.name + ' وجدّدت مدة الكارت');
+    save(db); toast('اتصفّرت مرات خصم ' + c.name + ' بموافقة الإدارة.');
+    if (refresh) refresh(); await syncWalletPass(db, user, c);
+  });
+  $$('[data-bonus]').forEach(b => b.onclick = async () => {
+    const c = find(b.dataset.bonus); if (!c) return;
+    const program = programOf(user,c), type = cardTypeOf(program);
+    const amt = type==='points' ? Math.max(1,Number(program.pointsPerVisit)||10) : Math.max(1,Number(program.stampsPerVisit)||1);
+    if (type==='points') { c.points=(Number(c.points)||0)+amt; c.totalPoints=(Number(c.totalPoints)||0)+amt; }
+    else { c.stamps=Math.min(99,(Number(c.stamps)||0)+amt); c.totalStamps=(Number(c.totalStamps)||0)+amt; }
+    c.lastVisit = Date.now();
+    logEvent(db, user.username, 'approve', 'بونص من إدارة المحل لـ ' + c.name + ': +' + amt + (type==='points'?' نقطة':' ختم'));
+    save(db); toast('اتمنح بونص الإدارة لـ ' + c.name + ' · ' + progressText(c, program));
+    if (refresh) refresh(); await syncWalletPass(db, user, c);
   });
   $$('[data-wallet]').forEach(b => b.onclick = () => { const c = find(b.dataset.wallet); if (c) walletFlow(db, user, c); });
   $$('[data-edit-customer]').forEach(b => b.onclick = () => {
@@ -2094,28 +2187,41 @@ function scanBody(db, user, body, restricted, autoAdd) {
       const program = programOf(user,c), ready = customerReady(c,program), type = cardTypeOf(program);
       const defAmt = type==='points' ? Math.max(1, Number(program.pointsPerVisit)||10)
         : type==='stamps' ? Math.max(1, Number(program.stampsPerVisit)||1) : 1;
-      const amtLabel = type==='points' ? 'زوّد كام نقطة؟' : type==='subscription' ? 'زوّد كام زيارة؟'
-        : type==='discount' ? 'الخصم بيطبق على الزيارة دي' : 'زوّد كام ختم؟';
+      const amtLabel = type==='points' ? 'نقاط الزيارة (حد الإدارة '+defAmt+')' : type==='subscription' ? 'زوّد كام زيارة؟'
+        : type==='discount' ? 'الخصم بيطبق على الزيارة دي' : 'أختام الزيارة (حد الإدارة '+defAmt+')';
+      const maxAmt = type==='subscription' ? Math.max(1, subVisitsLeft(c,program)) : defAmt;
+      const discBlocked = type==='discount' && ((discountMaxUses(program) && discountUsesLeft(c,program)<=0) || (discountExpired(c) && approvalCount(c,'discount')<=0));
+      const subBlocked = type==='subscription' && (subVisitsLeft(c,program)<=0 || subExpired(c));
+      const renewAllowed = type==='subscription' && approvalCount(c,'subscription')>0;
+      const rewardAllowed = ready || approvalCount(c,'reward')>0;
+      const blockedMsg = discBlocked ? (discountExpired(c) ? 'كارت الخصم خلصت مدته. ' : 'خلصت مرات الخصم المحددة للعميل. ') + ADMIN_APPROVAL_MSG
+        : subBlocked && !renewAllowed ? 'زيارات الاشتراك خلصت أو مدته انتهت. ' + ADMIN_APPROVAL_MSG
+        : (type==='points'||type==='stamps') && !ready && approvalCount(c,'reward')<=0 ? 'المكافأة لسه ماكملتش، والكاشير يزوّد على قد الزيارة بس. أي مكافأة أو بونص زيادة بموافقة أدمن المحل من لوحته.'
+        : '';
+      const approvalNote = approvalCount(c, type==='discount'?'discount':type==='subscription'?'subscription':'reward')
+        ? '<p class="cashier-approval-note">في موافقة إدارة جاهزة: تقدر تنفذ مرة إضافية واحدة بس.</p>' : '';
       box.innerHTML = `<div class="scan-found"><div class="customer-card">
         ${cardHTML(customerCardArgs(user, c, program))}
         <div class="row between wrap"><span><span class="badge ${ready?'green':''}">${progressText(c,program)}</span>
         <span class="badge">${esc(program.name)} · ${CARD_TYPES[type]}</span></span>
         <span class="muted small">${c.phone ? esc(c.phone) : ''}</span></div>
+        ${approvalNote}
+        ${blockedMsg ? `<p class="cashier-blocked" role="alert">${icon('lock')} ${esc(blockedMsg)}</p>` : ''}
         ${type==='discount' ? '' : `<div class="cashier-amount">
           <span>${amtLabel}</span>
           <button class="step-btn" type="button" data-amt-step="-1" aria-label="نقّص">−</button>
-          <input type="number" min="1" max="${type==='points'?100000:99}" value="${defAmt}" data-cashier-amount="${c.code}" aria-label="الكمية">
+          <input type="number" min="1" max="${maxAmt}" value="${Math.min(defAmt,maxAmt)}" data-cashier-amount="${c.code}" aria-label="الكمية">
           <button class="step-btn" type="button" data-amt-step="1" aria-label="زوّد">+</button>
         </div>`}
         <div class="customer-actions">
-          <button class="btn" data-cashier-stamp="${c.code}">${type==='points'?'+ زوّد النقاط':type==='discount'?'سجّل زيارة بخصم':type==='subscription'?'+ زوّد زيارات':'+ زوّد أختام'}</button>
-          <button class="btn ghost" data-cashier-redeem="${c.code}" ${type==='discount'||type==='subscription'||ready ? '' : 'disabled'}>${type==='discount'?'تطبيق الخصم':type==='subscription'?'تجديد الاشتراك':'استلام المكافأة'}</button>
+          ${type==='discount' ? '' : `<button class="btn" data-cashier-stamp="${c.code}" ${subBlocked ? 'disabled' : ''}>${type==='points'?'+ زوّد النقاط':type==='subscription'?'+ زوّد زيارات':'+ زوّد أختام'}</button>`}
+          <button class="btn ${type==='discount'?'':'ghost'}" data-cashier-redeem="${c.code}" ${(type==='discount'&&!discBlocked)||(type==='subscription'&&renewAllowed)||((type==='points'||type==='stamps')&&rewardAllowed) ? '' : 'disabled'}>${type==='discount'?'تطبيق الخصم':type==='subscription'?'تجديد الاشتراك بموافقة الإدارة':'استلام المكافأة'}</button>
         </div></div></div>`;
       const amtInput = box.querySelector('[data-cashier-amount]');
       box.querySelectorAll('[data-amt-step]').forEach(b => b.onclick = () => {
         if (!amtInput) return;
         const step = type==='points' ? defAmt : 1;
-        amtInput.value = Math.max(1, (Number(amtInput.value)||defAmt) + Number(b.dataset.amtStep) * step);
+        amtInput.value = Math.min(maxAmt, Math.max(1, (Number(amtInput.value)||defAmt) + Number(b.dataset.amtStep) * step));
       });
       const stampBtn = box.querySelector('[data-cashier-stamp]');
       if (stampBtn) stampBtn.onclick = async () => {
@@ -2127,7 +2233,7 @@ function scanBody(db, user, body, restricted, autoAdd) {
       };
       const redeemBtn = box.querySelector('[data-cashier-redeem]');
       if (redeemBtn) redeemBtn.onclick = async () => {
-        try { const msg = redeemCard(c, program);
+        try { const msg = redeemCard(c, program, 'cashier');
           logEvent(db, user.username, 'redeem', msg + ' ' + c.name + ' (كاشير)'); save(db);
           toast(c.name + ' ' + msg); showCustomer(c.code); await syncWalletPass(db, user, c, '⭐ '+msg+' في '+user.shop);
         } catch(e){ toast(e.message); }
@@ -2367,7 +2473,7 @@ function renderDashBody(db, user) {
     const program = activeProgram(user);
     const state = { shop: user.shop, reward: program.reward, stampsNeeded: program.stampsNeeded, cardType: cardTypeOf(program),
       stampsPerVisit: program.stampsPerVisit||1, pointsPerVisit: program.pointsPerVisit, pointsNeeded: program.pointsNeeded, discountPercent: program.discountPercent,
-      discountApplies: program.discountApplies, discountExpiryDays: program.discountExpiryDays,
+      discountApplies: program.discountApplies, discountExpiryDays: program.discountExpiryDays, discountMaxUses: program.discountMaxUses||0,
       subVisits: program.subVisits, subDays: program.subDays, design: { ...program.design }, settings: user.settings || {} };
     body.innerHTML = `<div class="panel"><h3>${icon('gift')} برامج الولاء — الباقة ${planOf(user).name}</h3>
       <p class="sub">عندك ${user.programs.length} من ${planLimits(user).programs} برنامج. اختار البرنامج النشط وعدّل تصميمه ومكافأته تحت، والعملاء الجدد يقدروا يدخلوا أي برنامج من تبويب العملاء.</p>
@@ -2387,7 +2493,7 @@ function renderDashBody(db, user) {
       const reward = prompt('مكافأة البرنامج', 'هدية'); if (!reward) return;
       const id = 'program-' + Date.now().toString(36);
       user.programs.push({ id, name: name.trim(), reward: reward.trim(), stampsNeeded: 5, cardType,
-        pointsPerVisit:10, pointsNeeded:100, discountPercent:10, discountApplies:'على كل الطلبات', discountExpiryDays:0, subVisits:10, subDays:30, design: { ...activeProgram(user).design } });
+        pointsPerVisit:10, pointsNeeded:100, discountPercent:10, discountApplies:'على كل الطلبات', discountExpiryDays:0, discountMaxUses:0, subVisits:10, subDays:30, design: { ...activeProgram(user).design } });
       user.activeProgramId = id; syncLegacyProgram(user);
       logEvent(db,user.username,'program','إنشاء برنامج ولاء ' + name.trim()); save(db); render();
       toast('اتعمل البرنامج، عدّل تصميمه واحفظه.');
@@ -2398,14 +2504,14 @@ function renderDashBody(db, user) {
     $('#dash-actions').innerHTML = `<button class="btn full" id="save-design">${icon('save')} حفظ تصميم «${esc(program.name)}»</button>
       <button class="btn full dark" id="sync-design-wallet" style="margin-top:10px">${icon('refresh')} تحديث كروت المحفظة بالشكل الجديد (${programWalletCustomers().length} كارت)</button>
       <p class="field-hint center" id="sync-design-status">الحفظ بيطبّق الشكل الجديد على عملاء البرنامج ده. زرار التحديث بيبعته فورًا لكروت المحفظة الموجودة من غير ما يستنى الختم الجاي، ومن غير تغيير عدد الأختام.</p>`;
-    const designDirty = () => state.shop.trim() !== user.shop || state.reward.trim() !== program.reward || state.stampsNeeded !== program.stampsNeeded || state.cardType !== cardTypeOf(program) || state.pointsPerVisit !== program.pointsPerVisit || state.pointsNeeded !== program.pointsNeeded || state.discountPercent !== program.discountPercent || state.discountApplies !== program.discountApplies || state.discountExpiryDays !== program.discountExpiryDays || state.subVisits !== program.subVisits || state.subDays !== program.subDays || state.stampsPerVisit !== (program.stampsPerVisit||1) || JSON.stringify(state.design) !== JSON.stringify(program.design);
+    const designDirty = () => state.shop.trim() !== user.shop || state.reward.trim() !== program.reward || state.stampsNeeded !== program.stampsNeeded || state.cardType !== cardTypeOf(program) || state.pointsPerVisit !== program.pointsPerVisit || state.pointsNeeded !== program.pointsNeeded || state.discountPercent !== program.discountPercent || state.discountApplies !== program.discountApplies || state.discountExpiryDays !== program.discountExpiryDays || (state.discountMaxUses||0) !== (program.discountMaxUses||0) || state.subVisits !== program.subVisits || state.subDays !== program.subDays || state.stampsPerVisit !== (program.stampsPerVisit||1) || JSON.stringify(state.design) !== JSON.stringify(program.design);
     const saveDesign = () => {
       user.shop = state.shop.trim() || user.shop;
       program.reward = state.reward.trim() || program.reward;
       program.stampsNeeded = state.stampsNeeded;
       program.cardType = state.cardType || 'stamps';
       program.stampsPerVisit = state.stampsPerVisit||1; program.pointsPerVisit = state.pointsPerVisit; program.pointsNeeded = state.pointsNeeded;
-      program.discountPercent = state.discountPercent; program.discountApplies = String(state.discountApplies||'على كل الطلبات').slice(0,64); program.discountExpiryDays = state.discountExpiryDays||0; program.subVisits = state.subVisits; program.subDays = state.subDays;
+      program.discountPercent = state.discountPercent; program.discountApplies = String(state.discountApplies||'على كل الطلبات').slice(0,64); program.discountExpiryDays = state.discountExpiryDays||0; program.discountMaxUses = Math.max(0, Math.round(Number(state.discountMaxUses)||0)); program.subVisits = state.subVisits; program.subDays = state.subDays;
       program.design = { ...state.design };
       syncLegacyProgram(user);
       save(db);
@@ -2442,7 +2548,7 @@ function renderDashBody(db, user) {
     const absentList = list.filter(c => c.lastVisit < monthAgo);
     const readyList = list.filter(c => customerReady(c, programOf(user,c)) && cardTypeOf(programOf(user,c))!=='discount' && cardTypeOf(programOf(user,c))!=='subscription');
     const walletList = list.filter(c => c.walletSerial);
-    const history = (db.events || []).filter(e => e.owner === user.username && ['notify','stamp','redeem','edit'].includes(e.type)).slice(0, 15);
+    const history = (db.events || []).filter(e => e.owner === user.username && ['notify','stamp','redeem','edit','approve','cashier'].includes(e.type)).slice(0, 15);
     const segs = [
       ['المحل فاضي دلوقتي', `المحل فاضي دلوقتي عند ${user.shop}، تعالى اختم كارتك من غير زحمة وقرّب من مكافأتك: ${activeProgram(user).reward}.`, list],
       ['وحشتنا، غبت عنا', `وحشتنا في ${user.shop}، بقالك فترة غايب. كارتك مستنيك وختمك الجاي يقربك من: ${activeProgram(user).reward}.`, absentList],
@@ -3480,7 +3586,7 @@ function render() {
       ? { shop: user.shop, reward: user.reward, stampsNeeded: user.stampsNeeded, cardType: cardTypeOf(activeProgram(user)),
           pointsPerVisit: activeProgram(user).pointsPerVisit, pointsNeeded: activeProgram(user).pointsNeeded,
           discountPercent: activeProgram(user).discountPercent, discountApplies: activeProgram(user).discountApplies,
-          discountExpiryDays: activeProgram(user).discountExpiryDays, subVisits: activeProgram(user).subVisits, subDays: activeProgram(user).subDays, design: { ...user.design } }
+          discountExpiryDays: activeProgram(user).discountExpiryDays, discountMaxUses: activeProgram(user).discountMaxUses||0, subVisits: activeProgram(user).subVisits, subDays: activeProgram(user).subDays, design: { ...user.design } }
       : { shop: 'محلّك هنا', reward: 'الخامس هدية', stampsNeeded: 5, cardType: 'stamps', design: defaultDesign() };
     $('#designer-slot').innerHTML = designerHTML(state, 'pub');
     bindDesigner(state, 'pub');
@@ -3494,7 +3600,7 @@ function render() {
       program.reward = state.reward.trim() || program.reward;
       program.stampsNeeded = state.stampsNeeded; program.cardType = state.cardType || cardTypeOf(program);
       program.stampsPerVisit = state.stampsPerVisit||1; program.pointsPerVisit = state.pointsPerVisit; program.pointsNeeded = state.pointsNeeded;
-      program.discountPercent = state.discountPercent; program.discountApplies = String(state.discountApplies||'على كل الطلبات').slice(0,64); program.discountExpiryDays = state.discountExpiryDays||0; program.subVisits = state.subVisits; program.subDays = state.subDays;
+      program.discountPercent = state.discountPercent; program.discountApplies = String(state.discountApplies||'على كل الطلبات').slice(0,64); program.discountExpiryDays = state.discountExpiryDays||0; program.discountMaxUses = Math.max(0, Math.round(Number(state.discountMaxUses)||0)); program.subVisits = state.subVisits; program.subDays = state.subDays;
       program.design = { ...state.design };
       syncLegacyProgram(user);
       save(db); toast('اتحفظ التصميم على حسابك');

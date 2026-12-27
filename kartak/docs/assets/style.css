@@ -1434,3 +1434,10 @@ body.auth-page #site-footer,body.auth-page #topbar{display:none}
   .cashier-only-badge{padding:6px 9px;font-size:12px}
   .cashier-amount{flex-wrap:wrap}
 }
+.admin-approval{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#FFF6E8;border:1px dashed #E4C88F;border-radius:16px;padding:12px}
+.admin-approval>span{font-weight:800;font-size:13.5px;width:100%;display:inline-flex;align-items:center;gap:8px;color:#7A5510}
+.admin-approval>span svg{width:17px;height:17px}
+.admin-approval small{width:100%;line-height:1.7}
+.cashier-blocked{display:flex;gap:9px;align-items:flex-start;background:#FDECEC;border:1px solid #F3B8B8;color:#8C1D18;border-radius:16px;padding:13px 15px;font-weight:700;line-height:1.8;margin:14px 0 0}
+.cashier-blocked svg{flex:0 0 19px;width:19px;height:19px;margin-top:3px}
+.cashier-approval-note{background:#E7F6EE;border:1px solid #BFE6D6;color:#0B5C46;border-radius:16px;padding:12px 15px;font-weight:800;line-height:1.8;margin:14px 0 0}
