@@ -63,7 +63,7 @@ function releaseNotification(user) {
   user.usage.notifications = Math.max(0, notificationUsage(user) - 1);
 }
 function notificationLimitMsg(user) {
-  return 'خلصت إشعارات باقة ' + planOf(user).name + ' الشهر ده (' + planLimits(user).notifications + ' إشعار). الكارت اتحدّث، بس الإشعار ما اتبعتش. رقّي الباقة من إدارة Loly Card عشان الإشعارات تكمل.';
+  return 'خلصت إشعارات باقة ' + planOf(user).name + ' الشهر ده (' + planLimits(user).notifications + ' إشعار). الكارت اتحدّث، بس الإشعار ما اتبعتش. ' + (user.plan === 'pro' ? 'دي أعلى باقة عندنا، كلّم إدارة Loly Card عشان نشوف حل.' : 'رقّي الباقة من إدارة Loly Card عشان الإشعارات تكمل.');
 }
 function planUsage(db, user) {
   return { customers: db.customers.filter(c => c.owner === user.username).length,
@@ -71,6 +71,7 @@ function planUsage(db, user) {
     notifications: notificationUsage(user) };
 }
 function upgradeText(user, what) {
+  if (user.plan === 'pro') return what + ' وصل لحد أعلى باقة عندنا (الذهبية: ' + planLimits(user).customers + ' عميل). كلّم إدارة Loly Card عشان نشوف حل يناسب حجم محلك.';
   const next = user.plan === 'trial' ? 'العادية' : user.plan === 'starter' ? 'الفضية' : 'الذهبية';
   return what + ' وصل لحد الباقة ' + planOf(user).name + '. رقّي للباقة ' + next + ' من إدارة Loly Card عشان تكمل.';
 }
@@ -132,6 +133,55 @@ function customerReady(c, program){ const t=cardTypeOf(program);
   if(t==='subscription') return customerBalance(c,program) < programGoal(program) && (!c.subExpiresAt || c.subExpiresAt > Date.now());
   if(t==='cars') return customerBalance(c,program) < programGoal(program) && (!c.carExpiresAt || c.carExpiresAt > Date.now());
   return customerBalance(c,program) >= programGoal(program); }
+/* «جاهز» بلغة كل نوع: مكافأة كملت (أختام/نقاط)، خصم لسه شغال وله مرات،
+   اشتراك فيه زيارات ومدته شغالة، أو صيانات وضمان سيارات لسه شغالين.
+   قبل v43 شريحة «مكافأتك جاهزة» كانت بتستبعد الخصم والاشتراك والسيارات
+   فتطلع صفر دايمًا مهما كان عندهم عملاء جاهزين يستخدموا كارتاتهم. */
+function customerBenefitReady(c, program){ const t=cardTypeOf(program);
+  if(t==='discount') return !discountExpired(c) && discountUsesLeft(c,program)>0;
+  if(t==='subscription') return !subExpired(c) && subVisitsLeft(c,program)>0;
+  if(t==='cars') return !carExpired(c) && carServicesLeft(c,program)>0;
+  return customerBalance(c,program) >= programGoal(program); }
+function customerNearDone(c, program){ const t=cardTypeOf(program), bal=customerBalance(c,program), goal=programGoal(program);
+  if(t==='points') return bal<goal && goal-bal<=Math.max(1,Number(program.pointsPerVisit)||10);
+  if(t==='discount') return discountMaxUses(program)>0 && discountUsesLeft(c,program)===1 && !discountExpired(c);
+  if(t==='subscription') return subVisitsLeft(c,program)===1 && !subExpired(c);
+  if(t==='cars') return carServicesLeft(c,program)===1 && !carExpired(c);
+  return bal===goal-1; }
+function subDueSoon(c){ return !!(c.subExpiresAt && c.subExpiresAt>Date.now() && c.subExpiresAt-Date.now()<=7*86400000); }
+/* نصوص الحملات والغياب والقرب بلغة نوع البرنامج، مصدر واحد عشان
+   كارت سيارات/نقاط/خصم/اشتراك ما يوصلهوش «تعالى اختم كارتك». */
+function programRewardText(program){ const t=cardTypeOf(program);
+  if(t==='discount') return 'خصم '+(Number(program.discountPercent)||10)+'% '+(program.discountApplies||'على كل الطلبات');
+  if(t==='cars') return String(program.carReward||'').trim() || ('صيانة عربيتك وضمانها '+(program.carWarrantyDays||365)+' يوم');
+  if(t==='subscription') return 'اشتراكك '+(program.subVisits||10)+' زيارة';
+  return program.reward||'هدية'; }
+function campaignTexts(user, program){ const t=cardTypeOf(program), shop=user.shop, reward=programRewardText(program);
+  const act = t==='points' ? 'تعالى زوّد نقاطك' : t==='discount' ? 'تعالى استخدم خصمك' : t==='subscription' ? 'تعالى استخدم زيارة من اشتراكك' : t==='cars' ? 'تعالى اعمل صيانة عربيتك' : 'تعالى اختم كارتك';
+  const next = t==='points' ? 'نقاطك الجاية تقربك من مكافأتك' : t==='discount' ? 'خصمك لسه شغال ومستنيك' : t==='subscription' ? 'زيارات اشتراكك لسه متاحة' : t==='cars' ? 'صيانتك المشمولة وضمانك لسه شغالين' : 'ختمك الجاي يقربك من مكافأتك';
+  return {
+    quiet: 'المحل فاضي دلوقتي عند '+shop+'، '+act+' من غير زحمة: '+reward+'.',
+    absent: 'وحشتنا في '+shop+'، بقالك فترة غايب. كارتك مستنيك و'+next+': '+reward+'.',
+    ready: t==='discount' ? 'خصمك جاهز في '+shop+': '+reward+'. تعالى استخدمه قبل ما يخلص.'
+      : t==='subscription' ? 'زيارات اشتراكك متاحة في '+shop+': '+reward+'. تعالى استخدمها قبل ما الاشتراك يخلص.'
+      : t==='cars' ? 'صيانة عربيتك المشمولة جاهزة في '+shop+': '+reward+'. تعالى اعملها وانت مطمن على الضمان.'
+      : 'مبروك! مكافأتك جاهزة في '+shop+': '+reward+'. تعالى استلمها.',
+    readyTitle: t==='discount' ? 'خصمك جاهز' : t==='subscription' ? 'زيارات اشتراكك متاحة' : t==='cars' ? 'صيانتك المشمولة جاهزة' : 'مكافأتك جاهزة',
+    near: t==='points' ? 'انت قريب أوي من مكافأتك في '+shop+': '+reward+'. زيارة واحدة وتكمّل نقاطك.'
+      : t==='discount' ? 'فاضلك مرة خصم واحدة في '+shop+': '+reward+'. تعالى استخدمها قبل ما تخلص.'
+      : t==='subscription' ? 'فاضلك زيارة واحدة في اشتراكك في '+shop+'. تعالى استخدمها وجدّد اشتراكك.'
+      : t==='cars' ? 'فاضلك صيانة واحدة مشمولة في '+shop+'. تعالى اعملها وراجع ضمان عربيتك.'
+      : 'انت قريب أوي من مكافأتك في '+shop+': '+reward+'. زيارة واحدة وتكمّل أختامك.',
+    nearTitle: t==='points' ? 'قربت تكمّل نقاطك' : t==='discount' ? 'فاضلك مرة خصم واحدة' : t==='subscription' ? 'فاضلك زيارة اشتراك واحدة' : t==='cars' ? 'فاضلك صيانة واحدة' : 'فاضلك ختم واحد',
+    offer: 'عرض خاص لحاملي كارت '+shop+' النهاردة. '+act+' واسأل عن عرض الكارت.',
+    week: 'أسبوع جديد في '+shop+' وكارتك مستنيك: '+next+': '+reward+'.',
+    absentOne: name => 'وحشتنا يا '+name+' في '+shop+'. كارتك مستنيك و'+next+': '+reward+'.',
+    readyOne: name => t==='discount' ? name+'، خصمك جاهز في '+shop+': '+reward+'. تعالى استخدمه.'
+      : t==='subscription' ? name+'، زيارات اشتراكك متاحة في '+shop+'. تعالى استخدمها قبل ما الاشتراك يخلص.'
+      : t==='cars' ? name+'، صيانة عربيتك المشمولة جاهزة في '+shop+'. تعالى اعملها وانت مطمن على الضمان.'
+      : 'مبروك '+name+'! مكافأتك جاهزة في '+shop+': '+reward+'. تعالى استلمها.',
+    nearShop: branchName => 'انت قريب من '+shop+(branchName?' ('+branchName+')':'')+'! '+act+(t==='stamps'||t==='points' ? ' واستلم مكافأتك لو كملت 🎁' : '')+'.',
+  }; }
 function progressText(c, program){ const t=cardTypeOf(program), bal=customerBalance(c,program), goal=programGoal(program);
   if(t==='points') return bal+' من '+goal+' نقطة';
   if(t==='discount'){ const mx=discountMaxUses(program); return 'خصم '+(Number(program.discountPercent)||10)+'%'+(mx?' · فاضل '+discountUsesLeft(c,program)+' من '+mx+' مرة':''); }
@@ -299,7 +349,7 @@ function normalizeAccount(user) {
   if (!user.programs.some(p => p.id === user.activeProgramId)) user.activeProgramId = user.programs[0].id;
   syncLegacyProgram(user);
   user.settings = { absentDays: 30, alerts: true, phone: '', address: '', lat: '', lng: '', radius: 300,
-    nearMsg: 'انت قريب مننا، تعالى اختم كارتك!', cashierPinHash: '', cashierPinSalt: '', ...(user.settings || {}) };
+    nearMsg: '', cashierPinHash: '', cashierPinSalt: '', ...(user.settings || {}) };
   if (!Array.isArray(user.branches) || !user.branches.length) {
     user.branches = [{ id: 'branch-1', name: 'الفرع الرئيسي', address: user.settings.address || '',
       lat: user.settings.lat || '', lng: user.settings.lng || '', nearMsg: user.settings.nearMsg || '' }];
@@ -308,6 +358,10 @@ function normalizeAccount(user) {
     id: String(b.id || ('branch-' + (i + 1))), name: String(b.name || ('فرع ' + (i + 1))),
     address: String(b.address || ''), lat: String(b.lat || ''), lng: String(b.lng || ''),
     nearMsg: String(b.nearMsg || user.settings.nearMsg || '') }));
+  /* رسالة القرب الافتراضية القديمة بلغة الأختام بتتفضّى عشان تتولد
+     بلغة نوع برنامج كل عميل؛ اللي كتب رسالته بنفسه بتفضل زي ما هي. */
+  if (user.settings.nearMsg === 'انت قريب مننا، تعالى اختم كارتك!') user.settings.nearMsg = '';
+  user.branches.forEach(b => { if (b.nearMsg === 'انت قريب مننا، تعالى اختم كارتك!') b.nearMsg = ''; });
   const first = user.branches[0];
   user.settings.address = first.address; user.settings.lat = first.lat; user.settings.lng = first.lng;
   if (first.nearMsg) user.settings.nearMsg = first.nearMsg;
@@ -673,6 +727,15 @@ function load() {
   db.users = (db.users || []).filter(u => !(u.username === 'admin' && u.password === 'admin1234'));
   db.users.forEach(u => { u.active = u.active !== false; normalizeAccount(u); });
   db.events = db.events || [];
+  db.customers = db.customers || [];
+  /* عملاء اتضافوا من اللوحة قبل v43 من غير اسم/مكافأة البرنامج:
+     نكمّلهم من برنامجهم الحالي عشان لو اتشال بعدين يفضل بياناته. */
+  db.customers.forEach(c => {
+    if (c.programName && c.programReward) return;
+    const owner = db.users.find(u => u.username === c.owner);
+    const prog = owner && (owner.programs || []).find(p => p.id === c.programId);
+    if (prog) { c.programName = c.programName || prog.name; c.programReward = c.programReward || prog.reward; }
+  });
   return db;
 }
 function save(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
@@ -1525,6 +1588,26 @@ async function passPayload(user, customer, opts = {}) {
   // current message and no banner fires), so a message send is a single PUT
   // whose only notification-relevant change is this field.
   if (opts.notification) body.notification = String(opts.notification).slice(0, 256);
+  /* تحديث صامت قبل إشعار محسوب: نشيل changeMessage عشان تغيير الرصيد
+     ما يطلّعش بانر مجاني بره حد إشعارات الباقة؛ البانر الوحيد بيبقى
+     من حقل notification اللي اتحسب على الحد. */
+  if (opts.quietUpdate) {
+    [body.secondaryFields, body.headerFields].forEach(list =>
+      (list || []).forEach(f => { delete f.changeMessage; }));
+  }
+  /* موقع قرب المحل بيتحط في الجسم القياسي كمان مش الغني بس، عشان
+     الوقوع من الغني للقياسي (رفض Pro) ما يمسحش الموقع من الكارت بصمت. */
+  if (!opts.noLocations) {
+    const locations = shopLocations(user);
+    if (locations.length) {
+      body.locations = locations.map(({ branch, loc }) => {
+        const custom = String(branch.nearMsg || user.settings?.nearMsg || '').trim();
+        const near = (custom && custom !== 'انت قريب مننا، تعالى اختم كارتك!')
+          ? custom : campaignTexts(user, program).nearShop(branch.name);
+        return { ...loc, relevantText: near.slice(0, 128) };
+      });
+    }
+  }
   if (rich) {
     // Pro/trial branding: exact shop color, gold-seal strip artwork, Loly logo.
     if (/^#[0-9a-fA-F]{6}$/.test(d.c1 || '')) body.color = d.c1;
@@ -1536,14 +1619,6 @@ async function passPayload(user, customer, opts = {}) {
     const logo = (d.logo && /^data:image\//.test(d.logo)) ? ((d.logoAutoFit!==false ? await fittedWalletLogoDataUrl(d.logo) : d.logo) || walletLogoDataUrl()) : walletLogoDataUrl();
     if (!logo) throw new Error('لوجو الكارت ما اتولدش على الجهاز ده، فالتحديث وقف قبل ما يمسح اللوجو من الكارت.');
     body.logoURL = logo; body.iconURL = walletLogoDataUrl() || logo;
-    const locations = shopLocations(user);
-    if (locations.length) {
-      body.locations = locations.map(({ branch, loc }) => {
-        const near = String(branch.nearMsg || user.settings?.nearMsg || '').trim()
-          || 'انت قريب من ' + user.shop + ' (' + branch.name + ')! تعالى واستخدم كارتك' + (type==='discount' ? ' وخد خصمك' : ready && type!=='subscription' && type!=='cars' ? ' واستلم مكافأتك 🎁' : '');
-        return { ...loc, relevantText: near.slice(0, 128) };
-      });
-    }
   }
   return body;
 }
@@ -1573,15 +1648,26 @@ async function walletWrite(path, method, user, customer, opts = {}) {
       if (requireRich) throw new Error('الخدمة رفضت تحديث الشكل الغني (الشريط واللوجو واللون مميزات Pro/تجربة): ' + (e.serverMsg || e.message) + ' — ما بعتش نسخة من غير شريط عشان ما أمسحش شكل الكارت. فعّل Pro أو جدّد التجربة من WalletWallet وبعدين حدّث تاني.');
     }
   }
-  const res = await walletFetch(path, { method, body: JSON.stringify(await passPayload(user, customer, opts)) });
-  return { ...(res || {}), rich: false };
+  try {
+    const res = await walletFetch(path, { method, body: JSON.stringify(await passPayload(user, customer, opts)) });
+    return { ...(res || {}), rich: false };
+  } catch (e) {
+    /* لو الخدمة رفضت الجسم القياسي بسبب الموقع/الخطة، نعيد من غير
+       موقع عشان الكارت يتحدّث، بس نرجّع تحذير واضح إن قرب المحل
+       اتشال من الكارت ده بدل ما يختفي بصمت. */
+    const hasLoc = shopLocations(user).length && !opts.noLocations;
+    if (!hasLoc || !(isProRejection(e) || /location|relevant/i.test(String(e.serverMsg || e.message || '')))) throw e;
+    const res = await walletFetch(path, { method, body: JSON.stringify(await passPayload(user, customer, { ...opts, noLocations: true })) });
+    return { ...(res || {}), rich: false, locationsDropped: true,
+      warning: 'الكارت اتحدّث، بس خدمة المحفظة رفضت موقع قرب المحل على الخطة الحالية، فإشعار القرب اتشال من كارت ' + customer.name + '. فعّل Pro أو راجع خطة WalletWallet عشان يرجع.' };
+  }
 }
 async function sendWalletMessage(db, user, customer, text) {
   if (!customer.walletSerial) throw new Error('العميل ده لسه معندوش كارت محفظة صادر. اصدره من «كارت المحفظة» عند العميل الأول.');
   if (!walletKey()) throw new Error('اربط مفتاح WalletWallet الأول من تبويب «ربط المحفظة».');
   /* كل إشعار فعلي بيتحسب على حد الباقة: حملة أو رسالة أو إشعار زيارة.
      بنحجز مكان قبل الإرسال ونرجّعه لو فشل، عشان العدّاد يبقى حقيقي. */
-  if (!reserveNotification(user)) throw new Error(notificationLimitMsg(user));
+  if (!reserveNotification(user)) { const err = new Error(notificationLimitMsg(user)); err.notificationLimit = true; throw err; }
   try { return await sendWalletMessageInner(db, user, customer, text); }
   catch (e) { releaseNotification(user); save(db); throw e; }
 }
@@ -1594,19 +1680,22 @@ async function sendWalletMessageInner(db, user, customer, text) {
   // with a changeMessage. Regenerating the whole payload here could also
   // change design/strip/stamps fields in the same PUT and suppress it, so
   // read the stored body and send it back with only `notification` changed.
-  let res = null;
+  let res = null, storedBody = null;
   try {
     const stored = await walletFetch(path + '/body');
-    const storedBody = stored && stored.body && typeof stored.body === 'object' ? stored.body : null;
-    if (storedBody) {
-      if (storedBody.notification === msg || customer.lastNotification === msg) {
-        msg = msg + ' · ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      }
-      res = await walletFetch(path, { method: 'PUT', body: JSON.stringify({ ...storedBody, notification: msg.slice(0, 256) }) });
-    }
+    storedBody = stored && stored.body && typeof stored.body === 'object' ? stored.body : null;
   } catch (e) {
     if (/404|401|429/.test(String(e && e.message || ''))) throw e;
-    res = null; // fall through to the generated-payload path below
+    storedBody = null; // جسم الكارت مش مقروء على الخطة: نروح للمسار البديل
+  }
+  if (storedBody) {
+    if (storedBody.notification === msg || customer.lastNotification === msg) {
+      msg = msg + ' · ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    /* لو PUT الإشعار فشل (500 مثلًا) الخطأ يطلع على طول من غير كتابات
+       زيادة عند الخدمة؛ قبل v43 كان بيقع للمسار البديل ويعيد كتابة
+       الكارت والإشعار تاني قبل ما يفشل نهائيًا. */
+    res = await walletFetch(path, { method: 'PUT', body: JSON.stringify({ ...storedBody, notification: msg.slice(0, 256) }) });
   }
   if (!res) {
     /* ما تبعتش payload متولد من جديد + إشعار في PUT واحدة: أي اختلاف
@@ -1692,17 +1781,33 @@ async function issueWalletPass(db, user, customer, opts = {}) {
   save(db);
   return result;
 }
-async function syncWalletPass(db, user, customer, notifyText) {
-  if (!customer.walletSerial || !walletKey()) return;
+async function syncWalletPass(db, user, customer, notifyText, opts = {}) {
+  if (!customer.walletSerial) return;
+  if (!walletKey()) {
+    /* عميل عنده كارت صادر والمفتاح مش مربوط على الجهاز ده: الزيارة
+       اتسجلت عند المحل، بس لازم صاحب المحل يعرف إن كارت المحفظة
+       ما اتحدّثش بدل ما تعدي بصمت. */
+    toast('اتسجل عندك، بس كارت محفظة ' + customer.name + ' ما اتحدّثش لأن مفتاح WalletWallet مش مربوط على الجهاز ده. اربطه من تبويب «ربط المحفظة» وبعدين حدّث الكارت.');
+    return;
+  }
   try {
     if (notifyText) {
-      // Visit update: push new balance first, then a notification-only PUT
-      // (only `notification` changes) so Apple AND Google banner it.
-      await issueWalletPass(db, user, customer);
+      // Visit update: push new balance first (quietly, no free banner),
+      // then a notification-only PUT counted against the plan limit.
+      const issued = await issueWalletPass(db, user, customer, { quietUpdate: true });
       const r = await sendWalletMessage(db, user, customer, notifyText);
-      if (r.notifiedDevices === 0) toast('الكارت اتحدّث، بس الخدمة مش شايفة جهاز Apple مسجل. كارت Google ممكن يكون وصله عادي، وGoogle بتسمح بـ 3 إشعارات لكل كارت في 24 ساعة.');
-    } else await issueWalletPass(db, user, customer);
-  } catch (e) { toast('اتسجل عندك، بس تحديث كارت المحفظة فشل: ' + e.message); }
+      if (issued && issued.warning) toast(issued.warning);
+      else if (r.notifiedDevices === 0) toast('الكارت اتحدّث، بس الخدمة مش شايفة جهاز Apple مسجل. كارت Google ممكن يكون وصله عادي، وGoogle بتسمح بـ 3 إشعارات لكل كارت في 24 ساعة.');
+    } else {
+      const issued = await issueWalletPass(db, user, customer, opts);
+      if (issued && issued.warning) toast(issued.warning);
+    }
+  } catch (e) {
+    /* حد الإشعارات: الكارت اتحدّث فعلًا والإشعار بس اللي وقف، فالرسالة
+       بتتقال زي ما هي من غير «تحديث الكارت فشل» المتناقضة. */
+    if (e && e.notificationLimit) toast('اتسجل عندك و' + e.message);
+    else toast('اتسجل عندك، بس تحديث كارت المحفظة فشل: ' + e.message);
+  }
 }
 
 /* ---------- chrome ---------- */
@@ -2447,7 +2552,7 @@ function customerCardHTML(user, c) {
 }
 function bindCustomerActions(db, user, refresh) {
   const find = code => db.customers.find(x => x.code === code && x.owner === user.username);
-  const applyStamps = async (c, next, reason) => {
+  const applyStamps = async (c, next, reason, eventType = 'edit') => {
     const program = programOf(user,c), type = cardTypeOf(program);
     const field = type==='points'?'points':type==='subscription'?'visitsUsed':type==='cars'?'servicesUsed':type==='discount'?'discountUses':'stamps';
     const cap = type==='points'?100000:365;
@@ -2458,19 +2563,26 @@ function bindCustomerActions(db, user, refresh) {
     if (type==='stamps') c.totalStamps = Math.max(0, (c.totalStamps || 0) + diff);
     if (type==='points') c.totalPoints = Math.max(0, (c.totalPoints || 0) + diff);
     c.lastVisit = Date.now();
-    logEvent(db, user.username, 'edit', reason + ' ' + c.name + ' بقت ' + progressText(c, program));
+    logEvent(db, user.username, eventType, reason + ' ' + c.name + ' بقت ' + progressText(c, program));
     save(db);
     toast(`اتعدّل رصيد ${c.name}: ${progressText(c, program)}`);
     if (refresh) refresh();
-    await syncWalletPass(db, user, c, '⭐ اتحدّث كارتك في '+user.shop+': '+progressText(c, program));
+    const readyNow = (type==='stamps'||type==='points') && customerBalance(c,program) >= programGoal(program);
+    await syncWalletPass(db, user, c, readyNow
+      ? '🎁 مبروك! مكافأتك جاهزة للاستلام في '+user.shop+': '+(program.reward||'هدية')+' ('+progressText(c, program)+'). تعالى استلمها.'
+      : '⭐ اتحدّث كارتك في '+user.shop+': '+progressText(c, program));
   };
   const balanceOf = c => { const t = cardTypeOf(programOf(user,c));
     return t==='points'?(c.points||0):t==='subscription'?(c.visitsUsed||0):t==='cars'?(c.servicesUsed||0):t==='discount'?discountUsesUsed(c):c.stamps; };
   $$('[data-stamp]').forEach(b => b.onclick = async () => { const c = find(b.dataset.stamp); if (!c) return;
     const program = programOf(user,c);
-    if (cardTypeOf(program)==='stamps') { applyStamps(c, c.stamps + Math.max(1,Number(program.stampsPerVisit)||1), 'ختم زيارة لـ'); return; }
+    if (cardTypeOf(program)==='stamps') { applyStamps(c, c.stamps + Math.max(1,Number(program.stampsPerVisit)||1), 'ختم زيارة لـ', 'stamp'); return; }
     try { const msg = addVisit(c, program); logEvent(db,user.username,'stamp','زيارة '+c.name+': '+msg); save(db);
-      toast(c.name+': '+msg); if (refresh) refresh(); await syncWalletPass(db,user,c,'⭐ '+msg+' في '+user.shop);
+      toast(c.name+': '+msg); if (refresh) refresh();
+      const readyNow = cardTypeOf(program)==='points' && customerBalance(c,program) >= programGoal(program);
+      await syncWalletPass(db,user,c, readyNow
+        ? '🎁 مبروك! مكافأتك جاهزة للاستلام في '+user.shop+': '+(program.reward||'هدية')+' ('+progressText(c,program)+'). تعالى استلمها.'
+        : '⭐ '+msg+' في '+user.shop);
     } catch(e){ toast(e.message); } });
   $$('[data-adjust]').forEach(b => b.onclick = () => { const c = find(b.dataset.adjust); if (c) applyStamps(c, balanceOf(c) + Number(b.dataset.delta), Number(b.dataset.delta) > 0 ? 'تزوييد ختم لـ' : 'تنقيص ختم من'); });
   $$('[data-set-stamps]').forEach(b => b.onclick = () => {
@@ -2507,7 +2619,8 @@ function bindCustomerActions(db, user, refresh) {
     c.lastVisit = Date.now();
     logEvent(db, user.username, 'approve', 'إدارة المحل صفّرت مرات خصم ' + c.name + ' وجدّدت مدة الكارت');
     save(db); toast('اتصفّرت مرات خصم ' + c.name + ' بموافقة الإدارة.');
-    if (refresh) refresh(); await syncWalletPass(db, user, c);
+    if (refresh) refresh();
+    await syncWalletPass(db, user, c, '⭐ اتصفّرت مرات خصمك في '+user.shop+' وجدّدنا مدة كارتك بموافقة الإدارة. خصمك '+(Number(program.discountPercent)||10)+'% شغال من جديد.');
   });
   $$('[data-bonus]').forEach(b => b.onclick = async () => {
     const c = find(b.dataset.bonus); if (!c) return;
@@ -2518,7 +2631,11 @@ function bindCustomerActions(db, user, refresh) {
     c.lastVisit = Date.now();
     logEvent(db, user.username, 'approve', 'بونص من إدارة المحل لـ ' + c.name + ': +' + amt + (type==='points'?' نقطة':' ختم'));
     save(db); toast('اتمنح بونص الإدارة لـ ' + c.name + ' · ' + progressText(c, program));
-    if (refresh) refresh(); await syncWalletPass(db, user, c);
+    if (refresh) refresh();
+    const readyNow = customerBalance(c,program) >= programGoal(program);
+    await syncWalletPass(db, user, c, readyNow
+      ? '🎁 مبروك! مكافأتك جاهزة للاستلام في '+user.shop+': '+(program.reward||'هدية')+' ('+progressText(c,program)+'). تعالى استلمها.'
+      : '⭐ إدارة '+user.shop+' منحتك بونص: +'+amt+(type==='points'?' نقطة':' ختم')+' · '+progressText(c,program));
   });
   $$('[data-wallet]').forEach(b => b.onclick = () => { const c = find(b.dataset.wallet); if (c) walletFlow(db, user, c); });
   $$('[data-edit-customer]').forEach(b => b.onclick = async () => {
@@ -2533,14 +2650,27 @@ function bindCustomerActions(db, user, refresh) {
       ] : []),
     ], 'حفظ البيانات');
     if (!v) return;
-    c.name = v.name.trim() || c.name; c.phone = v.phone.trim();
+    const newPhone = v.phone.trim();
+    if (newPhone && newPhone !== (c.phone || '') &&
+        db.customers.some(x => x !== c && x.owner === user.username && x.phone === newPhone) &&
+        !await confirmModal('رقم مكرر', 'الرقم ده عند عميل تاني عندك. تحفظ الرقم المكرر لعميلين؟', 'أيوه، احفظ')) return;
+    c.name = v.name.trim() || c.name; c.phone = newPhone;
     if (isCars) { c.carModel = v.carModel.trim().slice(0,48); c.carPlate = v.carPlate.trim().slice(0,24); }
     logEvent(db, user.username, 'edit', 'تعديل بيانات العميل ' + c.name); save(db);
     toast('اتعدّلت بيانات العميل'); if (refresh) refresh();
+    /* التعديل يوصل لكارت المحفظة نفسه (الاسم/الموديل/اللوحة) بهدوء
+       من غير بانر، بدل ما الكارت يفضل بالبيانات القديمة لحد زيارة جاية. */
+    await syncWalletPass(db, user, c, null, { quietUpdate: true });
   });
   $$('[data-delete-customer]').forEach(b => b.onclick = async () => {
     const c = find(b.dataset.deleteCustomer); if (!c) return;
     if (!await confirmModal('حذف كارت عميل', 'تحذف كارت ' + c.name + ' نهائيًا من محلك؟', 'أيوه، احذف')) return;
+    if (c.walletSerial && !walletKey()) {
+      if (!await confirmModal('كارت المحفظة لسه عايش', c.name + ' عنده كارت محفظة صادر، ومفتاح المحفظة مش مربوط على الجهاز ده فمش هنقدر نلغيه من موبايله. تحذف العميل من عندك بس والكارت يفضل على موبايله (المسح هيرفضه)؟', 'أيوه، احذف من عندي بس')) return;
+    } else if (c.walletSerial) {
+      try { await walletFetch('/api/passes/' + encodeURIComponent(c.walletSerial), { method: 'DELETE' }); }
+      catch (e) { toast('كارت محفظة ' + c.name + ' ما اتلغاش عند الخدمة، فما حذفناش العميل: ' + e.message); return; }
+    }
     db.customers = db.customers.filter(x => x !== c);
     logEvent(db, user.username, 'delete', 'حذف كارت العميل ' + c.name); save(db);
     toast('اتحذف كارت العميل.'); if (refresh) refresh();
@@ -2694,7 +2824,11 @@ function scanBody(db, user, body, restricted, autoAdd) {
         try { const msg = addVisitAmount(c, program, amtInput ? amtInput.value : 1);
           logEvent(db, user.username, 'stamp', 'زيارة كاشير ' + c.name + ': ' + msg);
           save(db); toast(c.name + ': ' + msg);
-          showCustomer(c.code); await syncWalletPass(db, user, c, '⭐ '+msg+' في '+user.shop);
+          showCustomer(c.code);
+          const readyNow = (type==='stamps'||type==='points') && customerBalance(c,program) >= programGoal(program);
+          await syncWalletPass(db, user, c, readyNow
+            ? '🎁 مبروك! مكافأتك جاهزة للاستلام في '+user.shop+': '+(program.reward||'هدية')+' ('+progressText(c,program)+'). تعالى استلمها.'
+            : '⭐ '+msg+' في '+user.shop);
         } catch(e){ toast(e.message); }
       };
       const redeemBtn = box.querySelector('[data-cashier-redeem]');
@@ -2827,12 +2961,15 @@ function renderDashBody(db, user) {
           <button class="btn" type="submit">إصدار كارت</button>
         </form></div>
       <div class="panel"><div class="row between wrap"><h3>${icon('users')} العملاء</h3>
-        <div class="search-box"><input id="search" placeholder="ابحث بالاسم أو الكود"></div></div>
+        <div class="search-box"><input id="search" placeholder="ابحث بالاسم أو الكود أو الرقم أو اللوحة/الموديل"></div></div>
         <div id="customers"></div></div>`;
 
     const paintCustomers = (filter = '') => {
       const q = filter.trim().toLowerCase();
-      const shown = mine().filter(c => !q || c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || (c.phone || '').includes(q));
+      const qFlat = q.replace(/\s+/g, '');
+      const shown = mine().filter(c => !q || c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || (c.phone || '').includes(q)
+        || (c.carModel || '').toLowerCase().includes(q)
+        || (c.carPlate || '').toLowerCase().replace(/\s+/g, '').includes(qFlat));
       $('#customers').innerHTML = shown.length
         ? `<div class="customers">${shown.map(c => customerCardHTML(user, c)).join('')}</div>`
         : `<div class="empty"><span class="big">${logoMark('empty-mark')}</span>${mine().length ? 'مفيش عميل مطابق للبحث ده.' : 'لسه مفيش عملاء. اصدر أول كارت من فوق.'}</div>`;
@@ -2859,6 +2996,7 @@ function renderDashBody(db, user) {
           !await confirmModal('رقم مكرر', 'الرقم ده عنده كارت قبل كده. تصدر كارت تاني لنفس الرقم؟', 'أيوه، اصدر')) return;
       const ncProgramId = String(f.get('program') || user.activeProgramId); const nc={ owner: user.username, programId: ncProgramId, programType: cardTypeOf((user.programs||[]).find(p=>p.id===ncProgramId) || activeProgram(user)), name: String(f.get('name')).trim(), phone, code: newCode(), stamps: 0, totalStamps: 0, points: 0, visitsUsed: 0, rewards: 0, createdAt: Date.now(), lastVisit: Date.now() };
       const ncProgram = programOf(user, nc);
+      nc.programName = ncProgram.name; nc.programReward = ncProgram.reward;
       if (cardTypeOf(ncProgram)==='subscription') nc.subExpiresAt = Date.now()+ncProgram.subDays*86400000;
       if (cardTypeOf(ncProgram)==='cars') { nc.servicesUsed = 0; nc.carExpiresAt = Date.now()+(ncProgram.carWarrantyDays||365)*86400000; nc.carModel = String(f.get('carModel')||'').trim().slice(0,48); nc.carPlate = String(f.get('carPlate')||'').trim().slice(0,24); }
       if (cardTypeOf(ncProgram)==='discount' && ncProgram.discountExpiryDays) nc.discountExpiresAt = Date.now()+ncProgram.discountExpiryDays*86400000;
@@ -3116,28 +3254,30 @@ function renderDashBody(db, user) {
     const notifProgram = activeProgram(user);
     const list = programCustomers(db, user, notifProgram.id);
     const absentList = list.filter(c => c.lastVisit < monthAgo);
-    const readyList = list.filter(c => customerReady(c, programOf(user,c)) && cardTypeOf(programOf(user,c))!=='discount' && cardTypeOf(programOf(user,c))!=='subscription' && cardTypeOf(programOf(user,c))!=='cars');
+    const readyList = list.filter(c => customerBenefitReady(c, programOf(user,c)));
     const walletList = list.filter(c => c.walletSerial);
     const history = (db.events || []).filter(e => e.owner === user.username && ['notify','stamp','redeem','edit','approve','cashier'].includes(e.type)).slice(0, 15);
+    const ct = campaignTexts(user, notifProgram);
     const segs = [
-      ['المحل فاضي دلوقتي', `المحل فاضي دلوقتي عند ${user.shop}، تعالى اختم كارتك من غير زحمة وقرّب من مكافأتك: ${activeProgram(user).reward}.`, list],
-      ['وحشتنا، غبت عنا', `وحشتنا في ${user.shop}، بقالك فترة غايب. كارتك مستنيك وختمك الجاي يقربك من: ${activeProgram(user).reward}.`, absentList],
-      ['مكافأتك جاهزة', `مبروك! مكافأتك جاهزة في ${user.shop}: ${activeProgram(user).reward}. تعالى استلمها.`, readyList],
-      ['فاضلك ختم واحد', `انت قريب أوي من مكافأتك في ${user.shop}: ${activeProgram(user).reward}. زيارة واحدة وتكمّل أختامك.`, list.filter(c => cardTypeOf(programOf(user,c))==='stamps' && c.stamps === programOf(user,c).stampsNeeded - 1)],
-      ['عرض لحاملي الكارت', `عرض خاص لحاملي كارت ${user.shop} النهاردة. تعالى اختم كارتك واسأل عن عرض الكارت.`, list],
-      ['بداية أسبوع جديدة', `أسبوع جديد في ${user.shop} وكارتك مستني ختم جديد يقربك من: ${activeProgram(user).reward}.`, list],
+      ['المحل فاضي دلوقتي', ct.quiet, list],
+      ['وحشتنا، غبت عنا', ct.absent, absentList],
+      [ct.readyTitle, ct.ready, readyList],
+      [ct.nearTitle, ct.near, list.filter(c => customerNearDone(c, programOf(user,c)))],
+      ['عرض لحاملي الكارت', ct.offer, list],
+      ['بداية أسبوع جديدة', ct.week, list],
       ...(cardTypeOf(notifProgram)==='cars' ? [['تذكير ضمان/صيانة العربية', `تذكير من ${user.shop}: ضمان عربيتك قرب يخلص أو صيانتك قربت. تعالى راجع كارت سياراتك وجدّد الضمان قبل ما ينتهي.`, list.filter(c => carWarrantyDueSoon(c, notifProgram) || carExpired(c) || carServicesLeft(c, notifProgram)<=1)]] : []),
+      ...(cardTypeOf(notifProgram)==='subscription' ? [['تذكير انتهاء الاشتراك', `تذكير من ${user.shop}: اشتراكك قرب يخلص أو زياراتك قربت تخلص. تعالى استخدم اللي فاضلك وجدّد اشتراكك قبل ما ينتهي.`, list.filter(c => subDueSoon(c) || subExpired(c) || subVisitsLeft(c, notifProgram)<=1)]] : []),
     ];
     const walletCount = arr => arr.filter(c => c.walletSerial).length;
     const loc = shopLocation(user);
     body.innerHTML = `
       <div class="notif-hero">
         <div><span class="eyebrow">مركز التنبيهات</span><h3>رجّع عميلك في الوقت الصح</h3>
-        <p>إشعار فعلي على شاشة قفل العميل اللي كارت المحفظة متثبت عنده، ورسائل جاهزة للي لسه معندوش كارت محفظة. الختم والمكافأة بيوصلوا لوحدهم، وقرب المحل بيظهر الكارت عند العميل.</p></div>
+        <p>إشعار فعلي على شاشة قفل العميل اللي كارت المحفظة متثبت عنده، ورسائل جاهزة للي لسه معندوش كارت محفظة. تحديث الكارت بيوصله لوحده، وقرب المحل بيظهر الكارت عند العميل.</p></div>
         <div class="notif-kpis">
           <div><strong>${walletList.length}</strong><span>كارت محفظة</span></div>
           <div><strong>${absentList.length}</strong><span>غايب</span></div>
-          <div><strong>${readyList.length}</strong><span>مكافأة جاهزة</span></div>
+          <div><strong>${readyList.length}</strong><span>${esc(ct.readyTitle)}</span></div>
           <div><strong>${loc ? icon('pin') : '—'}</strong><span>${loc ? 'قرب المحل مفعّل' : 'قرب المحل لسه'}</span></div>
         </div>
       </div>
@@ -3160,19 +3300,21 @@ function renderDashBody(db, user) {
         <div class="panel" style="margin:0"><h3>${icon('edit')} رسالة من عندك</h3>
           <p class="sub">اكتب أي رسالة وابعتها إشعار فعلي لعملاء المحفظة.</p>
           <form id="custom-msg-form">
-            <label>نص الرسالة<textarea name="text" rows="3" maxlength="240" required placeholder="مثال: النهاردة خصم خاص لحاملي الكارت، تعالى اختم وخد هديتك"></textarea></label>
+            <label>نص الرسالة<textarea name="text" rows="3" maxlength="240" required placeholder="مثال: النهاردة عرض خاص لحاملي الكارت، تعالى استخدم كارتك"></textarea></label>
             <label>تبعت لمين؟<select name="seg">
               <option value="all">كل عملاء المحفظة (${walletCount(list)})</option>
               <option value="absent">الغايبين بس (${walletCount(absentList)})</option>
-              <option value="ready">اللي مكافأتهم جاهزة (${walletCount(readyList)})</option>
+              <option value="ready">${esc(ct.readyTitle)} (${walletCount(readyList)})</option>
             </select></label>
             <button class="btn" type="submit" style="margin-top:16px">${icon('send')} إرسال الإشعار دلوقتي</button>
             <p class="field-hint" id="custom-status"></p>
           </form></div>
         <div class="panel" style="margin:0"><h3>${icon('pin')} تنبيهات تلقائية</h3>
           <ul class="auto-list">
-            <li><strong>مع كل ختم:</strong> العميل يوصله إشعار بعدد أختامه الجديد.</li>
-            <li><strong>عند اكتمال المكافأة:</strong> إشعار إن المكافأة جاهزة للاستلام.</li>
+            <li><strong>مع كل زيارة:</strong> العميل يوصله إشعار برصيد كارت «${esc(notifProgram.name)}» الجديد.</li>
+            <li><strong>${esc(ct.readyTitle)}:</strong> إشعار بلغة نوع البرنامج لما ${cardTypeOf(notifProgram)==='stamps'||cardTypeOf(notifProgram)==='points' ? 'المكافأة تكمّل وتبقى جاهزة للاستلام' : 'المنفعة تبقى جاهزة للاستخدام'}.</li>
+            ${cardTypeOf(notifProgram)==='subscription' ? '<li><strong>تذكير الاشتراك:</strong> شريحة جاهزة فوق للي اشتراكهم قرب يخلص أو زياراتهم قربت تخلص.</li>' : ''}
+            ${cardTypeOf(notifProgram)==='cars' ? '<li><strong>تذكير الضمان:</strong> شريحة جاهزة فوق للي ضمانهم قرب يخلص أو صيانتهم قربت.</li>' : ''}
             <li><strong>قرب المحل:</strong> ${loc ? 'موقع محلك محفوظ وبيتحط في كارت المحفظة، والكارت يظهر على شاشة القفل قرب المحل (~100 متر عند Apple).' : 'لسه محتاج تحفظ موقع المحل من إعدادات البزنس عشان الكارت يظهر قرب المحل.'}</li>
             <li><strong>الغياب:</strong> ${absentList.length} عميل غايب ${user.settings?.absentDays || 30} يوم+ ومستني رسالة رجوع.</li>
           </ul>
@@ -3183,11 +3325,11 @@ function renderDashBody(db, user) {
 
       <div class="panel"><h3>${icon('users')} مين محتاج رسالة دلوقتي؟</h3>
         ${readyList.length || absentList.length ? `<div class="notif-people">
-          ${readyList.map(c => `<div class="notif-person"><div><strong>${icon('gift')} ${esc(c.name)}</strong><small>مكافأته جاهزة · ${c.walletSerial ? 'على المحفظة' : 'معندوش كارت محفظة'}</small></div>
+          ${readyList.map(c => `<div class="notif-person"><div><strong>${icon('gift')} ${esc(c.name)}</strong><small>${esc(ct.readyTitle)} · ${c.walletSerial ? 'على المحفظة' : 'معندوش كارت محفظة'}</small></div>
             <button class="btn small" data-notify-one="${c.code}" data-kind="ready" ${c.walletSerial ? '' : 'disabled'}>إشعار</button></div>`).join('')}
           ${absentList.map(c => `<div class="notif-person"><div><strong>${icon('clock')} ${esc(c.name)}</strong><small>غايب من ${new Date(c.lastVisit).toLocaleDateString('ar-EG')} · ${c.walletSerial ? 'على المحفظة' : 'معندوش كارت محفظة'}</small></div>
             <button class="btn small" data-notify-one="${c.code}" data-kind="absent" ${c.walletSerial ? '' : 'disabled'}>إشعار</button></div>`).join('')}
-        </div>` : '<p class="muted">مفيش غايبين ولا مكافآت مستنية دلوقتي</p>'}
+        </div>` : '<p class="muted">مفيش غايبين ولا حد محتاج رسالة دلوقتي</p>'}
         <p class="field-hint" id="one-status"></p></div>
 
       <div class="panel"><h3>${icon('report')} آخر التنبيهات والنشاط</h3>
@@ -3243,9 +3385,7 @@ function renderDashBody(db, user) {
     });
     $$('[data-notify-one]').forEach(b => b.onclick = async () => {
       const c = list.find(x => x.code === b.dataset.notifyOne); if (!c) return;
-      const text = b.dataset.kind === 'ready'
-        ? `مبروك ${c.name}! مكافأتك جاهزة في ${user.shop}: ${activeProgram(user).reward}. تعالى استلمها.`
-        : `وحشتنا يا ${c.name} في ${user.shop}. كارتك مستنيك وختمك الجاي يقربك من: ${activeProgram(user).reward}.`;
+      const text = b.dataset.kind === 'ready' ? ct.readyOne(c.name) : ct.absentOne(c.name);
       if (!await confirmModal('إشعار لـ ' + c.name, 'تبعت إشعار فعلي لـ ' + c.name + '؟', 'أيوه، ابعت')) return;
       /* رسالة الغياب/الرجوع حملة حتى لو لعميل واحد؛ إشعار المكافأة
          الجاهزة تنبيه حالة العميل نفسه فبيفضل متاح في أي باقة. */
@@ -3361,7 +3501,7 @@ function renderDashBody(db, user) {
           </div>
           <div class="grid2">
             <label>نصف قطر الاختبار بالمتر (لاختبارك انت بس)<input name="radius" type="number" min="50" max="5000" value="${s.radius||300}"></label>
-            <label>رسالة القرب<input name="nearMsg" value="${esc(s.nearMsg||'')}"></label>
+            <label>رسالة القرب<input name="nearMsg" value="${esc(s.nearMsg||'')}" placeholder="سيبها فاضية وهنكتبها بلغة نوع برنامج كل عميل"></label>
           </div>
           <div class="row wrap" style="margin-top:18px">
             <button class="btn ghost" type="button" id="use-location">${icon('pin')} استخدم موقعي الحالي كمحل</button>
