@@ -51,6 +51,20 @@ function notificationUsage(user) {
   if (!user.usage || user.usage.month !== currentMonthKey()) user.usage = { month: currentMonthKey(), notifications: 0 };
   return user.usage.notifications || 0;
 }
+/* حد إشعارات الباقة بيتحسب على كل إشعار فعلي بيتبعت، بما فيه إشعار
+   الزيارة/المكافأة التلقائي، مش الحملات بس. الحجز بيتم قبل الإرسال
+   عشان الإرسال المتوازي ما يعديش الحد، وبيترجع لو الإرسال فشل. */
+function reserveNotification(user) {
+  if (notificationUsage(user) >= planLimits(user).notifications) return false;
+  user.usage.notifications = notificationUsage(user) + 1;
+  return true;
+}
+function releaseNotification(user) {
+  user.usage.notifications = Math.max(0, notificationUsage(user) - 1);
+}
+function notificationLimitMsg(user) {
+  return 'خلصت إشعارات باقة ' + planOf(user).name + ' الشهر ده (' + planLimits(user).notifications + ' إشعار). الكارت اتحدّث، بس الإشعار ما اتبعتش. رقّي الباقة من إدارة Loly Card عشان الإشعارات تكمل.';
+}
 function planUsage(db, user) {
   return { customers: db.customers.filter(c => c.owner === user.username).length,
     programs: (user.programs || []).length, branches: (user.branches || []).length,
@@ -95,6 +109,14 @@ function programDescriptor(program){ const t=cardTypeOf(program);
 function programLabel(program){ const name=String(program?.name||'برنامج').trim();
   const type=CARD_TYPES[cardTypeOf(program)];
   return (name.includes(type) ? name : name+' — '+type)+' · '+programDescriptor(program); }
+/* نص عرض البرنامج حسب نوعه، مصدر واحد لستاند الكاونتر وصورة الطباعة
+   وهيدر اللوحة، عشان برنامج سيارات/نقاط ما يطلعش بنص الأختام. */
+function programOfferText(program){ const t=cardTypeOf(program);
+  if(t==='discount') return 'خصم '+(Number(program.discountPercent)||10)+'% '+(program.discountApplies||'على كل الطلبات');
+  if(t==='points') return 'اجمع '+(program.pointsNeeded||100)+' نقطة وخد «'+(program.reward||'هدية')+'»';
+  if(t==='subscription') return 'اشتراك '+(program.subVisits||10)+' زيارة على موبايلك';
+  if(t==='cars') return 'كارت سيارات: '+(program.carServices||6)+' مرات صيانة وضمان '+(program.carWarrantyDays||365)+' يوم على موبايلك';
+  return 'اجمع '+(program.stampsNeeded||5)+' أختام وخد «'+(program.reward||'هدية')+'»'; }
 function programGoal(program){ const t=cardTypeOf(program);
   if(t==='points') return Math.max(10, Number(program.pointsNeeded)||100);
   if(t==='subscription') return Math.max(1, Number(program.subVisits)||10);
@@ -1557,6 +1579,13 @@ async function walletWrite(path, method, user, customer, opts = {}) {
 async function sendWalletMessage(db, user, customer, text) {
   if (!customer.walletSerial) throw new Error('العميل ده لسه معندوش كارت محفظة صادر. اصدره من «كارت المحفظة» عند العميل الأول.');
   if (!walletKey()) throw new Error('اربط مفتاح WalletWallet الأول من تبويب «ربط المحفظة».');
+  /* كل إشعار فعلي بيتحسب على حد الباقة: حملة أو رسالة أو إشعار زيارة.
+     بنحجز مكان قبل الإرسال ونرجّعه لو فشل، عشان العدّاد يبقى حقيقي. */
+  if (!reserveNotification(user)) throw new Error(notificationLimitMsg(user));
+  try { return await sendWalletMessageInner(db, user, customer, text); }
+  catch (e) { releaseNotification(user); save(db); throw e; }
+}
+async function sendWalletMessageInner(db, user, customer, text) {
   let msg = String(text || '').trim();
   if (!msg) throw new Error('اكتب نص الرسالة الأول.');
   const path = '/api/passes/' + encodeURIComponent(customer.walletSerial);
@@ -2157,13 +2186,20 @@ async function makeCashierActivation(user, name, db) {
   if (db) {
     payload.snapshotAt = iat;
     payload.programs = (user.programs || []).map(pr => ({ ...pr, design: { ...pr.design, logo: '' } }));
+    /* كل حقول العميل المهمة لازم تسافر في اللقطة، خصوصًا كارت السيارات
+       (servicesUsed/carExpiresAt/carModel/carPlate): سقوطها كان بيرجّع
+       الصيانات صفر ويلغي انتهاء الضمان على جهاز الكاشير المنفصل. */
     payload.customers = db.customers.filter(c => c.owner === user.username).map(c => ({
       code: c.code, name: c.name, phone: c.phone || '', programId: c.programId,
       programType: c.programType || '', programName: c.programName || '',
+      programReward: c.programReward || '',
       stamps: c.stamps || 0, totalStamps: c.totalStamps || 0, points: c.points || 0,
       totalPoints: c.totalPoints || 0, visits: c.visits || 0, discountUses: discountUsesUsed(c), adminApprovals: { ...(c.adminApprovals || {}) }, visitsUsed: c.visitsUsed || 0,
+      servicesUsed: c.servicesUsed || 0, carExpiresAt: c.carExpiresAt || 0,
+      carModel: c.carModel || '', carPlate: c.carPlate || '',
       rewards: c.rewards || 0, walletSerial: c.walletSerial || '',
       walletShareUrl: c.walletShareUrl || '', walletGoogleUrl: c.walletGoogleUrl || '',
+      lastNotification: c.lastNotification || '', notifV2: !!c.notifV2, notifSeeded: !!c.notifSeeded,
       subExpiresAt: c.subExpiresAt || 0, discountExpiresAt: c.discountExpiresAt || 0,
       createdAt: c.createdAt || iat, lastVisit: c.lastVisit || iat }));
   }
@@ -2367,8 +2403,8 @@ function dashboardView(user, db) {
     <div class="dash-main">
       <div class="dash-head">
         <div><span class="eyebrow">لوحة تحكم البزنس</span><h2>${esc(user.shop)}</h2>
-        <p class="muted" style="margin:6px 0 0">${planBadge(user)} المكافأة: <strong>${esc(activeProgram(user).reward)}</strong> بعد ${activeProgram(user).stampsNeeded} أختام · ${mine.length}/${limits.customers} عميل · ${usage.programs}/${limits.programs} برنامج · ${usage.branches}/${limits.branches} فرع · ${usage.notifications}/${limits.notifications} إشعار الشهر ده · ${alerts} تنبيه محتاج متابعة</p></div>
-        <div class="dash-mini">${cardHTML({ shop: user.shop, reward: activeProgram(user).reward, stampsNeeded: activeProgram(user).stampsNeeded, stamps: Math.min(3, activeProgram(user).stampsNeeded), design: activeProgram(user).design, customerName: 'عميلك', code: 'K-DEMO1' })}</div>
+        <p class="muted" style="margin:6px 0 0">${planBadge(user)} ${esc(programLabel(activeProgram(user)))} · ${esc(programOfferText(activeProgram(user)))} · ${mine.length}/${limits.customers} عميل · ${usage.programs}/${limits.programs} برنامج · ${usage.branches}/${limits.branches} فرع · ${usage.notifications}/${limits.notifications} إشعار الشهر ده · ${alerts} تنبيه محتاج متابعة</p></div>
+        <div class="dash-mini">${cardHTML(customerCardArgs(user, { name: 'عميلك', code: 'K-DEMO1', stamps: Math.min(3, activeProgram(user).stampsNeeded), points: Math.round((activeProgram(user).pointsNeeded||100)*0.6), visitsUsed: Math.round((activeProgram(user).subVisits||10)*0.4), servicesUsed: Math.round((activeProgram(user).carServices||6)*0.4), discountUses: 1, visits: 1, carModel: '', carPlate: '', subExpiresAt: Date.now()+(activeProgram(user).subDays||30)*86400000, carExpiresAt: Date.now()+(activeProgram(user).carWarrantyDays||365)*86400000, discountExpiresAt: 0 }, activeProgram(user)))}</div>
       </div>
       <div id="dash-body"></div>
     </div>
@@ -2441,9 +2477,9 @@ function bindCustomerActions(db, user, refresh) {
     const c = find(b.dataset.setStamps); const input = document.querySelector(`[data-stamp-input="${b.dataset.setStamps}"]`);
     if (c && input) applyStamps(c, input.value, 'تعديل يدوي لأختام');
   });
-  $$('[data-reset-stamps]').forEach(b => b.onclick = () => {
+  $$('[data-reset-stamps]').forEach(b => b.onclick = async () => {
     const c = find(b.dataset.resetStamps);
-    if (c && confirm('تصفّر رصيد ' + c.name + '؟')) applyStamps(c, 0, 'تصفير رصيد');
+    if (c && await confirmModal('تصفير رصيد', 'تصفّر رصيد ' + c.name + '؟', 'أيوه، صفّر')) applyStamps(c, 0, 'تصفير رصيد');
   });
   $$('[data-redeem]').forEach(b => b.onclick = async () => {
     const c = find(b.dataset.redeem); if (!c) return;
@@ -2485,21 +2521,26 @@ function bindCustomerActions(db, user, refresh) {
     if (refresh) refresh(); await syncWalletPass(db, user, c);
   });
   $$('[data-wallet]').forEach(b => b.onclick = () => { const c = find(b.dataset.wallet); if (c) walletFlow(db, user, c); });
-  $$('[data-edit-customer]').forEach(b => b.onclick = () => {
+  $$('[data-edit-customer]').forEach(b => b.onclick = async () => {
     const c = find(b.dataset.editCustomer); if (!c) return;
-    const name = prompt('اسم العميل', c.name); if (name === null) return;
-    const phone = prompt('رقم الموبايل (اختياري)', c.phone || ''); if (phone === null) return;
-    c.name = name.trim() || c.name; c.phone = phone.trim();
-    if (cardTypeOf(programOf(user,c))==='cars') {
-      const model = prompt('نوع العربية والموديل', c.carModel || ''); if (model !== null) c.carModel = model.trim().slice(0,48);
-      const plate = prompt('رقم اللوحة أو الشاسيه (اختياري)', c.carPlate || ''); if (plate !== null) c.carPlate = plate.trim().slice(0,24);
-    }
+    const isCars = cardTypeOf(programOf(user,c)) === 'cars';
+    const v = await formModal('بيانات العميل', [
+      { name: 'name', label: 'اسم العميل', value: c.name, required: true },
+      { name: 'phone', label: 'رقم الموبايل (اختياري)', value: c.phone || '', type: 'tel' },
+      ...(isCars ? [
+        { name: 'carModel', label: 'نوع العربية والموديل', value: c.carModel || '', maxlength: 48 },
+        { name: 'carPlate', label: 'رقم اللوحة أو الشاسيه (اختياري)', value: c.carPlate || '', maxlength: 24 },
+      ] : []),
+    ], 'حفظ البيانات');
+    if (!v) return;
+    c.name = v.name.trim() || c.name; c.phone = v.phone.trim();
+    if (isCars) { c.carModel = v.carModel.trim().slice(0,48); c.carPlate = v.carPlate.trim().slice(0,24); }
     logEvent(db, user.username, 'edit', 'تعديل بيانات العميل ' + c.name); save(db);
     toast('اتعدّلت بيانات العميل'); if (refresh) refresh();
   });
-  $$('[data-delete-customer]').forEach(b => b.onclick = () => {
+  $$('[data-delete-customer]').forEach(b => b.onclick = async () => {
     const c = find(b.dataset.deleteCustomer); if (!c) return;
-    if (!confirm('تحذف كارت ' + c.name + ' نهائيًا من محلك؟')) return;
+    if (!await confirmModal('حذف كارت عميل', 'تحذف كارت ' + c.name + ' نهائيًا من محلك؟', 'أيوه، احذف')) return;
     db.customers = db.customers.filter(x => x !== c);
     logEvent(db, user.username, 'delete', 'حذف كارت العميل ' + c.name); save(db);
     toast('اتحذف كارت العميل.'); if (refresh) refresh();
@@ -2510,6 +2551,53 @@ function openModal(html) {
   $('#modal-back').addEventListener('click', e => { if (e.target.id === 'modal-back') closeModal(); });
 }
 function closeModal() { $('#modal-root').innerHTML = ''; }
+/* واجهة داخلية بدل نوافذ المتصفح الأصلية: متصفح واتساب
+   الداخلي ممكن يحجبهم فيرجعوا بصمت والزرار يبان ميت. كل التأكيدات
+   والإدخالات بتتم في مودال الصفحة نفسها. */
+function confirmModal(title, body, yesLabel) {
+  return new Promise(resolve => {
+    openModal(`<h3>${esc(title)}</h3>
+      <p class="muted" style="line-height:1.9">${esc(body)}</p>
+      <div class="row wrap" style="margin-top:16px">
+        <button class="btn" id="modal-yes" type="button">${esc(yesLabel || 'أيوه، أكّد')}</button>
+        <button class="btn ghost" id="modal-no" type="button">لأ، إلغاء</button></div>`);
+    let done = false;
+    const finish = v => { if (done) return; done = true; closeModal(); resolve(v); };
+    $('#modal-yes').onclick = () => finish(true);
+    $('#modal-no').onclick = () => finish(false);
+    $('#modal-back').addEventListener('click', e => { if (e.target.id === 'modal-back') finish(false); });
+  });
+}
+function formModal(title, fields, submitLabel) {
+  return new Promise(resolve => {
+    const fieldHTML = f => f.options
+      ? `<label>${esc(f.label)}<select name="${esc(f.name)}">${f.options.map(o =>
+          `<option value="${esc(o.value)}" ${String(o.value) === String(f.value ?? '') ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>`
+      : `<label>${esc(f.label)}<input name="${esc(f.name)}" type="${esc(f.type || 'text')}"
+          value="${esc(f.value ?? '')}" ${f.required ? 'required' : ''}
+          ${f.maxlength ? `maxlength="${Number(f.maxlength)}"` : ''}
+          ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''}
+          ${f.dir ? `dir="${esc(f.dir)}"` : ''} autocomplete="${f.type === 'password' ? 'current-password' : 'off'}"></label>`;
+    openModal(`<h3>${esc(title)}</h3>
+      <form id="modal-form">${fields.map(fieldHTML).join('')}
+        <div class="row wrap" style="margin-top:16px">
+          <button class="btn" type="submit">${esc(submitLabel || 'حفظ')}</button>
+          <button class="btn ghost" id="modal-cancel" type="button">إلغاء</button></div>
+      </form>`);
+    let done = false;
+    const finish = v => { if (done) return; done = true; closeModal(); resolve(v); };
+    $('#modal-cancel').onclick = () => finish(null);
+    $('#modal-back').addEventListener('click', e => { if (e.target.id === 'modal-back') finish(null); });
+    $('#modal-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = new FormData(e.target), out = {};
+      fields.forEach(f => { out[f.name] = String(fd.get(f.name) ?? ''); });
+      finish(out);
+    });
+    const first = $('#modal-form input, #modal-form select');
+    if (first) setTimeout(() => first.focus(), 50);
+  });
+}
 
 function scanBody(db, user, body, restricted, autoAdd) {
   body.innerHTML = `<div class="${restricted ? 'cashier-card' : 'panel'}"><h3>${icon('scan')} مسح QR العميل</h3>
@@ -2762,12 +2850,13 @@ function renderDashBody(db, user) {
     syncCarFields();
     $$('[data-go-tab]').forEach(b => b.onclick = () => { dashTab = b.dataset.goTab; render(); });
     $('#search').addEventListener('input', e => paintCustomers(e.target.value.trim()));
-    $('#customer-form').addEventListener('submit', e => {
+    $('#customer-form').addEventListener('submit', async e => {
       e.preventDefault();
       const f = new FormData(e.target);
       if (mine().length >= planLimits(user).customers) { toast(upgradeText(user, 'عدد العملاء')); return; }
       const phone = String(f.get('phone') || '').trim();
-      if (phone && mine().some(c => c.phone === phone) && !confirm('الرقم ده عنده كارت قبل كده. تصدر كارت تاني لنفس الرقم؟')) return;
+      if (phone && mine().some(c => c.phone === phone) &&
+          !await confirmModal('رقم مكرر', 'الرقم ده عنده كارت قبل كده. تصدر كارت تاني لنفس الرقم؟', 'أيوه، اصدر')) return;
       const ncProgramId = String(f.get('program') || user.activeProgramId); const nc={ owner: user.username, programId: ncProgramId, programType: cardTypeOf((user.programs||[]).find(p=>p.id===ncProgramId) || activeProgram(user)), name: String(f.get('name')).trim(), phone, code: newCode(), stamps: 0, totalStamps: 0, points: 0, visitsUsed: 0, rewards: 0, createdAt: Date.now(), lastVisit: Date.now() };
       const ncProgram = programOf(user, nc);
       if (cardTypeOf(ncProgram)==='subscription') nc.subExpiresAt = Date.now()+ncProgram.subDays*86400000;
@@ -2794,7 +2883,7 @@ function renderDashBody(db, user) {
       <div class="standee" id="standee">
         <div class="standee-head">${logoMark('standee-mark')}<div><strong dir="ltr">Loly Card</strong><small>كارت ولاء ${esc(user.shop)}</small></div></div>
         <h4>امسح واطلب كارتك</h4>
-        <p>${cardTypeOf(counterProgram)==='discount' ? 'خصم ' + (counterProgram.discountPercent||10) + '% ' + esc(counterProgram.discountApplies||'على كل الطلبات') : cardTypeOf(counterProgram)==='points' ? 'اجمع ' + counterProgram.pointsNeeded + ' نقطة وخد «' + esc(counterProgram.reward) + '»' : cardTypeOf(counterProgram)==='subscription' ? 'اشتراك ' + counterProgram.subVisits + ' زيارة على موبايلك' : cardTypeOf(counterProgram)==='cars' ? 'كارت سيارات: ' + (counterProgram.carServices||6) + ' مرات صيانة وضمان ' + (counterProgram.carWarrantyDays||365) + ' يوم على موبايلك' : 'اجمع ' + counterProgram.stampsNeeded + ' أختام وخد «' + esc(counterProgram.reward) + '»'}<br>الكارت على Apple Wallet وGoogle Wallet، من غير تطبيق</p>
+        <p>${esc(programOfferText(counterProgram))}<br>الكارت على Apple Wallet وGoogle Wallet، من غير تطبيق</p>
         <div class="standee-qr" id="counter-qr"></div>
         <p class="standee-foot">وجّه كاميرا موبايلك على الكود · SCAN TO JOIN</p>
       </div>
@@ -2838,7 +2927,7 @@ function renderDashBody(db, user) {
         x.fillStyle = '#191410'; x.font = '800 96px Alexandria, sans-serif';
         x.fillText('امسح واطلب كارتك', W / 2, 480);
         x.fillStyle = '#5C5142'; x.font = '500 52px Alexandria, sans-serif';
-        x.fillText('اجمع ' + activeProgram(user).stampsNeeded + ' أختام وخد «' + activeProgram(user).reward + '»', W / 2, 580);
+        x.fillText(programOfferText(counterProgram), W / 2, 580);
         x.fillText('Apple Wallet وGoogle Wallet، من غير تطبيق', W / 2, 660);
         const qs = 760, qx = (W - qs) / 2, qy = 740;
         x.fillStyle = '#FFFFFF';
@@ -2878,14 +2967,21 @@ function renderDashBody(db, user) {
     $$('[data-program-select]').forEach(b => b.onclick = () => {
       user.activeProgramId = b.dataset.programSelect; syncLegacyProgram(user); save(db); render();
     });
-    $('#program-add').onclick = () => {
+    $('#program-add').onclick = async () => {
       if (user.programs.length >= planLimits(user).programs) {
         $('#program-status').textContent = upgradeText(user, 'عدد برامج الولاء'); toast(upgradeText(user, 'عدد برامج الولاء')); return;
       }
-      const name = prompt('اسم البرنامج الجديد', 'برنامج ' + (user.programs.length + 1)); if (!name) return;
-      const typePick = prompt('نوع الكارت: اكتب 1 أختام، 2 نقاط، 3 خصم، 4 اشتراك، 5 كارت سيارات', '1');
-      const cardType = ['stamps','points','discount','subscription','cars'][Math.max(0,Math.min(4,(Number(typePick)||1)-1))];
-      const reward = prompt('مكافأة البرنامج', 'هدية'); if (!reward) return;
+      const v = await formModal('برنامج ولاء جديد', [
+        { name: 'name', label: 'اسم البرنامج الجديد', value: 'برنامج ' + (user.programs.length + 1), required: true },
+        { name: 'cardType', label: 'نوع الكارت', value: 'stamps', options: [
+          { value: 'stamps', label: 'كارت أختام' }, { value: 'points', label: 'كارت نقاط' },
+          { value: 'discount', label: 'كارت خصم' }, { value: 'subscription', label: 'كارت اشتراك' },
+          { value: 'cars', label: 'كارت سيارات' } ] },
+        { name: 'reward', label: 'مكافأة البرنامج', value: 'هدية', required: true },
+      ], 'اعمل البرنامج');
+      if (!v || !v.name.trim() || !v.reward.trim()) return;
+      const name = v.name, reward = v.reward;
+      const cardType = CARD_TYPES[v.cardType] ? v.cardType : 'stamps';
       const id = 'program-' + Date.now().toString(36);
       user.programs.push({ id, name: name.trim(), reward: reward.trim(), stampsNeeded: 5, cardType,
         pointsPerVisit:10, pointsNeeded:100, discountPercent:10, discountApplies:'على كل الطلبات', discountExpiryDays:0, discountMaxUses:0, subVisits:10, subDays:30, carServices:6, carWarrantyDays:365, carRemindDays:30, carReward:'', design: { ...activeProgram(user).design } });
@@ -2939,8 +3035,8 @@ function renderDashBody(db, user) {
       logEvent(db, user.username, 'design', 'حفظ تصميم برنامج ' + program.name);
       save(db);
     };
-    /* تأكيد بضغطتين على نفس الزرار بدل confirm() بتاع المتصفح:
-       متصفح واتساب الداخلي ممكن يحجب confirm فيرجع false بصمت
+    /* تأكيد بضغطتين على نفس الزرار بدل تأكيد المتصفح:
+       متصفح واتساب الداخلي ممكن يحجب نوافذ المتصفح فترجع بصمت
        والزرار يبان ميت. أول ضغطة بتسلّح الزرار وتبين رسالة،
        والتانية خلال 8 ثواني بتنفذ. */
     let syncArmedUntil = 0;
@@ -3118,7 +3214,7 @@ function renderDashBody(db, user) {
       const worker = async () => {
         while (next < targets.length) {
           const c = targets[next++];
-          try { const r = await sendWalletMessage(db, user, c, text); ok++; user.usage.notifications = notificationUsage(user) + 1; save(db); if (r.notifiedDevices === 0) noDevice++; }
+          try { const r = await sendWalletMessage(db, user, c, text); ok++; save(db); if (r.notifiedDevices === 0) noDevice++; }
           catch (e) { fails.push(c.name + ': ' + e.message); }
           done++;
           statusEl.textContent = `بنبعت… ${done}/${targets.length}`;
@@ -3138,24 +3234,29 @@ function renderDashBody(db, user) {
       try { await navigator.clipboard.writeText(text); toast('اتنسخت الرسالة الصقها في واتساب.'); }
       catch { toast(text); }
     });
-    $$('[data-send-msg]').forEach(b => b.onclick = () => {
+    $$('[data-send-msg]').forEach(b => b.onclick = async () => {
       const [title, text, arr] = segs[Number(b.dataset.sendMsg)];
-      if (!confirm(`تبعت إشعار «${title}» فعليًا لـ ${walletCount(arr)} عميل محفظة؟`)) return;
-      sendTo(arr, text, $('#send-status'), [1,4].includes(Number(b.dataset.sendMsg)) || walletCount(arr) > 1);
+      /* أي إرسال من الحملات الجاهزة حملة، حتى لو وصل لعميل محفظة واحد،
+         عشان باقة من غير حملات ما تلفش عليها واحد واحد. */
+      if (!await confirmModal('إرسال حملة «' + title + '»', 'تبعت إشعار «' + title + '» فعليًا لـ ' + walletCount(arr) + ' عميل محفظة؟', 'أيوه، ابعت')) return;
+      sendTo(arr, text, $('#send-status'), true);
     });
-    $$('[data-notify-one]').forEach(b => b.onclick = () => {
+    $$('[data-notify-one]').forEach(b => b.onclick = async () => {
       const c = list.find(x => x.code === b.dataset.notifyOne); if (!c) return;
       const text = b.dataset.kind === 'ready'
         ? `مبروك ${c.name}! مكافأتك جاهزة في ${user.shop}: ${activeProgram(user).reward}. تعالى استلمها.`
         : `وحشتنا يا ${c.name} في ${user.shop}. كارتك مستنيك وختمك الجاي يقربك من: ${activeProgram(user).reward}.`;
-      if (!confirm('تبعت إشعار فعلي لـ ' + c.name + '؟')) return;
-      sendTo([c], text, $('#one-status'));
+      if (!await confirmModal('إشعار لـ ' + c.name, 'تبعت إشعار فعلي لـ ' + c.name + '؟', 'أيوه، ابعت')) return;
+      /* رسالة الغياب/الرجوع حملة حتى لو لعميل واحد؛ إشعار المكافأة
+         الجاهزة تنبيه حالة العميل نفسه فبيفضل متاح في أي باقة. */
+      sendTo([c], text, $('#one-status'), b.dataset.kind !== 'ready');
     });
-    $('#custom-msg-form').addEventListener('submit', e => {
+    $('#custom-msg-form').addEventListener('submit', async e => {
       e.preventDefault(); const f = new FormData(e.target);
       const arr = f.get('seg') === 'absent' ? absentList : f.get('seg') === 'ready' ? readyList : list;
-      if (!confirm(`تبعت الرسالة دي إشعار فعلي لـ ${walletCount(arr)} عميل محفظة؟`)) return;
-      sendTo(arr, String(f.get('text')), $('#custom-status'), walletCount(arr) > 1 || f.get('seg') === 'absent');
+      if (!await confirmModal('إرسال رسالة', 'تبعت الرسالة دي إشعار فعلي لـ ' + walletCount(arr) + ' عميل محفظة؟', 'أيوه، ابعت')) return;
+      /* الرسالة الحرة عرض/حملة مهما كان عدد اللي هيوصلهم، حتى واحد. */
+      sendTo(arr, String(f.get('text')), $('#custom-status'), true);
     });
     $('#notif-settings').onclick = () => { dashTab = 'settings'; render(); };
     $('#browser-notif').onclick = async () => {
@@ -3174,7 +3275,7 @@ function renderDashBody(db, user) {
     if (!planLimits(user).fullReports) {
       const list=mine(); const events=(db.events||[]).filter(e=>e.owner===user.username && e.at >= Date.now()-7*86400000);
       const week = Array.from({length:7},(_,i)=>{const day=new Date();day.setHours(0,0,0,0);day.setDate(day.getDate()-(6-i));
-        return {label:day.toLocaleDateString('ar-EG',{weekday:'short'}),count:events.filter(e=>e.type==='edit'&&e.at>=day.getTime()&&e.at<day.getTime()+86400000).length};});
+        return {label:day.toLocaleDateString('ar-EG',{weekday:'short'}),count:events.filter(e=>(e.type==='stamp'||e.type==='redeem')&&e.at>=day.getTime()&&e.at<day.getTime()+86400000).length};});
       const maxWeek=Math.max(1,...week.map(d=>d.count));
       body.innerHTML=`<div class="panel"><h3>${icon('chart')} تقارير آخر ٧ أيام — الباقة ${planOf(user).name}</h3>
         <p class="sub">عندك ${list.length}/${planLimits(user).customers} عميل. التحليلات الكاملة وتصدير بيانات العملاء من الباقة الفضية.</p>
@@ -3354,26 +3455,33 @@ function renderDashBody(db, user) {
       const r=await syncAllWalletPasses(db,user);
       st.textContent=r.total?`اتحدّث ${r.ok} من ${r.total} كارت بالموقع ورسالة القرب.`+(r.fails.length?' '+r.fails.join(' · '):''):'مفيش كروت محفظة صادرة لسه. الكروت الجديدة هتطلع بالموقع على طول.';
       logEvent(db,user.username,'location','تحديث كروت المحفظة بموقع المحل ('+r.ok+'/'+r.total+')');save(db); };
-    $('#branch-add').onclick=()=>{
+    $('#branch-add').onclick=async()=>{
       if(user.branches.length>=planLimits(user).branches){$('#branch-status').textContent=upgradeText(user,'عدد الفروع');toast(upgradeText(user,'عدد الفروع'));return;}
-      const name=prompt('اسم الفرع','فرع '+(user.branches.length+1));if(!name)return;
-      const address=prompt('عنوان الفرع','')||'';
-      const lat=prompt('خط العرض Lat (اختياري)','')||'';
-      const lng=prompt('خط الطول Lng (اختياري)','')||'';
-      user.branches.push({id:'branch-'+Date.now().toString(36),name:name.trim(),address:address.trim(),lat:lat.trim(),lng:lng.trim(),nearMsg:user.settings.nearMsg||''});
-      logEvent(db,user.username,'branch','إضافة فرع '+name.trim());save(db);render();toast('اتضاف الفرع. حدّث كروت المحفظة من قرب المحل عشان يظهر فيها.');
+      const v=await formModal('فرع جديد',[
+        {name:'name',label:'اسم الفرع',value:'فرع '+(user.branches.length+1),required:true},
+        {name:'address',label:'عنوان الفرع',value:''},
+        {name:'lat',label:'خط العرض Lat (اختياري)',value:'',dir:'ltr'},
+        {name:'lng',label:'خط الطول Lng (اختياري)',value:'',dir:'ltr'},
+      ],'أضف الفرع');
+      if(!v||!v.name.trim())return;
+      user.branches.push({id:'branch-'+Date.now().toString(36),name:v.name.trim(),address:v.address.trim(),lat:v.lat.trim(),lng:v.lng.trim(),nearMsg:user.settings.nearMsg||''});
+      logEvent(db,user.username,'branch','إضافة فرع '+v.name.trim());save(db);render();toast('اتضاف الفرع. حدّث كروت المحفظة من قرب المحل عشان يظهر فيها.');
     };
-    $$('[data-branch-edit]').forEach(btn=>btn.onclick=()=>{
+    $$('[data-branch-edit]').forEach(btn=>btn.onclick=async()=>{
       const b=user.branches.find(x=>x.id===btn.dataset.branchEdit);if(!b)return;
-      const name=prompt('اسم الفرع',b.name);if(name===null)return;
-      const address=prompt('عنوان الفرع',b.address||'');if(address===null)return;
-      const lat=prompt('خط العرض Lat',b.lat||'');if(lat===null)return;
-      const lng=prompt('خط الطول Lng',b.lng||'');if(lng===null)return;
-      Object.assign(b,{name:name.trim()||b.name,address:address.trim(),lat:lat.trim(),lng:lng.trim()});
+      const v=await formModal('تعديل فرع',[
+        {name:'name',label:'اسم الفرع',value:b.name,required:true},
+        {name:'address',label:'عنوان الفرع',value:b.address||''},
+        {name:'lat',label:'خط العرض Lat',value:b.lat||'',dir:'ltr'},
+        {name:'lng',label:'خط الطول Lng',value:b.lng||'',dir:'ltr'},
+      ],'حفظ الفرع');
+      if(!v)return;
+      Object.assign(b,{name:v.name.trim()||b.name,address:v.address.trim(),lat:v.lat.trim(),lng:v.lng.trim()});
       normalizeAccount(user);save(db);render();toast('اتعدّل الفرع.');
     });
-    $$('[data-branch-del]').forEach(btn=>btn.onclick=()=>{
-      const b=user.branches.find(x=>x.id===btn.dataset.branchDel);if(!b||!confirm('تحذف فرع '+b.name+'؟'))return;
+    $$('[data-branch-del]').forEach(btn=>btn.onclick=async()=>{
+      const b=user.branches.find(x=>x.id===btn.dataset.branchDel);if(!b)return;
+      if(!await confirmModal('حذف فرع','تحذف فرع '+b.name+'؟','أيوه، احذف'))return;
       user.branches=user.branches.filter(x=>x!==b);normalizeAccount(user);save(db);render();toast('اتحذف الفرع.');
     });
     $('#backup-export').onclick=()=>{
@@ -3384,11 +3492,11 @@ function renderDashBody(db, user) {
       a.download='loly-card-backup.json';a.click();URL.revokeObjectURL(a.href);toast('اتنزّلت النسخة الاحتياطية');};
     $('#backup-import').addEventListener('change',e=>{
       const file=e.target.files&&e.target.files[0];if(!file)return;
-      file.text().then(text=>{
+      file.text().then(async text=>{
         const data=JSON.parse(text);
         if(!data||data.app!=='Loly Card'||!Array.isArray(data.customers))throw new Error('bad');
         if(data.customers.length>planLimits(user).customers){toast('النسخة فيها '+data.customers.length+' عميل وباقتك '+planOf(user).name+' حدها '+planLimits(user).customers+'. رقّي الباقة الأول.');return;}
-        if(!confirm('تسترجع النسخة دي؟ عملاء محلك الحاليين هيتبدلوا بعملاء النسخة.'))return;
+        if(!await confirmModal('استرجاع نسخة احتياطية','تسترجع النسخة دي؟ عملاء محلك الحاليين هيتبدلوا بعملاء النسخة.','أيوه، استرجع'))return;
         db.customers=db.customers.filter(c=>c.owner!==user.username)
           .concat(data.customers.map(c=>({...c,owner:user.username})));
         if(data.user){user.shop=data.user.shop||user.shop;user.reward=data.user.reward||user.reward;
@@ -3426,18 +3534,18 @@ function renderDashBody(db, user) {
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });
       e.target.reset();
     });
-    $$('[data-cashier-revoke]').forEach(b => b.onclick = () => {
+    $$('[data-cashier-revoke]').forEach(b => b.onclick = async () => {
       const c = (user.cashiers || []).find(x => x.id === b.dataset.cashierRevoke); if (!c) return;
-      if (!confirm('تلغي كاشير ' + c.name + '؟ هيتقفل على جهازه ومش هيعرف يدخل تاني إلا بكود جديد.')) return;
+      if (!await confirmModal('إلغاء كاشير', 'تلغي كاشير ' + c.name + '؟ هيتقفل على جهازه ومش هيعرف يدخل تاني إلا بكود جديد.', 'أيوه، الغي')) return;
       c.status = 'revoked'; c.tokenHash = '';
       const dev = cashierDevice();
       if (dev && dev.username === user.username && dev.cashierId === c.id) localStorage.removeItem(CASHIER_DEVICE_KEY);
       logEvent(db, user.username, 'cashier', 'إلغاء كاشير ' + c.name); save(db); render();
       toast('اتلغى كاشير ' + c.name);
     });
-    $$('[data-cashier-del]').forEach(b => b.onclick = () => {
+    $$('[data-cashier-del]').forEach(b => b.onclick = async () => {
       const c = (user.cashiers || []).find(x => x.id === b.dataset.cashierDel); if (!c) return;
-      if (!confirm('تحذف كاشير ' + c.name + ' من القايمة؟')) return;
+      if (!await confirmModal('حذف كاشير', 'تحذف كاشير ' + c.name + ' من القايمة؟', 'أيوه، احذف')) return;
       user.cashiers = user.cashiers.filter(x => x !== c);
       logEvent(db, user.username, 'cashier', 'حذف كاشير ' + c.name); save(db); render();
     });
@@ -3450,9 +3558,11 @@ function renderDashBody(db, user) {
       logEvent(db,user.username,'cashier','تظبيط PIN الكاشير');save(db);toast('اتحفظ PIN الكاشير. فعّل الوضع من القايمة الجانبية.');render();});
     const pinRemove=$('#cashier-pin-remove');
     if(pinRemove)pinRemove.onclick=async()=>{
-      const pw=prompt('اكتب كلمة مرور حساب المحل عشان تشيل PIN الكاشير');
-      if(pw===null)return;
-      if(!(await verifyPassword(user,pw))){toast('كلمة المرور غلط، الـ PIN لسه موجود.');return;}
+      const v=await formModal('شيل PIN الكاشير',[
+        {name:'password',label:'اكتب كلمة مرور حساب المحل عشان تشيل PIN الكاشير',type:'password',required:true},
+      ],'شيل الـ PIN');
+      if(!v)return;
+      if(!(await verifyPassword(user,v.password))){toast('كلمة المرور غلط، الـ PIN لسه موجود.');return;}
       user.settings.cashierPinHash='';user.settings.cashierPinSalt='';
       sessionStorage.removeItem(CASHIER_LOCK);
       logEvent(db,user.username,'cashier','إلغاء PIN الكاشير');save(db);toast('اتشال PIN الكاشير.');render();};
@@ -3605,7 +3715,7 @@ function ownerView(db) {
     return `<div class="owner-row">
       <div class="owner-row-main"><strong>${esc(u.shop)}</strong>
         <span dir="ltr">${esc(u.username)}</span>
-        <small>${cust}/${planLimits(u).customers} عميل · ${u.programs.length}/${planLimits(u).programs} برنامج · ${u.branches.length}/${planLimits(u).branches} فرع · ${notificationUsage(u)}/${planLimits(u).notifications} إشعار · ${activeProgram(u).stampsNeeded} أختام = ${esc(activeProgram(u).reward)}</small>
+        <small>${cust}/${planLimits(u).customers} عميل · ${u.programs.length}/${planLimits(u).programs} برنامج · ${u.branches.length}/${planLimits(u).branches} فرع · ${notificationUsage(u)}/${planLimits(u).notifications} إشعار · ${esc(programOfferText(activeProgram(u)))}</small>
         <label class="owner-plan-label">الباقة<select data-owner-plan="${esc(u.username)}">${PLANS.map(pl=>`<option value="${pl.id}" ${pl.id===u.plan?'selected':''}>${pl.name} — ${planPriceText(pl)}</option>`).join('')}</select></label></div>
       <span class="owner-status ${u.active ? 'on' : 'off'}">${u.active ? 'شغال' : 'موقوف'}</span>
       <div class="owner-actions">
@@ -3769,8 +3879,11 @@ function bindOwner(db) {
   $$('[data-owner-cashier]').forEach(b => b.onclick = async () => {
     const u = db.users.find(x => x.username === b.dataset.ownerCashier); if (!u) return;
     normalizeAccount(u);
-    const name = prompt('اسم الكاشير لمحل ' + u.shop, 'كاشير ' + ((u.cashiers || []).length + 1));
-    if (name === null) return;
+    const v = await formModal('كاشير جديد لمحل ' + u.shop, [
+      { name: 'name', label: 'اسم الكاشير لمحل ' + u.shop, value: 'كاشير ' + ((u.cashiers || []).length + 1), required: true, maxlength: 40 },
+    ], 'اعمل كود التفعيل');
+    if (!v) return;
+    const name = v.name;
     const act = await makeCashierActivation(u, name.trim() || 'كاشير', db);
     u.cashiers = u.cashiers || [];
     u.cashiers.push({ id: act.cashierId, name: act.name, status: 'pending',
