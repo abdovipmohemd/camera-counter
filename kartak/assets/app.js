@@ -210,6 +210,58 @@ if (v44AppEl && 'MutationObserver' in window) {
 }
 v44QueueEnhance();
 window.LolyMotion = { cubicBezier, countUp: v44CountUp, celebrate: affectCelebrate };
+/* Loly Card v45 — visible motion: tilt+shine, tab transitions,
+   progress/stamp replays, bigger counters. Patterns only. */
+(function v45Motion(){
+  const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function bindTilt(el){
+    if (!el || el.dataset.v45Tilt || reduced()) return;
+    el.dataset.v45Tilt = '1'; el.classList.add('v45-tilt');
+    let raf = 0;
+    const move = e => {
+      const p = e.touches ? e.touches[0] : e; if (!p) return;
+      const r = el.getBoundingClientRect(); if (!r.width) return;
+      const x = (p.clientX - r.left) / r.width - .5, y = (p.clientY - r.top) / r.height - .5;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        el.style.transform = `perspective(900px) rotateX(${(-y*11).toFixed(2)}deg) rotateY(${(x*13).toFixed(2)}deg) translateY(-5px) scale(1.02)`;
+        const shine = el.querySelector('.lc-shine');
+        if (shine) shine.style.transform = `translateX(${(x*72).toFixed(1)}%) rotate(8deg)`;
+      });
+    };
+    const leave = () => { el.style.transform = ''; const s = el.querySelector('.lc-shine'); if (s) s.style.transform = ''; };
+    el.addEventListener('pointermove', move, { passive: true });
+    el.addEventListener('pointerleave', leave);
+    el.addEventListener('pointerup', () => setTimeout(leave, 260));
+  }
+  function enhance(){
+    if (reduced()) return;
+    $$('.dash-mini .loyal-card,.designer-preview .loyal-card,.auth-side .loyal-card,.join-card-preview .loyal-card')
+      .forEach(bindTilt);
+    $$('.lc-progress i:not([data-v45])').forEach(bar => {
+      bar.dataset.v45 = '1'; const w = bar.style.width;
+      bar.style.width = '0%';
+      requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = w; }));
+    });
+  }
+  let queued = false;
+  const queue = () => { if (queued) return; queued = true;
+    requestAnimationFrame(() => { queued = false; try { enhance(); } catch {} }); };
+  const app = document.getElementById('app');
+  if (app && 'MutationObserver' in window)
+    new MutationObserver(queue).observe(app, { childList: true, subtree: true });
+  document.addEventListener('click', e => {
+    if (reduced() || !e.target.closest) return;
+    if (!e.target.closest('[data-tab],[data-go-tab]')) return;
+    setTimeout(() => {
+      const body = document.getElementById('dash-body'); if (!body) return;
+      body.classList.remove('v45-tab-in'); void body.offsetWidth;
+      body.classList.add('v45-tab-in');
+      setTimeout(() => body.classList.remove('v45-tab-in'), 560);
+    }, 30);
+  }, true);
+  queue();
+})();
 const DB_KEY = 'kartak-db-v1', SESSION_KEY = 'kartak-session-v1', WALLET_KEY = 'kartak-wallet-key-v1';
 const OWNER_KEY = 'loly-owner-key-v1', OWNER_SESSION = 'loly-owner-session-v1';
 const WALLET_API = 'https://api.walletwallet.dev';

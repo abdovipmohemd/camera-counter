@@ -1550,3 +1550,145 @@ body.auth-page #site-footer,body.auth-page #topbar{display:none}
   .v44-ripple,.v44-spark{display:none}
   .modal,#toast,.btn{transition-duration:.001s!important;animation-duration:.001s!important}
 }
+
+/* ============================================================
+   Loly Card v45 — strong visual leap. Same features/rules,
+   bolder identity: cream / cherry / ink / amber, big type,
+   animated orbs, 3D-feel card, clear motion everywhere.
+   ============================================================ */
+:root{--bg:#FFF8EC;--paper:#FFFDF8;--brand:#E1062C;--brand-deep:#B4001F;--amber:#FF9E1B;
+  --radius:24px;--radius-lg:34px;--shadow:0 34px 80px rgba(60,10,10,.20);
+  --shadow-md:0 22px 50px rgba(60,10,10,.15);--shadow-sm:0 10px 28px rgba(60,10,10,.09)}
+body{background:
+  radial-gradient(900px 520px at 88% -6%,rgba(225,6,44,.14),transparent 60%),
+  radial-gradient(820px 520px at 4% 18%,rgba(255,158,27,.20),transparent 62%),
+  linear-gradient(180deg,#FFF8EC,#FFF3DF 46%,#FFF9EF)}
+.bg-orbs span{filter:blur(64px);opacity:.95;animation:v45Orb 13s ease-in-out infinite alternate}
+.bg-orbs span:nth-child(1){background:rgba(255,158,27,.34)}
+.bg-orbs span:nth-child(2){background:rgba(225,6,44,.20);animation-delay:-4s}
+.bg-orbs span:nth-child(3){background:rgba(255,209,102,.34);animation-delay:-8s}
+@keyframes v45Orb{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-56px,44px,0) scale(1.16)}}
+.top{padding-block:15px;background:rgba(255,248,236,.78);border-bottom:1px solid rgba(225,6,44,.13);
+  box-shadow:0 16px 44px rgba(60,10,10,.10)}
+.brand{font-size:27px}.brand-mark,.loly-mark{filter:drop-shadow(0 10px 20px rgba(25,20,16,.28))}
+nav.main a{font-weight:800}nav.main a:hover{color:var(--brand)}
+.btn{padding:15px 32px;font-size:17px;border-radius:999px;
+  background:linear-gradient(135deg,#FF2447,var(--brand-deep) 62%,#7A0014);
+  box-shadow:0 18px 38px rgba(225,6,44,.38),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 24px 48px rgba(225,6,44,.44)}
+.btn:active,.quick:active,.choice:active,.preset:active,.template-choice:active,.bg-choice:active,
+.dash-nav button:active,.step-btn:active,.swatch:active{transform:scale(.92)!important}
+.btn.ghost{background:rgba(255,253,248,.92);border:1.5px solid rgba(225,6,44,.22)}
+.btn.lime{background:linear-gradient(135deg,#FFC24D,#FF8A00);box-shadow:0 18px 38px rgba(255,142,0,.40)}
+.eyebrow{background:#191410;color:#FFD166;border:0;padding:9px 19px;font-size:14.5px;
+  box-shadow:0 14px 32px rgba(25,20,16,.30)}
+.eyebrow::before{background:#FF2447;box-shadow:0 0 0 5px rgba(255,36,71,.30);animation:v45Pulse 1.8s infinite}
+@keyframes v45Pulse{50%{box-shadow:0 0 0 10px rgba(255,36,71,.08)}}
+/* HERO — bold */
+.hero{padding-top:clamp(34px,5vw,66px)}
+.hero h1{font-size:clamp(46px,7.4vw,84px);line-height:1.22;font-weight:800;letter-spacing:-.5px}
+.hero h1 .hl{color:#fff;background:linear-gradient(120deg,#FF2447,#B4001F 58%,#FF8A00);
+  padding:.02em .22em;border-radius:.28em;box-decoration-break:clone;-webkit-box-decoration-break:clone;
+  box-shadow:0 18px 40px rgba(225,6,44,.36)}
+.v44-word{animation:v45Word 780ms cubic-bezier(.34,1.56,.64,1) forwards}
+@keyframes v45Word{0%{opacity:0;filter:blur(16px);transform:translateY(38px) scale(.82) rotate(-2deg)}
+  60%{opacity:1;filter:blur(0)}100%{opacity:1;filter:none;transform:none}}
+.lead{font-size:20px;line-height:2.05}
+.hero-btn{font-size:18.5px;padding:17px 38px}
+.ticks li{font-size:16px;font-weight:800}
+.scene-glow{background:radial-gradient(circle,rgba(255,158,27,.55),rgba(225,6,44,.30) 52%,transparent 72%)}
+.card3d-wrap{filter:drop-shadow(0 44px 54px rgba(60,10,10,.34))}
+.loyal-card{border-radius:32px;padding:28px;border:1.5px solid rgba(255,255,255,.55);
+  box-shadow:0 38px 76px rgba(60,10,10,.36),inset 0 1px 0 rgba(255,255,255,.5)}
+.lc-shine{background:linear-gradient(115deg,transparent 36%,rgba(255,255,255,.48) 50%,transparent 64%)}
+.float-chip{border-radius:20px;padding:14px 19px;font-size:15.5px;border:1.5px solid rgba(225,6,44,.16);
+  box-shadow:0 24px 50px rgba(60,10,10,.20)}
+/* sections / cards */
+section h2{font-size:clamp(32px,4.6vw,52px);line-height:1.35;font-weight:800}
+.bento article,.steps article,.plan,.panel,.stat,.quick,details.faq{
+  border-radius:30px;border:1.5px solid rgba(225,6,44,.10);
+  box-shadow:0 20px 48px rgba(60,10,10,.10)}
+.bento article:hover,.steps article:hover,.plan:hover,.quick:hover{transform:translateY(-8px) scale(1.015);
+  box-shadow:0 34px 68px rgba(60,10,10,.19)}
+.bento .icon,.quick-ic{border-radius:19px;transform:rotate(-4deg)}
+.plan.popular{transform:scale(1.035);box-shadow:0 40px 84px rgba(25,20,16,.42)}
+.plan.popular:hover{transform:scale(1.05) translateY(-8px)}
+.plan-price strong{font-size:58px}
+.v44-pre{transform:translateY(44px) scale(.94)}
+.v44-in{transition-duration:680ms;transition-timing-function:cubic-bezier(.34,1.4,.64,1)}
+/* DASHBOARD — clear leap */
+.dash-side{border-radius:36px;padding:28px;
+  background:radial-gradient(circle at 92% 0%,rgba(255,158,27,.55),transparent 52%),
+  radial-gradient(circle at 0% 100%,rgba(225,6,44,.65),transparent 55%),
+  linear-gradient(160deg,#2A0E12,#191410 58%,#3D050D);
+  box-shadow:0 38px 82px rgba(40,5,10,.42)}
+.dash-nav{gap:9px}
+.dash-nav button{padding:15px 17px;border-radius:18px;font-size:16.5px;font-weight:800;
+  transition:transform 240ms cubic-bezier(.34,1.56,.64,1),background 200ms,box-shadow 240ms}
+.dash-nav button:hover{transform:translateX(-6px) scale(1.02)}
+.dash-nav button.on{background:linear-gradient(120deg,#FFFDF8,#FFE9C9);transform:scale(1.035);
+  box-shadow:0 18px 38px rgba(0,0,0,.38)}
+.dash-nav button.on svg{color:var(--brand);transform:scale(1.18)}
+.dash-head h2{font-size:clamp(34px,4.6vw,52px)}
+.dash-mini{transform:rotate(2deg);transition:transform 420ms cubic-bezier(.34,1.56,.64,1)}
+.dash-mini:hover{transform:rotate(0) translateY(-7px) scale(1.025)}
+.stats{gap:18px}
+.stat{padding:28px 24px;overflow:hidden}
+.stat::before{height:8px;background:linear-gradient(90deg,var(--bar,var(--brand)),var(--amber))}
+.stat strong{font-size:56px;line-height:1.15;color:var(--ink)}
+.stat span{font-size:17px;font-weight:800}
+.stat:hover{transform:translateY(-6px) scale(1.02);box-shadow:0 30px 60px rgba(60,10,10,.17)}
+.quick{padding:24px}.quick strong{font-size:18px}
+.panel{padding:30px}.panel h3{font-size:24px}
+#dash-body.v45-tab-in{animation:v45Tab 520ms cubic-bezier(.22,1,.36,1) both}
+@keyframes v45Tab{from{opacity:0;transform:translateX(-42px) scale(.985)}to{opacity:1;transform:none}}
+.customer-card{gap:16px}
+.customer-card .loyal-card{transition:transform 380ms cubic-bezier(.34,1.4,.64,1),box-shadow 380ms}
+.customer-card:hover .loyal-card{transform:translateY(-7px) rotate(-.6deg) scale(1.015);
+  box-shadow:0 42px 80px rgba(60,10,10,.38)}
+.lc-progress{height:11px;background:rgba(0,0,0,.28)}
+.lc-progress i{background:linear-gradient(90deg,#FFD166,#fff);transition:width 900ms cubic-bezier(.22,1,.36,1)}
+.lc-stamp.on,.lc-circle-stamp.on,.lc-logo-stamp.on{animation:v45Stamp 620ms cubic-bezier(.34,1.8,.64,1) both}
+@keyframes v45Stamp{0%{transform:scale(.4) rotate(-18deg)}70%{transform:scale(1.22) rotate(5deg)}100%{transform:scale(1)}}
+input,select,textarea{border-radius:17px;border-width:1.5px;padding:15px 18px}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 6px rgba(225,6,44,.16)}
+.modal{border-radius:34px}
+#toast{border-radius:20px;font-size:16.5px;padding:16px 24px;box-shadow:0 28px 60px rgba(0,0,0,.38)}
+/* tilt targets */
+.v45-tilt{transform-style:preserve-3d;will-change:transform;transition:transform 300ms cubic-bezier(.22,1,.36,1)}
+.v45-tilt .lc-shine{transition:transform 300ms}
+@media(max-width:760px){
+  .hero h1{font-size:clamp(42px,12.5vw,58px)}
+  .stat strong{font-size:46px}.stat{padding:23px 19px}
+  .plan.popular{transform:none}.panel{padding:23px}
+  .dash-side{border-radius:30px;padding:22px}
+  .dash-nav button{padding:14px 15px}
+}
+@media(prefers-reduced-motion:reduce){
+  .bg-orbs span,.eyebrow::before,.lc-stamp.on,.lc-circle-stamp.on,.lc-logo-stamp.on{animation:none!important}
+  #dash-body.v45-tab-in{animation:none!important}
+  .v45-tilt{transition:none!important;transform:none!important}
+  .btn:hover,.bento article:hover,.steps article:hover,.plan:hover,.quick:hover,.stat:hover,
+  .customer-card:hover .loyal-card,.dash-nav button:hover{transform:none!important}
+}
+/* v45 hero correction: bold but fits first screen, orbs visible */
+.bg-orbs{display:block}
+.hero-v14{background:linear-gradient(140deg,rgba(255,253,248,.94),rgba(255,238,210,.88) 58%,rgba(255,225,225,.9));
+  border:1.5px solid rgba(225,6,44,.14);border-radius:42px;
+  box-shadow:0 40px 90px rgba(60,10,10,.16);margin-top:22px}
+.hero-v14::before{background:radial-gradient(circle,rgba(255,158,27,.75),rgba(225,6,44,.28) 62%,transparent 72%);
+  width:360px;top:-170px;inset-inline-end:-150px;opacity:.8;animation:v45Orb 11s ease-in-out infinite alternate}
+.hero-v14::after{background:radial-gradient(circle,rgba(225,6,44,.55),transparent 70%);
+  width:320px;bottom:-190px;inset-inline-start:-150px;opacity:.75;animation:v45Orb 13s ease-in-out infinite alternate-reverse}
+.hero-v14 h1{font-size:clamp(40px,5.3vw,68px);line-height:1.42}
+.hero-v14 h1 .hl{color:#fff;background:linear-gradient(120deg,#FF2447,#B4001F 58%,#FF8A00)}
+.hero-v14 h1 .hl::after{display:none}
+.hero-v14 .lead{font-size:19px;line-height:1.95}
+.phone-mock{filter:drop-shadow(0 38px 44px rgba(60,10,10,.30))}
+@media(max-width:760px){.hero-v14 h1{font-size:clamp(38px,11vw,48px);line-height:1.45}
+  .hero-v14{border-radius:32px;margin-top:14px}}
+@media(prefers-reduced-motion:reduce){.hero-v14::before,.hero-v14::after{animation:none!important}}
+.hero-v14{padding-block:30px 18px}
+.hero-v14 h1{font-size:clamp(38px,4.7vw,60px);line-height:1.38;margin:4px 0 12px}
+.hero-v14 .lead{font-size:17.5px;line-height:1.85;margin-bottom:20px}
+@media(max-width:760px){.hero-v14 h1{font-size:clamp(37px,10.5vw,46px)}}
