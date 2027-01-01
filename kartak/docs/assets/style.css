@@ -1692,3 +1692,192 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 6px rgba(225,6,44,.16)}
 .hero-v14 h1{font-size:clamp(38px,4.7vw,60px);line-height:1.38;margin:4px 0 12px}
 .hero-v14 .lead{font-size:17.5px;line-height:1.85;margin-bottom:20px}
 @media(max-width:760px){.hero-v14 h1{font-size:clamp(37px,10.5vw,46px)}}
+
+/* ============================================================
+   Loly Card v46 — external UI audit + nine-library components,
+   vanilla. Identity unchanged: cream / cherry red / ink,
+   Alexandria + IBM Plex Sans Arabic, graphic logo on card.
+   Magic UI: border beam (hero + popular plan), shimmer button
+   (hero CTA + popular plan), marquee strip.
+   React Bits: blur text reveal (hero words), animated gradient
+   (headline highlight). Motion: stagger + spring press.
+   Animate UI: spring modals/toast + ripple. Liquid Glass:
+   frosted header/modals/chips. NumberFlow: counters.
+   dnd kit: program drag reorder. Bézier tokens below.
+   Affect UI: light success pop/sparkle only.
+   ============================================================ */
+:root{
+  --ease-out:cubic-bezier(.22,1,.36,1);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --t-fast:120ms; --t-med:200ms; --t-slow:320ms; --t-xslow:520ms;
+  --ink2:#33291D; --muted:#5C4F3D;
+}
+html,body{overflow-x:clip}
+main{min-width:0}
+img,svg,video{max-width:100%}
+p,li,td,th{overflow-wrap:break-word}
+
+/* Liquid Glass header: stronger frost + hairline + shadow */
+.top{background:rgba(255,248,236,.66);backdrop-filter:blur(22px) saturate(180%);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);
+  border-bottom:1px solid rgba(255,255,255,.7);
+  box-shadow:0 1px 0 rgba(225,6,44,.10),0 18px 44px rgba(60,10,10,.10)}
+.brand small{letter-spacing:2.6px;color:#6B5B45}
+nav.main{gap:22px;flex-wrap:wrap;justify-content:flex-end}
+nav.main a{white-space:nowrap}
+
+/* HERO audit fixes: no clipped descenders, no fragmented hl,
+   balanced type, CTA not gigantic, phone in first screen */
+.hero-v14{position:relative;padding:clamp(26px,4vw,48px) clamp(20px,4vw,52px) clamp(22px,3vw,36px);
+  gap:clamp(22px,4vw,54px)}
+.hero-v14 h1{font-size:clamp(38px,4.6vw,60px);line-height:1.5;margin:14px 0 14px;letter-spacing:0}
+.hero-v14 h1 .hl{display:inline-block;padding:.04em .28em .14em;border-radius:.3em;line-height:1.35;
+  background:linear-gradient(110deg,#FF2447,#B4001F 34%,#FF8A00 62%,#FF2447 92%);
+  background-size:220% 100%;animation:v46Gradient 5.5s ease-in-out infinite alternate}
+@keyframes v46Gradient{from{background-position:0% 50%}to{background-position:100% 50%}}
+.hero-v14 .lead{font-size:18px;line-height:1.95;color:#33291D;max-width:32em;margin-bottom:24px}
+.hero-cta{gap:12px}
+.hero-btn,.hero-btn2{min-height:58px;font-size:17.5px;padding:14px 30px}
+.hero-btn2{background:rgba(255,253,248,.78);backdrop-filter:blur(14px) saturate(160%);
+  -webkit-backdrop-filter:blur(14px) saturate(160%)}
+.v46-hero-badge{display:inline-flex;align-items:center;gap:10px;background:rgba(255,253,248,.72);
+  border:1px solid rgba(255,255,255,.8);border-radius:999px;padding:7px 16px 7px 9px;
+  font-weight:800;font-size:14.5px;color:#33291D;box-shadow:0 12px 30px rgba(60,10,10,.12);
+  backdrop-filter:blur(16px) saturate(170%);-webkit-backdrop-filter:blur(16px) saturate(170%)}
+.v46-badge-mark{width:30px;height:30px}
+/* Magic UI border beam around the whole hero panel */
+@property --v46-beam{syntax:"<angle>";initial-value:0deg;inherits:false}
+.v46-beam{position:absolute;inset:0;border-radius:inherit;padding:2.5px;pointer-events:none;z-index:3;
+  background:conic-gradient(from var(--v46-beam),transparent 0 66%,rgba(255,158,27,.95) 80%,rgba(225,6,44,.98) 90%,rgba(255,255,255,.9) 94%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+  animation:v46Beam 5s linear infinite}
+@keyframes v46Beam{to{--v46-beam:360deg}}
+/* Magic UI shimmer button (popular plan; hero already shimmers) */
+.v46-shimmer{position:relative;overflow:hidden}
+.v46-shimmer::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.42) 50%,transparent 68%);
+  transform:translateX(130%);animation:v44Shimmer 3.2s cubic-bezier(.65,0,.35,1) infinite}
+/* NumberFlow hero stats */
+.v46-hero-stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.v46-stat{flex:1 1 118px;background:rgba(255,253,248,.72);border:1px solid rgba(225,6,44,.14);
+  border-radius:20px;padding:14px 16px;box-shadow:0 14px 34px rgba(60,10,10,.09);
+  backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%)}
+.v46-stat strong{display:block;font-family:"Alexandria",sans-serif;font-size:34px;line-height:1.2;
+  color:#B4001F;font-variant-numeric:tabular-nums}
+.v46-stat span{font-size:13.5px;font-weight:700;color:#5C4F3D;line-height:1.6}
+/* Magic UI marquee */
+.v46-marquee{margin:26px calc(50% - 50vw) 6px;padding:14px 0;overflow:hidden;direction:ltr;
+  background:linear-gradient(90deg,#191410,#2A0E12 55%,#191410);
+  border-block:1px solid rgba(255,158,27,.35);
+  -webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);
+  mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.v46-marquee-track{display:flex;width:max-content;animation:v46Marquee 30s linear infinite}
+.v46-marquee:hover .v46-marquee-track{animation-play-state:paused}
+.v46-marquee-group{display:flex;gap:12px;padding-inline-end:12px}
+.v46-marquee-item{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;direction:rtl;
+  background:rgba(255,253,248,.08);border:1px solid rgba(255,253,248,.18);color:#FFF3DF;
+  border-radius:999px;padding:9px 18px;font-weight:800;font-size:15px}
+.v46-marquee-item i{font-style:normal;color:#FF9E1B}
+@keyframes v46Marquee{to{transform:translateX(-50%)}}
+
+/* Sections: contrast + spacing audit */
+.sec-head p{color:#4A3E2E}
+.bento article p,.steps article p{color:#4A3E2E;line-height:1.9}
+.feature-strip-grid{gap:14px}
+.fs-item{min-width:0}
+.fs-item strong{overflow-wrap:break-word}
+details.faq summary{cursor:pointer;line-height:1.7}
+.cta{overflow:hidden}
+
+/* Plans audit: popular no longer scales over neighbours,
+   badge fully visible, price/button alignment, beam stays */
+.plans{gap:20px;padding-top:22px}
+.plan{display:flex;flex-direction:column}
+.plan.popular{transform:translateY(-10px)}
+.plan.popular:hover{transform:translateY(-16px)}
+.plan-body{display:flex;flex-direction:column;flex:1;padding:26px 26px 28px}
+.plan-body ul{flex:1}
+.plan-price{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.plan-price strong{line-height:1.15}
+.plan-badge{white-space:nowrap;max-width:calc(100% - 24px)}
+.plan .wa-btn{min-height:56px;font-size:16.5px}
+
+/* Dashboard audit: content clears sticky header, sidebar brand
+   not clipped, toast above safe area, stat alignment */
+.dash-shell{padding-top:30px}
+.dash-side{top:96px;overflow:hidden}
+.dash-side .brand,.dash-side-brand{max-width:100%}
+.dash-side small{letter-spacing:2.2px}
+.dash-mini{margin-top:6px}
+#toast{bottom:calc(22px + env(safe-area-inset-bottom));max-width:min(92vw,560px)}
+.stat{text-align:start}
+.stat strong{font-variant-numeric:tabular-nums}
+.quick{min-width:0}
+.quick strong,.quick span{overflow-wrap:break-word}
+table{display:block;max-width:100%;overflow-x:auto}
+input,select,textarea{font-size:16px} /* no iOS zoom */
+
+/* Animate UI / Motion press consistency */
+.btn:active{transform:scale(.96)}
+.dash-nav button:active,.quick:active{transform:scale(.97)}
+
+@media(max-width:920px){
+  .hero-v14{grid-template-columns:minmax(0,1fr)}
+  .hero-phone{padding:4px 0 8px}
+  .plan.popular{transform:none}
+  .plan.popular:hover{transform:translateY(-6px)}
+  .dash-side{top:auto}
+}
+@media(max-width:640px){
+  .top{padding:11px 14px;gap:10px}
+  .brand{font-size:21px}.brand-mark{width:40px;height:40px}
+  nav.main{gap:12px}
+  nav.main a:not(.btn){display:none}
+  nav.main a.btn{padding:10px 18px;font-size:14.5px}
+  .hero-v14{border-radius:30px;margin-top:12px;padding:22px 18px 18px}
+  .hero-v14 h1{font-size:34px;line-height:1.55;margin:12px 0 10px}
+  .hero-v14 .lead{font-size:16.5px;line-height:1.9;margin-bottom:20px}
+  .hero-cta{flex-direction:column;align-items:stretch}
+  .hero-btn,.hero-btn2{width:100%;min-height:56px;font-size:17px;justify-content:center}
+  .v46-hero-stats{gap:9px;margin-top:20px}
+  .v46-stat{flex:1 1 96px;padding:12px 13px;border-radius:17px}
+  .v46-stat strong{font-size:28px}
+  .v46-stat span{font-size:12.5px}
+  .phone-mock{transform:scale(.94);transform-origin:top center;margin-bottom:-18px}
+  .v46-marquee{margin-top:20px;padding:11px 0}
+  .v46-marquee-item{font-size:14px;padding:8px 15px}
+  section h2{font-size:29px;line-height:1.45}
+  .plan-body{padding:22px 20px 24px}
+  .plan-price strong{font-size:48px}
+  .panel{padding:21px 18px}
+  .stat{padding:20px 17px}.stat strong{font-size:42px}
+}
+@media(max-width:400px){
+  .hero-v14 h1{font-size:31.5px}
+  .v46-stat{flex-basis:86px}
+  .brand small{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .v46-beam,.v46-marquee-track,.hero-v14 h1 .hl,.v46-shimmer::after{animation:none!important}
+  .v46-marquee-track{transform:none;flex-wrap:wrap;width:auto}
+  .btn:hover,.plan:hover,.plan.popular,.plan.popular:hover,.bento article:hover,
+  .steps article:hover,.quick:hover,.stat:hover{transform:none!important}
+}
+/* v46 screenshot audit fixes */
+.v44-word{animation-duration:520ms}
+.hero-v14 h1 .hl{opacity:1}
+.hero-v14 h1 .hl.v44-word{animation:v45Word 520ms cubic-bezier(.34,1.56,.64,1) forwards}
+@media(min-width:1101px){.plans{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .plan-body{padding:22px 20px 24px}.plan-price strong{font-size:44px}
+  .plan-visual{height:168px;padding:18px}}
+@media(min-width:761px) and (max-width:1100px){.plans{grid-template-columns:repeat(2,minmax(0,1fr));max-width:860px;margin-inline:auto}}
+.dash-side-card small{line-height:1.75}
+.dash-side .btn{white-space:normal;line-height:1.5}
+.pv-brand strong{white-space:nowrap}
+.pv-brand small{white-space:nowrap;letter-spacing:2.2px}
+.pv-top{gap:9px;min-width:0}
+.pv-tier{white-space:nowrap}
+.pv-bottom{gap:8px}
+.pv-num{white-space:nowrap;letter-spacing:1.6px;font-size:12px}
+@media(min-width:1101px){.plan-badge{top:148px}.pv-brand strong{font-size:16.5px}.pv-tier{font-size:11px;padding:6px 10px}}

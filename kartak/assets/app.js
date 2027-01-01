@@ -89,11 +89,12 @@ function v44SplitHero(h1) {
           if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(' ')); return; }
           const w = document.createElement('span');
           w.className = 'v44-word'; w.textContent = part;
-          w.style.setProperty('--v44-d', (i++ * 90) + 'ms');
+          w.style.setProperty('--v44-d', (i++ * 55) + 'ms');
           frag.appendChild(w);
         });
         node.replaceChild(frag, child);
-      } else if (child.nodeType === 1 && child.tagName !== 'BR') splitNode(child);
+      } else if (child.nodeType === 1 && child.tagName !== 'BR' && !child.classList.contains('hl')) splitNode(child);
+      else if (child.nodeType === 1 && child.classList.contains('hl')) { child.classList.add('v44-word'); child.style.setProperty('--v44-d', (i++ * 55) + 'ms'); }
     });
   };
   splitNode(h1);
@@ -121,7 +122,7 @@ function v44Enhance() {
       });
     });
   }
-  $$('.stat strong:not([data-v44-count]),.plan-price strong:not([data-v44-count]),.owner-stats strong:not([data-v44-count])')
+  $$('.stat strong:not([data-v44-count]),.plan-price strong:not([data-v44-count]),.owner-stats strong:not([data-v44-count]),.v46-stat strong:not([data-v44-count])')
     .forEach(el => {
       el.dataset.v44Count = '1';
       if (v44IO && !v44Reduced()) v44IO.observe(el); else v44CountUp(el);
@@ -1871,7 +1872,10 @@ async function passPayload(user, customer, opts = {}) {
   }
   if (rich) {
     // Pro/trial branding: exact shop color, gold-seal strip artwork, Loly logo.
-    if (/^#[0-9a-fA-F]{6}$/.test(d.c1 || '')) body.color = d.c1;
+    /* v46: اللون المخصص ميزة Pro عند WalletWallet وبترجع 400 على
+       الخطة المجانية؛ noCustomColor بيشيله ويسيب colorPreset الافتراضي
+       المقبول، والشريط واللوجو يفضلوا زي ما هما. */
+    if (!opts.noCustomColor && /^#[0-9a-fA-F]{6}$/.test(d.c1 || '')) body.color = d.c1;
     const strip = await walletStripDataUrl(user, customer);
     /* ما تبعتش كارت غني من غير شريط بصمت: PUT بيستبدل الجسم كله،
        فغياب stripURL بيمسح الشريط من الكارت بدل ما يحدّثه. */
@@ -1891,36 +1895,78 @@ function isProRejection(e) {
   const msg = String((e && (e.serverMsg || e.message)) || '');
   return !!(e && e.status === 403 && /pro|upgrade|plan|trial|feature|branding|pass manager|requires/i.test(msg));
 }
+function isColorRejection(e) {
+  /* v46: WalletWallet بترفض اللون المخصص على الخطة المجانية بـ 400
+     "Custom color is a Pro-only feature" (مش 403)، فكانت بتعدي من
+     isProRejection والتحديث كله يفشل. ده رفض لون بس: نعيد من غير
+     اللون المخصص بدل ما نوقّع الكارت كله. */
+  const msg = String((e && (e.serverMsg || e.message)) || '');
+  return !!(e && (e.status === 400 || e.status === 403) &&
+    /custom colou?r|colou?r[^.]{0,40}pro|pro[^.]{0,40}colou?r/i.test(msg));
+}
+const COLOR_DROPPED_NOTE = 'ملحوظة: اللون المخصص اتشال لأن خطة WalletWallet الحالية مش بتسمح بيه (ميزة Pro)، فالكارت اتحدّث باللون الافتراضي المقبول في الخطة — ده مش فشل، وكل حاجة تانية (الشريط واللوجو والأختام) اتحدّثت عادي.';
 async function walletWrite(path, method, user, customer, opts = {}) {
   const requireRich = !!opts.requireRich;
   const richOff = localStorage.getItem('loly-wallet-rich') === 'off';
+  const send = async extra => walletFetch(path, { method,
+    body: JSON.stringify(await passPayload(user, customer, { ...opts, ...extra })) });
   /* تحديث الشكل (requireRich) بيجرّب الغني دايمًا حتى لو العلم مقفول،
      وممنوع يرجع لنسخة قياسية من غير شريط ويقول نجح: PUT بيستبدل
-     الجسم كله، فالنسخة القياسية بتمسح الشريط واللوجو واللون والموقع.
-     لو الخدمة رفضت الغني، الخطأ يطلع للمستخدم بنصه. */
+     الجسم كله، فالنسخة القياسية بتمسح الشريط واللوجو والموقع.
+     الاستثناء الوحيد v46: رفض اللون المخصص (400) بيعيد الغني نفسه
+     من غير اللون بس، فالشريط واللوجو يفضلوا والتحديث ينجح. */
   if (requireRich || !richOff) {
     try {
-      const res = await walletFetch(path, { method, body: JSON.stringify(await passPayload(user, customer, { ...opts, rich: true })) });
+      const res = await send({ rich: true });
       localStorage.removeItem('loly-wallet-rich');
       return { ...(res || {}), rich: true };
     } catch (e) {
-      if (!isProRejection(e)) throw e;
-      localStorage.setItem('loly-wallet-rich', 'off');
-      if (requireRich) throw new Error('الخدمة رفضت تحديث الشكل الغني (الشريط واللوجو واللون مميزات Pro/تجربة): ' + (e.serverMsg || e.message) + ' — ما بعتش نسخة من غير شريط عشان ما أمسحش شكل الكارت. فعّل Pro أو جدّد التجربة من WalletWallet وبعدين حدّث تاني.');
+      if (isColorRejection(e)) {
+        try {
+          const res = await send({ rich: true, noCustomColor: true });
+          return { ...(res || {}), rich: true, colorDropped: true, warning: COLOR_DROPPED_NOTE };
+        } catch (e2) {
+          if (!isProRejection(e2)) throw e2;
+          localStorage.setItem('loly-wallet-rich', 'off');
+          if (requireRich) throw new Error('الخدمة رفضت تحديث الشكل الغني (الشريط واللوجو مميزات Pro/تجربة): ' + (e2.serverMsg || e2.message) + ' — ما بعتش نسخة من غير شريط عشان ما أمسحش شكل الكارت. فعّل Pro أو جدّد التجربة من WalletWallet وبعدين حدّث تاني.');
+        }
+      } else if (!isProRejection(e)) throw e;
+      else {
+        localStorage.setItem('loly-wallet-rich', 'off');
+        if (requireRich) throw new Error('الخدمة رفضت تحديث الشكل الغني (الشريط واللوجو واللون مميزات Pro/تجربة): ' + (e.serverMsg || e.message) + ' — ما بعتش نسخة من غير شريط عشان ما أمسحش شكل الكارت. فعّل Pro أو جدّد التجربة من WalletWallet وبعدين حدّث تاني.');
+      }
     }
   }
   try {
-    const res = await walletFetch(path, { method, body: JSON.stringify(await passPayload(user, customer, opts)) });
+    const res = await send({});
     return { ...(res || {}), rich: false };
   } catch (e) {
+    /* الجسم القياسي مفيهوش لون مخصص أصلًا، بس لو الخدمة رفضته بسبب
+       اللون (preset قديم مثلًا) نعيد مرة واحدة من غير أي لون مخصص
+       وبالـ preset الافتراضي بدل فشل الإصدار/التحديث. */
+    if (isColorRejection(e)) {
+      const res = await send({ noCustomColor: true });
+      return { ...(res || {}), rich: false, colorDropped: true, warning: COLOR_DROPPED_NOTE };
+    }
     /* لو الخدمة رفضت الجسم القياسي بسبب الموقع/الخطة، نعيد من غير
        موقع عشان الكارت يتحدّث، بس نرجّع تحذير واضح إن قرب المحل
        اتشال من الكارت ده بدل ما يختفي بصمت. */
     const hasLoc = shopLocations(user).length && !opts.noLocations;
     if (!hasLoc || !(isProRejection(e) || /location|relevant/i.test(String(e.serverMsg || e.message || '')))) throw e;
-    const res = await walletFetch(path, { method, body: JSON.stringify(await passPayload(user, customer, { ...opts, noLocations: true })) });
+    const res = await send({ noLocations: true });
     return { ...(res || {}), rich: false, locationsDropped: true,
       warning: 'الكارت اتحدّث، بس خدمة المحفظة رفضت موقع قرب المحل على الخطة الحالية، فإشعار القرب اتشال من كارت ' + customer.name + '. فعّل Pro أو راجع خطة WalletWallet عشان يرجع.' };
+  }
+}
+async function walletPutStored(path, body) {
+  /* جسم مخزن من أيام التجربة ممكن يكون فيه لون مخصص؛ لو الخطة
+     الحالية رفضته (400) نشيله ونعيد بدل ما الإشعار يفشل. */
+  try {
+    return await walletFetch(path, { method: 'PUT', body: JSON.stringify(body) });
+  } catch (e) {
+    if (!isColorRejection(e) || !('color' in body)) throw e;
+    const clean = { ...body }; delete clean.color;
+    return walletFetch(path, { method: 'PUT', body: JSON.stringify(clean) });
   }
 }
 async function sendWalletMessage(db, user, customer, text) {
@@ -1956,7 +2002,7 @@ async function sendWalletMessageInner(db, user, customer, text) {
     /* لو PUT الإشعار فشل (500 مثلًا) الخطأ يطلع على طول من غير كتابات
        زيادة عند الخدمة؛ قبل v43 كان بيقع للمسار البديل ويعيد كتابة
        الكارت والإشعار تاني قبل ما يفشل نهائيًا. */
-    res = await walletFetch(path, { method: 'PUT', body: JSON.stringify({ ...storedBody, notification: msg.slice(0, 256) }) });
+    res = await walletPutStored(path, { ...storedBody, notification: msg.slice(0, 256) });
   }
   if (!res) {
     /* ما تبعتش payload متولد من جديد + إشعار في PUT واحدة: أي اختلاف
@@ -1970,7 +2016,7 @@ async function sendWalletMessageInner(db, user, customer, text) {
     if (storedBody2.notification === msg || customer.lastNotification === msg) {
       msg = msg + ' · ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
-    res = await walletFetch(path, { method: 'PUT', body: JSON.stringify({ ...storedBody2, notification: msg.slice(0, 256) }) });
+    res = await walletPutStored(path, { ...storedBody2, notification: msg.slice(0, 256) });
   }
   if (res && res.unchanged) throw new Error('الخدمة ردت إن مفيش تغيير على الكارت، فالإشعار ماطلعش. غيّر نص الرسالة وحاول تاني.');
   customer.lastNotification = msg; customer.notifV2 = true; customer.notifSeeded = true;
@@ -2010,7 +2056,7 @@ async function syncWalletPassList(db, user, list, onProgress, opts = {}) {
         }
         const verify = opts.requireRich ? await verifyDesignPass(c, opts) : { verified: false, note: '' };
         ok++;
-        details.push({ name: c.name, ok: true, unchanged: !!(r && r.unchanged), rich: !!(r && r.rich),
+        details.push({ name: c.name, ok: true, unchanged: !!(r && r.unchanged), rich: !!(r && r.rich), colorDropped: !!(r && r.colorDropped),
           verified: verify.verified, verifyNote: verify.note,
           notifiedDevices: (r && typeof r.notifiedDevices === 'number') ? r.notifiedDevices : null });
       }
@@ -2018,7 +2064,7 @@ async function syncWalletPassList(db, user, list, onProgress, opts = {}) {
       done++; if (onProgress) onProgress(done, list.length, ok, fails.length);
     }));
   }
-  return { total: list.length, ok, fails, details };
+  return { total: list.length, ok, fails, details, colorDropped: details.filter(d => d.ok && d.colorDropped).length };
 }
 async function syncAllWalletPasses(db, user) {
   return syncWalletPassList(db, user, db.customers.filter(c => c.owner === user.username && c.walletSerial),
@@ -2090,13 +2136,22 @@ function renderChrome(user) {
 /* ---------- home ---------- */
 function homeView(user) {
   const demo = { shop: 'محلّك هنا', reward: 'الخامس هدية', stampsNeeded: 5, stamps: 3, design: defaultDesign(), customerName: 'عميلك', code: 'K-DEMO1', qrId: 'hero-qr' };
+  const marqueeItems = ['Apple Wallet','Google Wallet','أختام ومكافآت','نقط وخصومات','اشتراكات','كارت سيارات','تنبيه الغايب','قرب المحل','QR الكاونتر','من غير تطبيق'];
+  const marqueeGroup = `<div class="v46-marquee-group">${marqueeItems.map(t => `<span class="v46-marquee-item"><i aria-hidden="true">★</i>${t}</span>`).join('')}</div>`;
   return `<section class="hero hero-v14">
+    <span class="v46-beam" aria-hidden="true"></span>
     <div class="hero-copy">
-      <h1>عميلك يرجعلك تاني…<br>بكارت <span class="hl">على موبايله</span><br>مش في جيبه.</h1>
+      <span class="v46-hero-badge">${logoMark('v46-badge-mark')}<span>كروت ولاء رقمية لأي محل عادي</span></span>
+      <h1>عميلك يرجعلك تاني… بكارت <span class="hl">على موبايله</span> مش في جيبه.</h1>
       <p class="lead">كارت بـ QR يتضاف على Apple Wallet أو Google Wallet في ثانية، ختم مع كل زيارة، ومكافأة لما يكمّل. وتنبيه لما العميل يغيب، ورسالة جاهزة لما المحل يبقى فاضي.</p>
       <div class="hero-cta">
         <a class="btn hero-btn" href="${user ? '#/dashboard' : '#/login'}"><span class="hero-btn-chev">›</span> افتح لوحة التحكم</a>
         <a class="btn ghost hero-btn2" href="#/designer">جرّب تصميم الكارت</a>
+      </div>
+      <div class="v46-hero-stats" aria-label="أرقام Loly Card">
+        <div class="v46-stat"><strong>5</strong><span>أنواع كروت</span></div>
+        <div class="v46-stat"><strong>10</strong><span>كروت تجربة</span></div>
+        <div class="v46-stat"><strong>2</strong><span dir="ltr">Apple + Google</span></div>
       </div>
     </div>
     <div class="hero-phone" role="img" aria-label="موبايل عليه كارت Loly Card مضاف للمحفظة — Added to Wallet">
@@ -2126,6 +2181,10 @@ function homeView(user) {
       <div class="pm-chip" aria-hidden="true"><span class="pm-chip-star">★</span><span><strong>ختم جديد</strong><small>عميلك قرب من المكافأة</small></span></div>
     </div>
   </section>
+
+  <div class="v46-marquee" aria-label="مميزات Loly Card">
+    <div class="v46-marquee-track">${marqueeGroup}<div class="v46-marquee-group" aria-hidden="true">${marqueeItems.map(t => `<span class="v46-marquee-item"><i aria-hidden="true">★</i>${t}</span>`).join('')}</div></div>
+  </div>
 
   <section class="feature-strip reveal" aria-label="مميزات أقوى لعملك">
     <h2><span></span>مميزات أقوى لعملك<span></span></h2>
@@ -2199,7 +2258,7 @@ function homeView(user) {
           : `<p class="plan-price"><strong>${siteConfig().prices[plan.id]}</strong><span class="plan-cur">جنيه</span><span class="plan-per">/ شهريًا</span></p>`}
         <ul>${plan.features.map(f => `<li><span class="plan-check">${icon('check')}</span>${f}</li>`).join('')}</ul>
         ${link
-          ? `<a class="btn ${plan.popular ? '' : 'ghost'} full wa-btn" href="${link}" target="_blank" rel="noopener">${icon('message')} ${plan.id === 'trial' ? 'ابدأ التجربة واتساب' : 'اشترك واتساب'}</a>`
+          ? `<a class="btn ${plan.popular ? 'v46-shimmer' : 'ghost'} full wa-btn" href="${link}" target="_blank" rel="noopener">${icon('message')} ${plan.id === 'trial' ? 'ابدأ التجربة واتساب' : 'اشترك واتساب'}</a>`
           : `<button class="btn ${plan.popular ? '' : 'ghost'} full wa-btn" type="button" data-plan-wa="${plan.id}">${icon('message')} ${plan.id === 'trial' ? 'ابدأ التجربة واتساب' : 'اشترك واتساب'}</button>`}
         </div>
       </article>`; }).join('')}</div>
@@ -3482,7 +3541,9 @@ function renderDashBody(db, user) {
             : '❌ ' + d.name + ': ' + d.error);
           setSyncStatus((r.fails.length
             ? `خلص التحديث: نجح ${r.ok} من ${r.total} كارت، وفشل ${r.fails.length}. `
-            : `اتحدّث ${r.ok} من ${r.total} كارت محفظة بالشكل الجديد. `) + lines.join(' · ')
+            : `اتحدّث ${r.ok} من ${r.total} كارت محفظة بالشكل الجديد. `)
+            + (r.colorDropped ? `اللون المخصص اتشال من ${r.colorDropped} كارت لأن خطة WalletWallet الحالية مش بتسمح بيه (ميزة Pro)، واتحدّثوا باللون الافتراضي — ده مش فشل. ` : '')
+            + lines.join(' · ')
             + (noSerial.length ? ' · عملاء البرنامج من غير كارت محفظة ما اتحدّثوش: ' + noSerial.map(c => c.name).join('، ') : ''));
           toast(r.fails.length ? 'التحديث خلص وفيه فشل، بص على النتيجة تحت الزرار.' : 'اتحدّث شكل الكارت على المحفظة ✅');
           logEvent(db, user.username, 'design', `تحديث شكل كروت المحفظة لبرنامج ${program.name}: نجح ${r.ok} من ${r.total}`);
@@ -4025,7 +4086,11 @@ function renderDashBody(db, user) {
       const st = $('#wallet-sync-status'); st.textContent = 'بنحدّث كل كروت المحفظة بالتصميم والموقع الحالي…';
       try {
         const r = await syncAllWalletPasses(db, user);
-        st.textContent = r.total ? `اتحدّث ${r.ok} من ${r.total} كارت. ` + (r.details || []).map(d => d.ok ? '✅ ' + d.name : '❌ ' + d.name + ': ' + d.error).join(' · ') : 'مفيش كروت محفظة صادرة لسه.';
+        st.textContent = r.total
+          ? `اتحدّث ${r.ok} من ${r.total} كارت` + (r.ok === r.total ? ' ✅' : '') + '. '
+            + (r.colorDropped ? `اللون المخصص اتشال من ${r.colorDropped} كارت لأن خطة WalletWallet الحالية مش بتسمح بيه (ميزة Pro)، واتحدّثوا باللون الافتراضي المقبول في الخطة — ده مش فشل. ` : '')
+            + (r.details || []).map(d => d.ok ? '✅ ' + d.name : '❌ ' + d.name + ': ' + d.error).join(' · ')
+          : 'مفيش كروت محفظة صادرة لسه.';
       } catch (e) { st.textContent = 'التحديث وقف: ' + e.message; }
     };
     const unlink = $('#wallet-unlink');
@@ -4048,7 +4113,8 @@ async function walletFlow(db, user, customer) {
     <div id="wallet-flow-body"></div>`);
   try {
     const result = await issueWalletPass(db, user, customer);
-    $('#wallet-flow-status').textContent = 'الكارت جاهز العميل يمسح الـ QR بموبايله أو يفتح اللينك، فيتضاف على Apple Wallet أو Google Wallet.';
+    $('#wallet-flow-status').textContent = 'الكارت جاهز العميل يمسح الـ QR بموبايله أو يفتح اللينك، فيتضاف على Apple Wallet أو Google Wallet.'
+      + (result.colorDropped ? ' ' + COLOR_DROPPED_NOTE : '');
     $('#wallet-flow-body').innerHTML = `
       <div style="display:grid;place-items:center;margin:16px 0"><div id="wallet-share-qr" style="background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:14px;line-height:0"></div></div>
       <div class="row wrap">
