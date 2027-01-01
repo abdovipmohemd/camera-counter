@@ -3,6 +3,213 @@
 // والمفتاح بيتحفظ على جهازه هو بس (localStorage) ومش بيتبعت لأي مكان تاني غير الخدمة.
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* ============================================================
+   Loly Card v44 — motion layer (vanilla, no libraries).
+   Patterns only; business logic, data shape and rules untouched.
+   Bézier Easing solver + NumberFlow counters + Motion stagger /
+   spring press + Animate UI ripple + React Bits hero words +
+   dnd-kit program reorder + Affect UI success pop/sparkle.
+   ============================================================ */
+const v44Reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Bézier Easing: cubic-bezier solver (Newton + bisection fallback) */
+function cubicBezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sampleX = t => ((ax * t + bx) * t + cx) * t;
+  const sampleY = t => ((ay * t + by) * t + cy) * t;
+  const slopeX = t => (3 * ax * t + 2 * bx) * t + cx;
+  return x => {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 8; i++) {
+      const err = sampleX(t) - x;
+      if (Math.abs(err) < 1e-6) return sampleY(t);
+      const d = slopeX(t); if (Math.abs(d) < 1e-6) break;
+      t -= err / d;
+    }
+    let lo = 0, hi = 1; t = x;
+    while (hi - lo > 1e-6) {
+      if (sampleX(t) < x) lo = t; else hi = t;
+      t = (lo + hi) / 2;
+    }
+    return sampleY(t);
+  };
+}
+const V44_EASE_OUT = cubicBezier(.22, 1, .36, 1);
+const V44_EASE_SPRING = cubicBezier(.34, 1.56, .64, 1);
+/* NumberFlow: count-up ~620ms, ends on the exact original text */
+const v44CountCache = new Map();
+function v44CountUp(el) {
+  const original = el.textContent.trim();
+  const arabic = /[٠-٩]/.test(original);
+  const digits = original.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g, '');
+  const target = Number(digits);
+  if (!digits || !isFinite(target)) return;
+  const host = el.closest('.stat,.plan,.owner-stats .panel');
+  const key = host ? host.textContent.replace(/[0-9٠-٩]/g, '').trim().slice(0, 60) : original;
+  const from = v44CountCache.has(key) ? v44CountCache.get(key) : 0;
+  v44CountCache.set(key, target);
+  if (v44Reduced() || from === target) { el.textContent = original; return; }
+  const fmt = n => arabic ? String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n);
+  const start = performance.now(), dur = 620;
+  const tick = now => {
+    const p = Math.min(1, (now - start) / dur);
+    el.textContent = fmt(Math.round(from + (target - from) * V44_EASE_OUT(p)));
+    if (p < 1) requestAnimationFrame(tick); else el.textContent = original;
+  };
+  requestAnimationFrame(tick);
+}
+/* Affect UI: light pop + sparkle on success (card issued / stamp) */
+function affectCelebrate(el) {
+  if (!el || v44Reduced()) return;
+  el.classList.remove('v44-pop'); void el.offsetWidth; el.classList.add('v44-pop');
+  setTimeout(() => el.classList.remove('v44-pop'), 500);
+  const host = el.closest('.customer-card,.join-form-card,.panel') || el;
+  if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  for (let i = 0; i < 7; i++) {
+    const s = document.createElement('span');
+    s.className = 'v44-spark'; s.textContent = i % 2 ? '★' : '✦'; s.setAttribute('aria-hidden', 'true');
+    s.style.insetInlineStart = (18 + Math.random() * 64) + '%';
+    s.style.top = (8 + Math.random() * 30) + '%';
+    s.style.setProperty('--sx', (Math.random() * 56 - 28).toFixed(0) + 'px');
+    s.style.setProperty('--sy', (-26 - Math.random() * 30).toFixed(0) + 'px');
+    host.appendChild(s); setTimeout(() => s.remove(), 760);
+  }
+}
+/* React Bits: hero headline word-by-word blur reveal (home only) */
+function v44SplitHero(h1) {
+  let i = 0;
+  const splitNode = node => {
+    [...node.childNodes].forEach(child => {
+      if (child.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        child.textContent.split(/(\s+)/).forEach(part => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(' ')); return; }
+          const w = document.createElement('span');
+          w.className = 'v44-word'; w.textContent = part;
+          w.style.setProperty('--v44-d', (i++ * 90) + 'ms');
+          frag.appendChild(w);
+        });
+        node.replaceChild(frag, child);
+      } else if (child.nodeType === 1 && child.tagName !== 'BR') splitNode(child);
+    });
+  };
+  splitNode(h1);
+}
+/* Motion stagger + NumberFlow triggers via IntersectionObserver */
+const v44IO = ('IntersectionObserver' in window) ? new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (!en.isIntersecting) return;
+    v44IO.unobserve(en.target);
+    if (en.target.dataset.v44Count) v44CountUp(en.target);
+    else en.target.classList.add('v44-in');
+  });
+}, { threshold: .08 }) : null;
+function v44Enhance() {
+  if (!v44Reduced()) {
+    const h1 = $('.hero h1:not([data-v44])');
+    if (h1) { h1.dataset.v44 = '1'; v44SplitHero(h1); }
+    const groups = ['.stats .stat', '.quick-actions .quick', '.bento article', '.steps article',
+      '.plans .plan', '.customers .customer-card', '.feature-strip-grid .fs-item'];
+    groups.forEach(sel => {
+      $$(sel + ':not([data-v44])').forEach((el, idx) => {
+        el.dataset.v44 = '1'; el.classList.add('v44-pre');
+        el.style.setProperty('--v44-d', ((idx % 8) * 55) + 'ms');
+        if (v44IO) v44IO.observe(el); else el.classList.add('v44-in');
+      });
+    });
+  }
+  $$('.stat strong:not([data-v44-count]),.plan-price strong:not([data-v44-count]),.owner-stats strong:not([data-v44-count])')
+    .forEach(el => {
+      el.dataset.v44Count = '1';
+      if (v44IO && !v44Reduced()) v44IO.observe(el); else v44CountUp(el);
+    });
+}
+let v44Queued = false;
+function v44QueueEnhance() {
+  if (v44Queued) return; v44Queued = true;
+  requestAnimationFrame(() => { v44Queued = false; try { v44Enhance(); } catch {} });
+}
+/* Animate UI ripple on primary buttons (delegated, survives re-render) */
+document.addEventListener('pointerdown', e => {
+  if (v44Reduced()) return;
+  const btn = e.target.closest && e.target.closest('.btn');
+  if (!btn || btn.disabled) return;
+  const r = btn.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2.1;
+  const rip = document.createElement('span');
+  rip.className = 'v44-ripple'; rip.setAttribute('aria-hidden', 'true');
+  rip.style.width = rip.style.height = size + 'px';
+  rip.style.left = (e.clientX - r.left) + 'px'; rip.style.top = (e.clientY - r.top) + 'px';
+  btn.appendChild(rip); setTimeout(() => rip.remove(), 580);
+}, { passive: true });
+/* dnd-kit pattern: drag programs by the ⠿ handle; order only,
+   same user.programs array + same save(db) storage, no schema change */
+function bindProgramDrag(db, user) {
+  const list = $('.v44-prog-list'); if (!list) return;
+  $$('.v44-drag-handle', list).forEach(handle => {
+    handle.addEventListener('pointerdown', e => {
+      const item = handle.closest('.v44-prog'); if (!item) return;
+      e.preventDefault();
+      const startX = e.clientX, startY = e.clientY;
+      let baseX = 0, baseY = 0, moved = false;
+      item.classList.add('v44-dragging'); item.classList.remove('v44-settle');
+      /* No pointer capture: re-inserting the item while reordering drops
+         capture in real browsers, so move/up listen on window instead. */
+      const onMove = ev => {
+        const dx = ev.clientX - startX + baseX, dy = ev.clientY - startY + baseY;
+        if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+        item.style.transform = `translate(${dx}px,${dy}px) scale(1.03)`;
+        const siblings = $$('.v44-prog', list).filter(x => x !== item);
+        for (const sib of siblings) {
+          const r = sib.getBoundingClientRect();
+          if (ev.clientX < r.left - 6 || ev.clientX > r.right + 6 || ev.clientY < r.top - 10 || ev.clientY > r.bottom + 10) continue;
+          const rtl = getComputedStyle(list).direction === 'rtl';
+          const before = rtl ? ev.clientX > r.left + r.width / 2 : ev.clientX < r.left + r.width / 2;
+          const ref = before ? sib : sib.nextSibling;
+          if (ref === item || item.nextSibling === ref) continue;
+          const beforeRect = item.getBoundingClientRect();
+          list.insertBefore(item, ref === $('#program-add') ? ref : ref);
+          const afterRect = item.getBoundingClientRect();
+          baseX += beforeRect.left - afterRect.left;
+          baseY += beforeRect.top - afterRect.top;
+          item.style.transform = `translate(${ev.clientX - startX + baseX}px,${ev.clientY - startY + baseY}px) scale(1.03)`;
+          break;
+        }
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        item.classList.add('v44-settle'); item.style.transform = '';
+        setTimeout(() => item.classList.remove('v44-dragging', 'v44-settle'), 240);
+        if (!moved) return;
+        const order = $$('.v44-prog', list).map(x => x.dataset.progItem);
+        const byId = Object.fromEntries((user.programs || []).map(p => [p.id, p]));
+        if (order.length === (user.programs || []).length && order.every(id => byId[id])) {
+          user.programs = order.map(id => byId[id]);
+          save(db); toast('اتحفظ ترتيب البرامج ✅');
+        }
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+  });
+}
+/* Re-enhance after every render (router swaps #app innerHTML) */
+const v44AppEl = document.getElementById('app');
+if (v44AppEl && 'MutationObserver' in window) {
+  new MutationObserver(muts => {
+    const relevant = muts.some(m =>
+      !(m.target.closest && m.target.closest('[data-v44-count]')) &&
+      ![...m.addedNodes].some(n => n.nodeType === 1 && (n.classList.contains('v44-ripple') || n.classList.contains('v44-spark'))));
+    if (relevant) v44QueueEnhance();
+  }).observe(v44AppEl, { childList: true, subtree: true });
+}
+v44QueueEnhance();
+window.LolyMotion = { cubicBezier, countUp: v44CountUp, celebrate: affectCelebrate };
 const DB_KEY = 'kartak-db-v1', SESSION_KEY = 'kartak-session-v1', WALLET_KEY = 'kartak-wallet-key-v1';
 const OWNER_KEY = 'loly-owner-key-v1', OWNER_SESSION = 'loly-owner-session-v1';
 const WALLET_API = 'https://api.walletwallet.dev';
@@ -697,6 +904,7 @@ function bindJoin(payloadStr) {
         if (!walletKey()) throw new Error('اتسجلت عند المحل، بس ربط المحفظة مش شغال على الجهاز ده. المحل يبعتلك لينك الكارت من لوحته.');
         const issued = await issueWalletPass(db, shopUser, c);
         showMsg('كارتك جاهز ✅ دوس زرار محفظتك وضيفه على موبايلك.', true);
+        affectCelebrate(document.querySelector('.join-form-card'));
         result.innerHTML = '<div class="join-success">'
           + '<a class="btn full join-wallet-btn join-apple" href="'+esc(issued.shareUrl)+'" target="_blank" rel="noopener">ضيف على Apple Wallet</a>'
           + (issued.googleSaveUrl ? '<a class="btn full join-wallet-btn join-google" href="'+esc(issued.googleSaveUrl)+'" target="_blank" rel="noopener">ضيف على Google Wallet</a>' : '')
@@ -781,6 +989,7 @@ function findCustomerByCode(db, username, raw) {
 }
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  if (/✅|اتصدر|اتعمل البرنامج|أهلًا بيك/.test(msg)) affectCelebrate(t);
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3400);
 }
 function starsText(stamps, needed, icon) {
@@ -2567,6 +2776,7 @@ function bindCustomerActions(db, user, refresh) {
     save(db);
     toast(`اتعدّل رصيد ${c.name}: ${progressText(c, program)}`);
     if (refresh) refresh();
+    if (diff > 0) affectCelebrate(document.querySelector(`[data-stamp="${c.code}"]`)?.closest('.customer-card'));
     const readyNow = (type==='stamps'||type==='points') && customerBalance(c,program) >= programGoal(program);
     await syncWalletPass(db, user, c, readyNow
       ? '🎁 مبروك! مكافأتك جاهزة للاستلام في '+user.shop+': '+(program.reward||'هدية')+' ('+progressText(c, program)+'). تعالى استلمها.'
@@ -2579,6 +2789,7 @@ function bindCustomerActions(db, user, refresh) {
     if (cardTypeOf(program)==='stamps') { applyStamps(c, c.stamps + Math.max(1,Number(program.stampsPerVisit)||1), 'ختم زيارة لـ', 'stamp'); return; }
     try { const msg = addVisit(c, program); logEvent(db,user.username,'stamp','زيارة '+c.name+': '+msg); save(db);
       toast(c.name+': '+msg); if (refresh) refresh();
+      affectCelebrate(document.querySelector(`[data-stamp="${c.code}"]`)?.closest('.customer-card'));
       const readyNow = cardTypeOf(program)==='points' && customerBalance(c,program) >= programGoal(program);
       await syncWalletPass(db,user,c, readyNow
         ? '🎁 مبروك! مكافأتك جاهزة للاستلام في '+user.shop+': '+(program.reward||'هدية')+' ('+progressText(c,program)+'). تعالى استلمها.'
@@ -3003,6 +3214,7 @@ function renderDashBody(db, user) {
       db.customers.unshift(nc); logEvent(db,user.username,'issue','إصدار كارت لـ '+nc.name+' '+nc.code);
       save(db); e.target.reset(); toast('اتصدر الكارت ابعته للعميل من زرار «كارت المحفظة».');
       renderDashBody(db, user);
+      affectCelebrate(document.querySelector('.customers .customer-card'));
     });
     return;
   }
@@ -3096,8 +3308,9 @@ function renderDashBody(db, user) {
       subVisits: program.subVisits, subDays: program.subDays, carServices: program.carServices||6, carWarrantyDays: program.carWarrantyDays||365, carRemindDays: program.carRemindDays ?? 30, carReward: program.carReward || '', design: { ...program.design }, settings: user.settings || {} };
     body.innerHTML = `<div class="panel"><h3>${icon('gift')} برامج الولاء — الباقة ${planOf(user).name}</h3>
       <p class="sub">عندك ${user.programs.length} من ${planLimits(user).programs} برنامج. اختار البرنامج النشط وعدّل تصميمه ومكافأته تحت، والعملاء الجدد يقدروا يدخلوا أي برنامج من تبويب العملاء.</p>
-      <div class="row wrap">${user.programs.map(pr => `<button class="btn small ${pr.id===user.activeProgramId?'':'ghost'}" data-program-select="${esc(pr.id)}">${esc(programLabel(pr))}</button>`).join('')}
+      <div class="row wrap v44-prog-list">${user.programs.map(pr => `<span class="v44-prog" data-prog-item="${esc(pr.id)}"><button class="v44-drag-handle" type="button" title="اسحب لترتيب البرنامج" aria-label="اسحب لترتيب ${esc(pr.name)}">⠿</button><button class="btn small ${pr.id===user.activeProgramId?'':'ghost'}" data-program-select="${esc(pr.id)}">${esc(programLabel(pr))}</button></span>`).join('')}
       <button class="btn small dark" id="program-add">${icon('plus')} برنامج جديد</button></div>
+      ${user.programs.length > 1 ? '<p class="field-hint">اسحب علامة ⠿ عشان ترتّب البرامج، والترتيب بيتحفظ على طول.</p>' : ''}
       <button class="btn full dark" id="sync-design-wallet-top" style="margin-top:14px">${icon('refresh')} تحديث شكل الكارت على المحفظة — ${esc(programLabel(program))}</button>
       <p class="field-hint">لو كارت المحفظة عند العميل لسه بالشكل القديم، اختار برنامجه من فوق ودوس الزرار ده، الشكل الجديد هيوصله من غير ما يستنى زيارة جاية.</p>
       <p class="field-hint" id="sync-design-status-top" aria-live="polite"></p>
@@ -3105,6 +3318,7 @@ function renderDashBody(db, user) {
     $$('[data-program-select]').forEach(b => b.onclick = () => {
       user.activeProgramId = b.dataset.programSelect; syncLegacyProgram(user); save(db); render();
     });
+    bindProgramDrag(db, user);
     $('#program-add').onclick = async () => {
       if (user.programs.length >= planLimits(user).programs) {
         $('#program-status').textContent = upgradeText(user, 'عدد برامج الولاء'); toast(upgradeText(user, 'عدد برامج الولاء')); return;

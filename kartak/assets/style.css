@@ -1453,3 +1453,100 @@ body.auth-page #site-footer,body.auth-page #topbar{display:none}
 .lc-hero-cars .lc-hero-main strong{text-shadow:0 3px 12px rgba(0,0,0,.55)}
 .car-fields{display:contents}
 .car-fields[hidden]{display:none}
+
+/* ============================================================
+   Loly Card v44 — motion layer (vanilla patterns from the nine
+   UI libraries: Bézier Easing tokens, NumberFlow counters,
+   Motion stagger/spring press, Animate UI modal/ripple/toast,
+   Liquid Glass frosted surfaces, Magic UI border beam/shine,
+   React Bits word blur reveal, dnd-kit program reorder,
+   Affect UI success pop/sparkle). No design/identity change:
+   cream / cherry / ink, Alexandria + IBM Plex Sans Arabic.
+   ============================================================ */
+:root{
+  --ease-out:cubic-bezier(.22,1,.36,1);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --ease-in-out:cubic-bezier(.65,0,.35,1);
+  --ease:var(--ease-out);
+  --t-fast:120ms; --t-med:200ms; --t-slow:320ms; --t-xslow:520ms;
+  --stagger:55ms;
+  --glass-bg:rgba(255,253,248,.72);
+  --glass-border:rgba(255,255,255,.65);
+  --glass-blur:blur(20px) saturate(170%);
+}
+/* Liquid Glass: frosted top bar */
+.top{background:rgba(250,246,238,.72);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  border-bottom:1px solid rgba(233,224,207,.7);box-shadow:0 10px 34px rgba(25,20,16,.06)}
+/* Motion: spring press + Animate UI ripple host */
+.btn{position:relative;overflow:hidden;transition:transform var(--t-med) var(--ease-spring),box-shadow var(--t-med) var(--ease-out),background var(--t-fast)}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:scale(.96)}
+.quick,.choice,.preset,.template-choice,.bg-choice,.dash-nav button,.step-btn{transition:transform var(--t-fast) var(--ease-spring),background var(--t-fast),box-shadow var(--t-med) var(--ease-out)}
+.quick:active,.choice:active,.preset:active,.template-choice:active,.bg-choice:active,.dash-nav button:active,.step-btn:active{transform:scale(.96)}
+.v44-ripple{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.45);
+  transform:translate(-50%,-50%) scale(0);animation:v44Ripple 560ms var(--ease-out) forwards}
+.btn.ghost .v44-ripple,.btn.lime .v44-ripple{background:rgba(217,43,63,.18)}
+@keyframes v44Ripple{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+/* Magic UI: shimmer sweep on the primary hero button */
+.hero-btn::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.38) 50%,transparent 68%);
+  transform:translateX(130%);animation:v44Shimmer 3.6s var(--ease-in-out) infinite}
+@keyframes v44Shimmer{0%,55%{transform:translateX(130%)}90%,100%{transform:translateX(-130%)}}
+/* Magic UI: border beam on the featured plan */
+@property --v44-beam{syntax:"<angle>";initial-value:0deg;inherits:false}
+.plan.popular::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;z-index:2;
+  background:conic-gradient(from var(--v44-beam),transparent 0 72%,rgba(233,161,59,.95) 84%,rgba(217,43,63,.95) 92%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+  animation:v44Beam 4.2s linear infinite}
+@keyframes v44Beam{to{--v44-beam:360deg}}
+/* Magic UI: gentle shine sweep on showcase cards, hover shine on customer cards */
+.designer-preview .lc-shine,.dash-mini .lc-shine,.auth-side .lc-shine{animation:v44CardShine 5.5s var(--ease-in-out) infinite alternate}
+@keyframes v44CardShine{from{transform:translateX(-26%) rotate(8deg)}to{transform:translateX(26%) rotate(8deg)}}
+.customer-card .lc-shine{transition:transform var(--t-xslow) var(--ease-out)}
+.customer-card:hover .lc-shine{transform:translateX(30%) rotate(8deg)}
+/* Motion: staggered entrance (JS adds .v44-pre, observer adds .v44-in) */
+.v44-pre{opacity:0;transform:translateY(18px)}
+.v44-in{opacity:1;transform:none;transition:opacity var(--t-xslow) var(--ease-out),transform var(--t-xslow) var(--ease-out);transition-delay:var(--v44-d,0ms)}
+.reveal{transition:opacity var(--t-xslow) var(--ease-out),transform var(--t-xslow) var(--ease-out)}
+/* React Bits: hero headline word-by-word blur reveal (home only) */
+.v44-word{display:inline-block;opacity:0;filter:blur(10px);transform:translateY(14px);
+  animation:v44Word 640ms var(--ease-out) forwards;animation-delay:var(--v44-d,0ms)}
+@keyframes v44Word{to{opacity:1;filter:blur(0);transform:none}}
+/* NumberFlow: tabular counters, no layout jitter */
+.stat strong,.plan-price strong,.owner-stats strong{font-variant-numeric:tabular-nums}
+/* Animate UI + Liquid Glass: spring modal, frosted surfaces */
+.modal-back{background:rgba(25,20,16,.45);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  animation:v44Fade var(--t-med) var(--ease-out) both}
+@keyframes v44Fade{from{opacity:0}to{opacity:1}}
+.modal{background:rgba(255,253,248,.88);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  border:1px solid var(--glass-border);animation:v44Modal var(--t-slow) var(--ease-spring) both}
+@keyframes v44Modal{from{opacity:0;transform:translateY(26px) scale(.94)}to{opacity:1;transform:none}}
+/* Animate UI: spring toast, dark glass */
+#toast{background:rgba(25,20,16,.84);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  border:1px solid rgba(255,255,255,.16);opacity:0;transform:translateY(18px) scale(.92);
+  transition:opacity var(--t-med) var(--ease-out),transform var(--t-slow) var(--ease-spring)}
+#toast.show{opacity:1;transform:none}
+/* Affect UI: light success pop + sparkle (card issued / stamp) */
+@keyframes v44Pop{0%{transform:scale(1)}40%{transform:scale(1.025)}100%{transform:scale(1)}}
+.v44-pop{animation:v44Pop 460ms var(--ease-spring)}
+.v44-spark{position:absolute;pointer-events:none;color:var(--amber);font-size:15px;line-height:1;z-index:5;
+  animation:v44Spark 720ms var(--ease-out) forwards}
+@keyframes v44Spark{0%{opacity:0;transform:translate(0,0) scale(.4) rotate(0deg)}
+  25%{opacity:1}100%{opacity:0;transform:translate(var(--sx,0),var(--sy,-34px)) scale(1.15) rotate(70deg)}}
+/* dnd kit pattern: drag handle + lifted item for program reorder */
+.v44-prog{display:inline-flex;align-items:stretch;gap:0}
+.v44-drag-handle{border:1px solid var(--line);border-inline-end:0;background:var(--paper);color:var(--muted);
+  border-start-start-radius:999px;border-end-start-radius:999px;padding:0 7px;cursor:grab;touch-action:none;
+  font-size:15px;line-height:1;display:inline-flex;align-items:center}
+.v44-drag-handle:active{cursor:grabbing;color:var(--brand-deep)}
+.v44-prog .btn{border-start-start-radius:0;border-end-start-radius:0}
+.v44-prog.v44-dragging{position:relative;z-index:30;opacity:.92;filter:drop-shadow(0 16px 28px rgba(25,20,16,.28))}
+.v44-prog.v44-settle{transition:transform var(--t-med) var(--ease-spring)}
+@media(prefers-reduced-motion:reduce){
+  .v44-pre{opacity:1;transform:none}
+  .v44-word{opacity:1;filter:none;transform:none;animation:none}
+  .plan.popular::after,.hero-btn::after,.designer-preview .lc-shine,.dash-mini .lc-shine,.auth-side .lc-shine{animation:none}
+  .v44-ripple,.v44-spark{display:none}
+  .modal,#toast,.btn{transition-duration:.001s!important;animation-duration:.001s!important}
+}
